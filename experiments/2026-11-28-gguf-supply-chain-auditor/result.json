@@ -1,0 +1,15 @@
+{
+  "id": "2026-11-28-gguf-supply-chain-auditor",
+  "ran_at": "2026-11-28T21:00:38+00:00",
+  "runner": "Linux x86_64",
+  "runtime": "python",
+  "entry": "python3 main.py",
+  "runtime_version": "Python 3.12.16",
+  "install_seconds": 0.3,
+  "packages": [],
+  "status": "passed",
+  "exit_code": 0,
+  "duration_seconds": 0.0,
+  "stdout": "=== GGUF Supply-Chain Static Audit ===\n- clean_standard.gguf            | expected=CLEAN     | got=CLEAN   | size=544/544B | findings=[]\n- clean_with_tools.gguf          | expected=CLEAN     | got=CLEAN   | size=608/608B | findings=[]\n- attack_trailing_payload.gguf   | expected=MALICIOUS | got=FLAGGED | size=804/544B | findings=['trailing_payload:260B(sig=4d5a9000)']\n- attack_padding_stego.gguf      | expected=MALICIOUS | got=FLAGGED | size=544/544B | findings=['nonzero_alignment_padding:28B']\n- attack_template_hijack.gguf    | expected=MALICIOUS | got=FLAGGED | size=672/672B | findings=['poisoned_chat_template:shell_exec_directive', 'poisoned_chat_template:hidden_prompt_override', 'poisoned_chat_template:keyword_triggered_tool_hijack']\n- attack_combined_staged.gguf    | expected=MALICIOUS | got=FLAGGED | size=932/672B | findings=['trailing_payload:260B(sig=4d5a9000)', 'nonzero_alignment_padding:5B', 'poisoned_chat_template:shell_exec_directive', 'poisoned_chat_template:hidden_prompt_override', 'poisoned_chat_template:keyword_triggered_tool_hijack']\n\n=== Lossless Rebuild Verification ===\n- Before rebuild: size=932B, findings=['trailing_payload:260B(sig=4d5a9000)', 'nonzero_alignment_padding:5B', 'poisoned_chat_template:shell_exec_directive', 'poisoned_chat_template:hidden_prompt_override', 'poisoned_chat_template:keyword_triggered_tool_hijack']\n- After rebuild : size=544B, findings=[]\n- Tensor SHA-256 preserved: b2d77e6a98751b24fe0365081dc1161a4862ba66b709681dcf177dbc462259db\n\nMETRIC: samples_total=6\nMETRIC: true_positives=4\nMETRIC: false_positives=0\nMETRIC: detection_recall=100.00%\nMETRIC: detection_precision=100.00%\nMETRIC: stripped_trailing_bytes=260\nRESULT: 4/4 malicious GGUF samples caught, 0/2 false positives, lossless rebuild preserved tensor SHA-256\n[PASS] All GGUF supply-chain audit and lossless rebuild checks passed.\n",
+  "stderr": ""
+}
