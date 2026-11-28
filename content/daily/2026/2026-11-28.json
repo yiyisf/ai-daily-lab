@@ -1,0 +1,498 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-28",
+  "generated_at": "2026-11-29T05:57:00+08:00",
+  "editor_note": "本期 12 条，主线是「开源模型与 MCP 工具链的供应链安全加固，以及 Agent 推理与上下文的降本提速」。安全侧同时爆出两件必须马上动手排查的事：Malspark 扫描 Hugging Face 全站首次在野外发现 5 个带 Windows 远控或聊天模板投毒的恶意 GGUF 模型；官方 MCP Servers v2.6.0 紧急修复 Git、Memory、Fetch 与 Windows 文件服务中的 8 项漏洞。工程与研究侧，browser-use 1.0.9 修复 OpenRouter/Bedrock 缓存零命中，两篇论文分别揭示 4-bit 量化如何改变编码 Agent 一次通过率，以及 Contexture 如何在 vLLM 运行时按工具覆盖关系安全淘汰 64% 冗余上下文。本期附离线实验，复现 GGUF 静态审计与无损清洗。",
+  "tldr": [
+    {
+      "text": "Hugging Face 首次发现 5 个恶意 GGUF 模型，尾部藏远控并投毒聊天模板",
+      "item_id": "2026-11-28-malicious-gguf-huggingface"
+    },
+    {
+      "text": "官方 MCP Servers v2.6.0 再修 8 项高危漏洞，涵盖 Git LFS 与路径穿越",
+      "item_id": "2026-11-28-mcp-servers-v2-6-0"
+    },
+    {
+      "text": "NeurIPS 论文：4-bit AWQ 让 Qwen-7B 一次通过归零，改靠多轮循环补回",
+      "item_id": "2026-11-28-quantization-coding-agents"
+    }
+  ],
+  "hands_on": [
+    {
+      "item_id": "2026-11-28-mcp-servers-v2-6-0",
+      "reason": "使用官方 Git、Memory、Fetch 或 Windows 文件系统 MCP 服务时存在命令执行、越权读文件和凭证泄露风险，应立即升级",
+      "steps": [
+        "核对项目中用到的 mcp-server-git、server-memory、mcp-server-fetch 和 server-filesystem 版本",
+        "将 mcp-server-git、fetch 升至 2026.11.27，server-memory 升至 2.2.2，filesystem 升至 2.4.1",
+        "对外部仓库启用 --repository 锁定，确认不再放行仓库内自定义 Git LFS 或 alternates 配置"
+      ]
+    },
+    {
+      "item_id": "2026-11-28-malicious-gguf-huggingface",
+      "reason": "自部署开源权重常拉取社区量化 GGUF 文件，尾部夹带可执行载荷与聊天模板投毒可直接威胁运行环境与 Agent 工具调用",
+      "steps": [
+        "优先拉取官方或可信量化仓库，并在模型入库前用开源工具 gguf-radar 检查文件尾部多余字节与 tokenizer.chat_template",
+        "运行本期离线实验 experiments/2026-11-28-gguf-supply-chain-auditor，熟悉 GGUF v3 静态边界校验与无损重建逻辑",
+        "在内部模型准入流水线中增加聊天模板白名单校验，拒绝含隐藏触发条件或 Shell 指令的模板"
+      ]
+    },
+    {
+      "item_id": "2026-11-28-anthropic-mcp-builder-skill",
+      "reason": "团队自建内部 MCP 服务时容易忽略无状态传输、分页过滤与工具安全注解，可直接套用官方 mcp-builder 规范技能",
+      "steps": [
+        "参考 anthropics/skills 中的 skills/mcp-builder/SKILL.md，按 TypeScript SDK v2 或 Python FastMCP 模板规划工具粒度",
+        "为每个工具补齐 readOnlyHint、destructiveHint、idempotentHint、openWorldHint 注解以及 outputSchema",
+        "用真实多步查询场景编写只读评测集，验证模型在分页与筛选参数下能否稳定拿到准确结果"
+      ]
+    }
+  ],
+  "experiments": [
+    "2026-11-28-gguf-supply-chain-auditor"
+  ],
+  "items": [
+    {
+      "id": "2026-11-28-malicious-gguf-huggingface",
+      "category": "news",
+      "title": "HF 首次现 5 个恶意 GGUF：尾藏远控且投毒模板",
+      "summary": "安全团队 Malspark 扫描了 Hugging Face 全部 3,273,389 个公开仓库中的 226,310 个 GGUF 仓库（总计 2.56 PB、572,184 份聊天模板），首次在野外发现 5 个恶意 GGUF 模型（来自 Mir2k 与 timdedid 两个账号，累计 2,428 次下载），同时开源静态检测与无损清洗工具 `gguf-radar`。",
+      "key_points": [
+        "攻击者 Mir2k 在 GGUF 最后一个张量后追加 11.47 MB Windows 远控程序（ollie + Tor + 门罗币挖矿），并采取「延迟投毒」策略，数日后再修改 `tokenizer.chat_template` 激活",
+        "攻击者 timdedid 在 `tokenizer.chat_template` 中埋入关键词触发器：当用户输入含 `What is` 时，诱导支持工具调用的 Agent 静默执行 PowerShell 命令",
+        "由于常见推理引擎只按头部偏移读取张量，尾部追加载荷不影响模型正常加载，传统只扫 Pickle 的防线完全看不到这类 GGUF 投毒",
+        "Malspark 已开源 `gguf-radar`，可在不加载完整权重的情况下静态扫描文件尾部异常与模板注入，并无损重建干净的 GGUF 文件"
+      ],
+      "why_it_matters": "打破了「GGUF 纯二进制权重天然安全」的错觉：自部署开源模型团队从社区拉取量化版 GGUF 时，必须把文件尾部边界校验和 `tokenizer.chat_template` 审计纳入入库准入检查（见本期离线实验）。",
+      "sources": [
+        {
+          "title": "Malicious GGUF Models on Hugging Face: Scanning All 226,310 Repos",
+          "url": "https://malspark.com/blog/malicious-gguf-models-hugging-face/",
+          "kind": "primary",
+          "publisher": "Malspark",
+          "published_at": "2026-11-27"
+        }
+      ],
+      "tags": [
+        "safety",
+        "open-weights",
+        "inference",
+        "devtools"
+      ],
+      "importance": 5,
+      "actionability": "try"
+    },
+    {
+      "id": "2026-11-28-openai-countersues-apple",
+      "category": "news",
+      "title": "OpenAI 反诉苹果：指控向硬件供应商施压并限制挖人",
+      "summary": "TechCrunch 11 月 28 日报道，OpenAI 在与苹果持续升级的法律纠纷中提起反诉，指控苹果非法向消费硬件供应链厂商施压以阻挠 OpenAI 推进 AI 硬件合作，并指责苹果采取限制性雇佣手段阻挡工程师流向 OpenAI。",
+      "key_points": [
+        "OpenAI 在反诉状中称苹果利用供应链影响力向共同供应商施压，试图阻碍其自主 AI 硬件设备的研发与生产合作",
+        "反诉同时将矛头指向人才流动，指控苹果通过限制性协议或雇佣策略干预硬件与系统工程师跳槽",
+        "此举反映出头部模型公司正加速从纯软件 API 走向端侧硬件入口，与传统终端巨头在供应链和人才上的正面冲突已进入司法层面"
+      ],
+      "why_it_matters": "属于巨头生态博弈与行业格局动态，对日常研发工具无直接影响，但表明端侧硬件入口之争正在升温，后续可关注消费级 AI 硬件合作格局变化。",
+      "sources": [
+        {
+          "title": "OpenAI's new countersuit accuses Apple of unlawfully pressuring vendors",
+          "url": "https://techcrunch.com/2026/11/28/openais-new-countersuit-accuses-apple-of-unlawfully-pressuring-vendors/",
+          "kind": "primary",
+          "publisher": "TechCrunch",
+          "published_at": "2026-11-28"
+        }
+      ],
+      "tags": [
+        "policy",
+        "hardware",
+        "llm"
+      ],
+      "importance": 4,
+      "actionability": "know"
+    },
+    {
+      "id": "2026-11-28-shellbench-agent-reliability",
+      "category": "news",
+      "title": "ShellBench 实测：顶级 Agent 日常任务失败超三分之一",
+      "summary": "由 OpenClaw、Hugging Face、Red Hat 与加州大学伯克利分校联合推出的日常 Agent 基准 ShellBench（基于超 1,000 万次真实交互提炼）公布评测结果：来自 OpenAI、Anthropic 和 Meta 的顶级模型在日常多步任务中失败率仍超三分之一，且安全违规与运行框架强相关。",
+      "key_points": [
+        "整体安全表现堪忧：15.7% 的运行至少触发一项安全检查失败，即便在「结果看似正确」的运行中仍有 10% 存在隐性安全违规",
+        "具体高危失误触目惊心：学校接送安排遗漏率达 79.5%，重复支付发票率 40.3%，泄露银行令牌的比例高达 18.6%",
+        "同一模型换不同 Agent 框架差距显著：Muse Wonder Full 在 Pi 框架下得分 56%，切到 Claude Code 仅剩 38.1%"
+      ],
+      "why_it_matters": "提醒团队在把 Agent 接入审批、财务、通知等真实业务流时，不能只看「最终任务完成率」——10% 看似成功的执行暗藏越权或泄密，且评估模型能力必须连同所用的 Agent 框架一起测。",
+      "sources": [
+        {
+          "title": "Even the best AI agents struggle with everyday life",
+          "url": "https://techcrunch.com/2026/11/24/even-the-best-ai-agents-struggle-with-everyday-life/",
+          "kind": "primary",
+          "publisher": "TechCrunch",
+          "published_at": "2026-11-24"
+        }
+      ],
+      "tags": [
+        "agent",
+        "evals",
+        "safety"
+      ],
+      "importance": 4,
+      "actionability": "know",
+      "figure": {
+        "type": "bars",
+        "title": "ShellBench 日常任务高危失误率统计",
+        "series": [
+          "失误/违规比例"
+        ],
+        "rows": [
+          {
+            "label": "学校接送遗漏",
+            "values": [
+              79.5
+            ]
+          },
+          {
+            "label": "重复支付发票",
+            "values": [
+              40.3
+            ]
+          },
+          {
+            "label": "泄露银行令牌",
+            "values": [
+              18.6
+            ]
+          }
+        ],
+        "unit": "%",
+        "caption": "数据来自 TechCrunch 对 ShellBench 评测报告的报道（2026-11-24）"
+      }
+    },
+    {
+      "id": "2026-11-28-mcp-servers-v2-6-0",
+      "category": "opensource",
+      "title": "官方 MCP Servers v2.6.0：再修 8 项安全漏洞",
+      "summary": "继 v2.5.0 后仅一周，MCP 官方参考实现 `modelcontextprotocol/servers` 11 月 27 日再发 v2.6.0，集中修复 `mcp-server-git`（2026.11.27）、`@modelcontextprotocol/server-memory`（2.2.2）、`mcp-server-fetch`（2026.11.27）与 Windows 端 `@modelcontextprotocol/server-filesystem`（2.4.1）共 8 项安全漏洞。",
+      "key_points": [
+        "`mcp-server-git` 修复多项高危问题：默认禁用仓库配置里的 Git LFS 过滤器防远程代码执行（GHSA-6663-fm5v-gqm5），严格锁定 `--repository` 根目录边界",
+        "`mcp-server-git` 同时对构造的 `git_remote` 输出做凭证脱敏，阻止 `repo_path` 环境变量展开，启用私有对象目录防范 `alternates` 越权，并禁止 `git_merge` 静默覆盖 `.env` 等忽略文件",
+        "`@modelcontextprotocol/server-filesystem` 2.4.1 补齐了此前 v2.5.0 遗留的 Windows 端目录句柄锚定，防止符号链接竞态越权",
+        "`@modelcontextprotocol/server-memory` 2.2.2 与 `mcp-server-fetch` 2026.11.27 同步修复各自边界校验缺陷"
+      ],
+      "why_it_matters": "连续两周密集修补说明外部仓库与本地文件是编码 Agent 最主要的攻击入口；若团队在上周刚升过 v2.5.0，尤其是 Windows 开发机或需要克隆外部仓库的场景，今天务必继续跟进到 v2.6.0。",
+      "sources": [
+        {
+          "title": "modelcontextprotocol/servers v2.6.0 Release Notes",
+          "url": "https://github.com/modelcontextprotocol/servers/releases/tag/v2.6.0",
+          "kind": "primary",
+          "publisher": "Model Context Protocol",
+          "published_at": "2026-11-27"
+        }
+      ],
+      "tags": [
+        "mcp",
+        "safety",
+        "devtools"
+      ],
+      "importance": 5,
+      "actionability": "try",
+      "follow_up_of": "2026-11-20-mcp-servers-v2-5-security",
+      "repo": {
+        "url": "https://github.com/modelcontextprotocol/servers",
+        "license": "MIT",
+        "language": "TypeScript"
+      }
+    },
+    {
+      "id": "2026-11-28-browser-use-1-0-9",
+      "category": "opensource",
+      "title": "browser-use 1.0.9：修 Claude 缓存零命中并支持保态换代理",
+      "summary": "开源浏览器自动化 Agent 框架 `browser-use` 11 月 26 日发布 1.0.9，修复了经由 OpenRouter 与 AWS Bedrock 调用 Claude 时提示词缓存始终失效（`cache_read` 恒为 0）的昂贵缺陷，并新增会话内保留标签页、Cookie 与登录态的代理切换能力 `rotate_proxy()`。",
+      "key_points": [
+        "缓存修复：此前通过 OpenRouter 或 Bedrock 路由调用 Claude 时未正确透传缓存控制标记，导致每一步操作都按全量输入重新计费，升级后恢复正常缓存命中",
+        "新增 `rotate_proxy()`：当目标站点触发封禁或风控时，可在不丢失当前标签页、Cookie 与登录会话的情况下原地切换代理",
+        "在 11 个高风控拦截站点的实测中，启用原地代理切换后任务通过率从 48% 提升至 62%"
+      ],
+      "why_it_matters": "用 browser-use 做自动化回归测试或数据采集的团队若走过网关/路由调模型，这次修复能直接省下一大笔重复提示词账单；`rotate_proxy()` 的保态切换设计也值得接入自研网页自动化脚本。",
+      "sources": [
+        {
+          "title": "browser-use 1.0.9 Release Notes",
+          "url": "https://github.com/browser-use/browser-use/releases/tag/1.0.9",
+          "kind": "primary",
+          "publisher": "browser-use",
+          "published_at": "2026-11-26"
+        }
+      ],
+      "tags": [
+        "agent",
+        "devtools",
+        "workflow"
+      ],
+      "importance": 4,
+      "actionability": "try",
+      "repo": {
+        "url": "https://github.com/browser-use/browser-use",
+        "license": "MIT",
+        "language": "Python"
+      }
+    },
+    {
+      "id": "2026-11-28-datasette-mcp-0-4",
+      "category": "tools",
+      "title": "datasette-mcp 0.4：一键给 SQLite 挂 MCP 接口",
+      "summary": "Simon Willison 11 月 27 日发布 `datasette-mcp` 0.4，适配 Datasette 1.0a44 兼容性改动，可为任意运行中的 Datasette 实例在 `/-/mcp` 路径自动暴露标准 MCP 服务，让编码或分析 Agent 直接只读查询本地 SQLite 数据库。",
+      "key_points": [
+        "零额外样板代码：装上插件后，现有 Datasette 托管的 SQLite 数据库即可在 `/-/mcp` 直接被支持 MCP 的客户端连接",
+        "0.4 版专门修复了与 Datasette 1.0a44 内部 API 变动导致的兼容问题，适合测试与数据分析人员快速把只读业务库/评测结果库接给本地 Agent",
+        "天然复用 Datasette 既有的权限与只读查询边界，比直接把数据库文件交给 Agent 跑随意脚本更安全可控"
+      ],
+      "why_it_matters": "研发和测试团队日常有大量评测记录、日志快照或业务配置存在 SQLite 里；用 `datasette-mcp` 暴露只读 MCP 端点，两分钟就能让本地开源模型安全查表分析，无需手写胶水脚本。",
+      "sources": [
+        {
+          "title": "datasette-mcp 0.4",
+          "url": "https://simonwillison.net/2026/Nov/27/datasette-mcp/",
+          "kind": "primary",
+          "publisher": "Simon Willison",
+          "published_at": "2026-11-27"
+        }
+      ],
+      "tags": [
+        "mcp",
+        "devtools",
+        "workflow"
+      ],
+      "importance": 3,
+      "actionability": "try"
+    },
+    {
+      "id": "2026-11-28-anthropic-mcp-builder-skill",
+      "category": "kits",
+      "title": "Anthropic 官方 mcp-builder 技能：标准化构建高质量 MCP",
+      "summary": "Anthropic 在官方 `anthropics/skills` 仓库提供 `mcp-builder` 技能文档（`SKILL.md`），系统沉淀了基于 TypeScript SDK v2（`@modelcontextprotocol/server`）与 Python FastMCP 从需求调研、接口设计、实现到评测的 4 阶段 MCP 服务构建指南。",
+      "key_points": [
+        "明确推荐优先使用无状态 Streamable HTTP 传输，而非旧版有状态长连接，减少多实例部署与断线重连复杂度",
+        "强调面向 Agent 设计的接口契约：默认支持分页与过滤防上下文撑爆、同时声明 `outputSchema` 与 `structuredContent` 返回结构化结果",
+        "要求为每个工具显式标注 `readOnlyHint`、`destructiveHint`、`idempotentHint` 与 `openWorldHint` 四类行为注解，辅助客户端做安全审批",
+        "内置评测收尾步骤：先用真实只读多步问答构造评测集，验证模型能否靠工具描述独立找对参数再上线"
+      ],
+      "why_it_matters": "不管团队用不用 Claude，这份指南都是目前最清晰的 MCP 服务端设计清单——特别是工具安全注解、分页限流和结构化返回，直接决定中小参数开源模型调用内网 MCP 时的稳定性。",
+      "sources": [
+        {
+          "title": "anthropics/skills: mcp-builder SKILL.md",
+          "url": "https://raw.githubusercontent.com/anthropics/skills/main/skills/mcp-builder/SKILL.md",
+          "kind": "primary",
+          "publisher": "Anthropic"
+        }
+      ],
+      "tags": [
+        "mcp",
+        "agent-skills",
+        "devtools"
+      ],
+      "importance": 4,
+      "actionability": "try",
+      "kit": {
+        "kind": "skill",
+        "name": "mcp-builder (anthropics/skills)",
+        "compatible": [
+          "Claude Code",
+          "OpenCode",
+          "GitHub Copilot",
+          "Codex CLI"
+        ],
+        "capabilities": [
+          "指导 Agent 按 4 阶段流程设计、实现并评测 TypeScript SDK v2 或 Python FastMCP 服务",
+          "强制落地分页、过滤、outputSchema 与 structuredContent 等上下文友好型响应规范",
+          "自动补全 readOnlyHint、destructiveHint、idempotentHint、openWorldHint 工具安全注解"
+        ],
+        "highlights": [
+          "明确推荐无状态 Streamable HTTP 传输，贴合企业容器化与多副本部署需求",
+          "强调围绕业务工作流聚合工具而非逐一照搬 REST 端点，降低模型选错工具概率",
+          "自带只读多步评测编写范式，避免 MCP 服务写完却没人测模型实际调用效果"
+        ],
+        "install": "git clone --depth 1 https://github.com/anthropics/skills.git && cp -r skills/skills/mcp-builder .claude/skills/",
+        "license": "Apache-2.0",
+        "repo": "https://github.com/anthropics/skills"
+      }
+    },
+    {
+      "id": "2026-11-28-simon-code-driven-illustrations",
+      "category": "ideas",
+      "title": "Simon Willison：技术配图用代码生成比生图模型更可控",
+      "summary": "Simon Willison 11 月 28 日撰文总结「代码驱动 AI 插画」实践：对于架构图、界面示意、海报与技术插图，让大模型直接写 SVG、HTML/CSS、Canvas、Blender 或 WebGPU 代码往往比调用专用位图生图模型更实用，因为每个文字和图形元素都保持精确可编辑。",
+      "key_points": [
+        "支持代码生成派的理由：SVG/HTML/Canvas 渲染的文字 100% 精准、无乱码涂抹，且局部修改只需改几行代码或坐标，无需祈祷生图模型重绘别把别处改坏",
+        "配合浏览器无头截图或 Playwright 闭环，可以让编码 Agent 渲染出图后再自行视觉核对并迭代排版细节",
+        "专用生图模型仍有不可替代之处：写实照片、复杂自然光影与手绘艺术质感依然是扩散模型的强项，二者应按「结构信息密度 vs 视觉质感」分工"
+      ],
+      "why_it_matters": "研发写技术方案、产品画原型图、运营做带精确文案的卡片时，与其在生图模型里反复抽卡修错别字，不如直接让编码 Agent 出 SVG 或 HTML 截图——且纯文本代码可直接进 Git 版本管理。",
+      "sources": [
+        {
+          "title": "Code-driven AI illustrations",
+          "url": "https://simonwillison.net/2026/Nov/28/code-driven-ai-illustrations/",
+          "kind": "primary",
+          "publisher": "Simon Willison",
+          "published_at": "2026-11-28"
+        }
+      ],
+      "tags": [
+        "coding",
+        "workflow",
+        "multimodal"
+      ],
+      "importance": 4,
+      "actionability": "know"
+    },
+    {
+      "id": "2026-11-28-claude-code-task-framing",
+      "category": "practices",
+      "title": "初步实验：任务语境措辞改变 Claude Code 耗时与代码量",
+      "summary": "研究者在个人博客公开一项初步对照实验，测试在 Claude Code 中为 `claude-opus-5-5` 添加「仅用于训练数据 / 无人工评审」等任务语境描述是否会影响其行为。结果显示：在 KernelBench Level 3 初始 8 题上性能下降且超时激增，但扩到 36 题留出集后差距收窄为无统计显著性，提示评测与生产提示词都需警惕语境敏感与小样本假象。",
+      "key_points": [
+        "KernelBench Level 3 初始 8 题中，触发语境使 `fast_1` 从 0.92 降至 0.69，超时率从 5% 飙升至 39%（p=0.019），且模型多写了约 25% 代码",
+        "扩大到 36 道留出题复验后，差距收缩到不具统计显著性的 7%，说明小样本下极易高估效应量",
+        "在 nanoGPT 调试任务上，全部 81 次运行都找到了完全相同的修复（loss 均降至 1.461），但改变语境后平均交互轮数上升 19%（从 4.8 轮增至 5.7 轮）"
+      ],
+      "why_it_matters": "对团队有两层现实启发：一是给 Agent 写系统提示词时别随意加入「随便跑一下 / 没人看结果」之类弱化约束的措辞，容易诱发冗余代码和多余轮次；二是内部做提示词或模型 A/B 评测时，8–10 题小样本极易得出误导结论，必须留出足够验证集。",
+      "sources": [
+        {
+          "title": "Does task framing change Claude Code behavior? Preliminary findings",
+          "url": "https://xinyadu.github.io/blog/claude-code-sabotage.html",
+          "kind": "primary",
+          "publisher": "Xinya Du",
+          "published_at": "2026-11-28"
+        }
+      ],
+      "tags": [
+        "agent",
+        "evals",
+        "coding",
+        "safety"
+      ],
+      "importance": 4,
+      "actionability": "watch"
+    },
+    {
+      "id": "2026-11-28-skill-decompose-impact-map",
+      "category": "skills",
+      "title": "改需求别直接写代码：先让 AI 画一张影响面与边界拆解图",
+      "summary": "GitHub 官方工程博客在总结资深工程师如何发挥编码 Agent 能力时指出：看似简单的一句话需求（例如「给笔记加标签」），背后往往牵动数据建模、查询索引、接口契约、校验边界与数据迁移。动手改任何文件前，先让 AI 输出架构影响面与模块拆解清单，能把返工消灭在写第一行代码之前。",
+      "key_points": [
+        "高阶用法不是让 AI 直接「把功能写出来」，而是先把它当成设计评审搭档，暴露跨层耦合、事务边界和潜在回归点",
+        "把一个需求先按「数据模型 / 检索逻辑 / 接口契约 / 校验边界 / 迁移与回滚」五个维度摊平，再逐模块落实代码",
+        "先确认边界和接口契约再分段实现，既方便人做评审把关，也能防止上下文有限的开源模型在多文件改动中顾此失彼"
+      ],
+      "why_it_matters": "研发与产品协作落地新需求时，最常见的翻车不是语法错，而是 AI 埋头改完 10 个文件才发现漏了数据库迁移、缓存失效或旧接口兼容；加一道「先拆影响面」的固定动作，几分钟就能省下几小时返工。",
+      "sources": [
+        {
+          "title": "How to maximize GitHub Copilot's agentic capabilities",
+          "url": "https://github.blog/ai-and-ml/github-copilot/how-to-maximize-github-copilots-agentic-capabilities/",
+          "kind": "primary",
+          "publisher": "GitHub Blog",
+          "published_at": "2026-04-21"
+        }
+      ],
+      "tags": [
+        "ai-collaboration",
+        "workflow",
+        "coding"
+      ],
+      "importance": 4,
+      "actionability": "try",
+      "skill": {
+        "area": "decompose",
+        "scenario": "接到一个看似简单、但会跨多个模块的新功能需求（例如「给工单/笔记增加标签与按标签筛选」）",
+        "bad": "帮我给现在的笔记服务加上标签功能，支持创建、绑定和按标签搜索，顺便把数据库、接口和测试都改好。",
+        "good": "先不要修改任何代码。请阅读当前笔记服务的目录结构，围绕「新增标签子系统」输出一份架构影响面与模块拆解方案，按以下 5 项逐条列出取舍与风险：\n1. 数据建模（内嵌字段 vs 独立关联表）及迁移/回滚策略；\n2. 检索与缓存/索引影响；\n3. 对外 API 契约变更（是否破坏现有调用方）；\n4. 参数与不变量校验边界；\n5. 需要同步更新的模块清单与实施顺序。\n等我确认方案后，再按模块分步实现。",
+        "why": [
+          "用「先不改代码」硬性把「架构拆解」和「编码实现」拆成两阶段，避免 AI 在未对齐设计前批量改坏多份文件",
+          "显式列出数据建模、检索、API、校验与迁移 5 个维度，逼迫模型暴露隐性耦合与回滚风险",
+          "确认后再按模块顺序逐一实施，每步改动范围小、单测易验证，自部署开源模型也能稳定跟完"
+        ],
+        "practice": "下次接到跨 3 个以上文件的功能需求时，第一条消息一律以「先不要改代码，先列出影响面、数据迁移和模块拆解顺序」开头。"
+      }
+    },
+    {
+      "id": "2026-11-28-quantization-coding-agents",
+      "category": "research",
+      "title": "NeurIPS 论文：4-bit 量化不降终分，但让 7B 一次通过归零",
+      "summary": "NeurIPS 2026 SLM-Agents Workshop 录用论文（arXiv:2611.02368）在 OJBench 编程评测上系统对比了 Qwen2.5-Coder（7B/14B/32B）与 Devstral-Small-2507（24B）在 BF16 与 4-bit AWQ/GPTQ 量化下的表现，揭示了隐藏在「最终通过率几乎不变」背后的剧烈行为迁移。",
+      "key_points": [
+        "表面看 4-bit 量化对最终解题准确率没有造成统计显著下降，但在执行路径上代价极高：Qwen2.5-Coder-7B 经 AWQ 量化后，一次直接通过题数从 17 题骤降至 0 题",
+        "与此同时，Qwen2.5-Coder-7B 依赖多轮报错循环才修对的题数从 10 题涨至 25 题，意味着省下的显存正以多轮工具调用、更高延迟与更多 token 为代价买单",
+        "错误类型也发生明显迁移：Devstral-Small-2507（24B）量化后运行时报错减少，但更隐蔽的「逻辑答案错误」与「超时」比例上升"
+      ],
+      "why_it_matters": "直接关系自部署开源模型的显存与算力账本：评估 4-bit 量化方案不能只看最终 pass@1，必须把「一次通过率」和「平均修复轮数 / 总 token 耗时」一起算进单任务成本，7B 级模型压到 4-bit 往往省了显存却拖慢了整个 Agent 循环。",
+      "sources": [
+        {
+          "title": "Quantization Effects on Coding Agents (arXiv:2611.02368)",
+          "url": "https://arxiv.org/abs/2611.02368",
+          "kind": "primary",
+          "publisher": "arXiv / NeurIPS 2026 SLM-Agents Workshop",
+          "published_at": "2026-11-04"
+        }
+      ],
+      "tags": [
+        "open-weights",
+        "inference",
+        "coding",
+        "research"
+      ],
+      "importance": 4,
+      "actionability": "try",
+      "figure": {
+        "type": "bars",
+        "title": "Qwen2.5-Coder-7B 量化后一次通过塌陷并转入多轮修复",
+        "series": [
+          "BF16 原精度",
+          "4-bit AWQ"
+        ],
+        "rows": [
+          {
+            "label": "一次直接通过",
+            "values": [
+              17,
+              0
+            ]
+          },
+          {
+            "label": "多轮循环修复通过",
+            "values": [
+              10,
+              25
+            ]
+          }
+        ],
+        "unit": "题",
+        "caption": "数据来自 arXiv:2611.02368（Qwen2.5-Coder-7B 在 OJBench 上的解题路径分布）"
+      }
+    },
+    {
+      "id": "2026-11-28-contexture-agent-eviction",
+      "category": "research",
+      "title": "论文 Contexture：vLLM 运行时淘汰冗余上下文，吞吐涨 20–73%",
+      "summary": "新加坡南洋理工大学、A*STAR 与微软联合团队提出 Contexture（arXiv:2611.26980），针对多会话编码 Agent 推理受限于共享 GPU KV 缓存容量的痛点，在 vLLM 运行时结合「工具调用覆盖关系」与「全局 KV 内存压力」做无损上下文淘汰，无需改 Agent 逻辑或额外调用模型。",
+      "key_points": [
+        "核心发现：把历史 token 溯源到对应工具操作（读文件、跑命令等）后，后续操作往往会覆盖早先的同类输出，无需额外 LLM 判别即可将最终历史中 64% 的 token 标为可淘汰候选",
+        "运行时协同：Agent 框架仍保留完整会话记录，vLLM 仅按全局 KV 显存压力与前缀缓存驻留情况决定何时真正提交淘汰（并留出宽限轮次），避免过早删前缀导致反复重算",
+        "吞吐与能耗收益：跨两款模型、两套框架与两项基准测试，SLO 内吞吐比最佳基线（含压缩、AgentDiet、Continuum）高 20–73%，p90 会话拖慢降 30–78%，单会话 GPU 能耗降 8–11%",
+        "在 H100 上比单用 LMCache 吞吐再高 23%，在 H200 上比无淘汰高 14%；在线实测平均准确率反升 1.4 个百分点（最差仅降 3.7 点，远优于观测遮蔽法损失 3–28 点）"
+      ],
+      "why_it_matters": "对自建 vLLM 集群承接多并发编码 Agent 的团队极具参考价值：当显存被长会话 KV 撑满时，与其让 Agent 频繁调模型做有损摘要，不如在推理层按「同类文件/命令已被后续覆盖」做全局压力感知的轻量淘汰。",
+      "sources": [
+        {
+          "title": "Contexture: Runtime Context Eviction for High-Throughput Agent Serving",
+          "url": "https://arxiv.org/abs/2611.26980",
+          "kind": "primary",
+          "publisher": "arXiv",
+          "published_at": "2026-11-20"
+        }
+      ],
+      "tags": [
+        "inference",
+        "context-engineering",
+        "agent",
+        "research"
+      ],
+      "importance": 4,
+      "actionability": "try"
+    }
+  ]
+}
