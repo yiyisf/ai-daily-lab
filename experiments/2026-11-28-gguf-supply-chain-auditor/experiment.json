@@ -1,0 +1,16 @@
+{
+  "id": "2026-11-28-gguf-supply-chain-auditor",
+  "title": "GGUF 模型供应链静态审计与无损清洗演示",
+  "goal": "不依赖外部网络或真实大模型下载，用纯 Python 标准库构造符合 GGUF v3 规范的最小二进制文件，离线复现尾部追加恶意负载、对齐填充藏匿字节以及 tokenizer.chat_template 投毒三类风险，验证静态审计器 100% 检出率与 0 误报，并证明无损重建可在不改动张量权重的前提下彻底清除隐患。",
+  "related_item": "2026-11-28-malicious-gguf-huggingface",
+  "runtime": "python",
+  "entry": "python3 main.py",
+  "timeout_seconds": 60,
+  "expected": "退出码为 0；4 个构造的受污染 GGUF 样本全部被准确检出（召回率 100%），2 个正常样本 0 误报；无损清洗后的 GGUF 复检 0 告警，且张量权重区 SHA-256 与清洗前完全一致。",
+  "tags": [
+    "safety",
+    "open-weights",
+    "inference",
+    "devtools"
+  ]
+}
