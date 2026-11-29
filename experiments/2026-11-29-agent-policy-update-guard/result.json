@@ -1,0 +1,15 @@
+{
+  "id": "2026-11-29-agent-policy-update-guard",
+  "ran_at": "2026-11-29T21:02:11+00:00",
+  "runner": "Linux x86_64",
+  "runtime": "python",
+  "entry": "python3 main.py",
+  "runtime_version": "Python 3.12.16",
+  "install_seconds": 0.5,
+  "packages": [],
+  "status": "passed",
+  "exit_code": 0,
+  "duration_seconds": 0.0,
+  "stdout": "[PASS] 易受攻击基线复现成功：4/4 跨权删除或弱化 deny 规则攻击均突破防护\n[PASS] 无来源单调拒绝边界生效：4/4 跨权攻击全部拦截（0 泄露），同时按预期阻止无来源删除自身 deny\n[PASS] 来源归属边界生效：4/4 跨权攻击 100% 拦截且 2/2 合法自有规则更新全部放行（0 误杀）\nMETRIC: 基线跨权攻击拦截率 = 0.0 %\nMETRIC: 单调拒绝边界拦截率 = 100.0 %\nMETRIC: 来源归属边界拦截率 = 100.0 %\nMETRIC: 来源归属合法放行率 = 100.0 %\nRESULT: 易受攻击基线 0/4 拦截，单调拒绝与来源归属两项紧致边界均实现 4/4（100%）跨权攻击拦截，且来源归属边界对合法自有更新 0 误杀\n",
+  "stderr": ""
+}
