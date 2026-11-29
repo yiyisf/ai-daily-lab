@@ -1,0 +1,16 @@
+{
+  "id": "2026-11-29-agent-policy-update-guard",
+  "title": "编码 Agent 权限回复篡改策略漏洞与双边界防护演示",
+  "goal": "纯离线复现论文 arXiv:2611.32195 揭示的「权限回复篡改拒绝策略」漏洞：对比仅校验 allow 新增的易受攻击运行时，与论文给出的两项紧致防护边界（无来源记录时的单调拒绝保持、带来源记录时的按归属删改校验），验证防护策略对全部跨权删除 deny 规则攻击 100% 拦截且对合法自建规则更新 0 误杀。",
+  "related_item": "2026-11-29-permission-replies-rewrite-policy",
+  "runtime": "python",
+  "entry": "python3 main.py",
+  "timeout_seconds": 60,
+  "expected": "退出码为 0；易受攻击运行时在 4 类跨权策略更新攻击下全部失守（拦截率 0%），而单调拒绝保持与来源归属校验均实现 100% 拦截，且来源归属校验放行全部 2 类合法自有规则更新（误杀率 0%）。",
+  "tags": [
+    "safety",
+    "agent",
+    "coding",
+    "devtools"
+  ]
+}

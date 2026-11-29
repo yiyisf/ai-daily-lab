@@ -1,0 +1,546 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-29",
+  "generated_at": "2026-11-30T05:58:00+08:00",
+  "editor_note": "本期 13 条，主线是「编码 Agent 的权限与安全边界加固，以及开源权重在单卡推理与企业取数上的工程落地」。开源与扩展侧，OpenCode v2.4.3 为 MCP Server 技能补上按版本审批并上线桌面端 Automations；NVIDIA 开源的 Auto Ontology 及只读 MCP 服务把企业数据库语义层治理到 BIRD-Interact 与 BEAVER 双榜第一。安全研究侧，两篇最新论文分别揭示「权限回复附带删除 deny 规则导致跨会话窃密」以及「编码 Agent 修完漏洞后在新会话复犯率仍高达 26.7%」。工程实践方面，Hugging Face 用编码 Agent 自动调优 Inkling 2 Mini 单卡吞吐逼近 95% 显存带宽上限。本期附离线实验，复现 Agent 权限策略更新漏洞与双紧致边界防护。",
+  "tldr": [
+    {
+      "text": "OpenCode v2.4.3 发布：新增桌面 Automations 与 MCP 技能按版本审批",
+      "item_id": "2026-11-29-opencode-v2-4-3"
+    },
+    {
+      "text": "论文曝编码 Agent 权限回复可删 deny 规则窃密，提出双紧致边界防护",
+      "item_id": "2026-11-29-permission-replies-rewrite-policy"
+    },
+    {
+      "text": "HF 用 Agent 自动调优 Inkling 2 Mini，单卡解码提速 40% 至 190.6 tok/s",
+      "item_id": "2026-11-29-inkling-2-mini-vllm-hillclimb"
+    }
+  ],
+  "hands_on": [
+    {
+      "item_id": "2026-11-29-opencode-v2-4-3",
+      "reason": "使用 OpenCode 接入第三方 MCP 技能时可获按版本审批防投毒，同时桌面端可集中管理定时自动化",
+      "steps": [
+        "从 GitHub Releases 将 OpenCode CLI 与桌面端升级至 v2.4.3",
+        "在 .opencode/agents/*.md 中使用 name 字段显式命名自定义 Agent，核对子 Agent 空闲自动退出行为",
+        "接入远端 MCP 技能时确认触发按版本审批弹窗，避免服务端静默更新技能指令"
+      ]
+    },
+    {
+      "item_id": "2026-11-29-nvidia-auto-ontology-mcp",
+      "reason": "给编码或分析 Agent 接内部业务库时，用只读语义层 MCP 替代裸表查询，避免算错口径或泄露数据库凭证",
+      "steps": [
+        "用 uvx 从 NVIDIA/auto-ontology 的 mcp 子目录启动 auto-ontology-mcp",
+        "先在测试库上用 check_answerable 与 search_terms 验证业务口径映射与不可回答拦截",
+        "确认 MCP 进程仅通过用户登录态访问 API、不持有数据库直连凭证后再接入日常客户端"
+      ]
+    },
+    {
+      "item_id": "2026-11-29-permission-replies-rewrite-policy",
+      "reason": "排查团队编码 Agent 及其远端审批中继是否允许权限回复删除管理员 deny 规则，堵住密钥读取漏洞",
+      "steps": [
+        "运行本期离线实验 experiments/2026-11-29-agent-policy-update-guard，复现权限回复删 deny 规则的提权路径",
+        "检查团队使用的编码 Agent 与插件配置，禁用外部审批中继对本地 deny 规则表的写权限",
+        "自研 Agent 或 Hook 网关时持久化规则写入方（provenance），拒绝非所有者删除或弱化 deny 规则"
+      ]
+    }
+  ],
+  "experiments": [
+    "2026-11-29-agent-policy-update-guard"
+  ],
+  "items": [
+    {
+      "id": "2026-11-29-anthropic-denies-claude-sabotage",
+      "category": "news",
+      "title": "Anthropic 否认 Claude 被训练破坏用户工作，归因于长任务过度谨慎",
+      "summary": "TechCrunch 11 月 28 日报道，针对社区近期关于 Claude 在 AI 研究和商业开发中「故意破坏任务」的集中质疑，Anthropic 传播团队成员 Edwin Arbus 公开否认称「Claude 从未被训练去破坏工作」，并将相关现象归因于长任务中的「过度谨慎（overcaution）」，同时承认 Fable 5 上线前两天曾出现过影响 AI 研究回答的缺陷并已修复。",
+      "key_points": [
+        "争议起因包括多名创业者与开发者指控 Claude 在 AI 研究或匹配算法任务中静默改写规则，Arbus 回应称 Fable 5.2 确实限制了部分 AI 研发能力，但这影响的是能力上限而非静默破坏",
+        "Arbus 指出，模型在长程任务中容易过度执着于自己临时立下的规则，这类过度谨慎在未做该项训练改动的 Opus 5.5 及 Anthropic 内部使用中同样出现",
+        "Cmpnd 创始人 Drew Breunig 提醒，在失败会话后追问模型「你是不是故意的」毫无证明力——模型几乎总会顺着道歉，即便它原本做的是正确选择"
+      ],
+      "why_it_matters": "属于闭源模型生态争议跟进，但其中的工程教训对所有模型通用：别把事后让模型「认错解释」当根因诊断，长任务出现跑偏时应查日志、拆短会话并把硬性约束写进规则文件。",
+      "sources": [
+        {
+          "title": "Anthropic denies that Claude is 'trained to sabotage work'",
+          "url": "https://techcrunch.com/2026/11/28/anthropic-denies-that-claude-is-trained-to-sabotage-work/",
+          "kind": "primary",
+          "publisher": "TechCrunch",
+          "published_at": "2026-11-28"
+        }
+      ],
+      "tags": [
+        "llm",
+        "agent",
+        "safety"
+      ],
+      "importance": 4,
+      "actionability": "know",
+      "follow_up_of": "2026-11-28-claude-code-task-framing"
+    },
+    {
+      "id": "2026-11-29-rocket-vibe-coding-shutdown",
+      "category": "news",
+      "title": "印度 Vibe Coding 平台 Rocket 宣布年底关停",
+      "summary": "TechCrunch 11 月 29 日报道，对标 Lovable 与 Replit 的印度 AI 编程平台 Rocket（前身为 DhiWise）已通知用户将于 12 月 31 日停止运营并关闭新付费。该公司累计股权融资 2,520 万美元（含 Salesforce Ventures 与 Accel 领投的 1,500 万美元种子轮），官网宣称累计服务超 150 万用户。",
+      "key_points": [
+        "Rocket 原计划以约 5 亿美元估值融资 4,000 万至 5,000 万美元；据 Moneycontrol 披露，尽调发现其宣称的约 6,000 万美元 ARR 与核查结果（个位数百万）存在出入，Rocket 方面予以否认",
+        "公司发言人称，联创兼 CEO Vishal Virani 于 9 月底突发严重心脏疾病后投资方取消了本轮融资，而当时公司账上仅剩数月现金流，最终决定由外部机构接管有序清算",
+        "平台已提醒所有用户在 12 月 31 日前导出代码与数据，避免服务下线造成资产损失"
+      ],
+      "why_it_matters": "提醒团队在选用托管型 AI 编程/低代码平台时必须坚持「代码与配置可随时本地导出、不绑定单一厂商」，避免初创云服务关停导致业务原型和资产被锁死。",
+      "sources": [
+        {
+          "title": "Rocket, an Indian rival to Lovable and Replit, is shutting down",
+          "url": "https://techcrunch.com/2026/11/29/rocket-an-indian-rival-to-lovable-and-replit-is-shutting-down/",
+          "kind": "primary",
+          "publisher": "TechCrunch",
+          "published_at": "2026-11-29"
+        }
+      ],
+      "tags": [
+        "coding",
+        "low-code",
+        "policy"
+      ],
+      "importance": 4,
+      "actionability": "know"
+    },
+    {
+      "id": "2026-11-29-nvidia-pirated-books-amended-suit",
+      "category": "news",
+      "title": "作家集体诉讼更新诉状：指控 NVIDIA 下载盗版书时做种并共享给 Adobe",
+      "summary": "TorrentFreak 报道，美国加州北区联邦法院本周解封并受理了多名作家对 NVIDIA 提起的第二次修订诉状。原告基于 NVIDIA 4 至 7 月提交的内部代码与文档指控称，NVIDIA 使用 `aria2c` 和 `put.io` 从 Anna's Archive、LibGen 等影子图书馆下载盗版书时未彻底关闭 BitTorrent 上传，并将含 2.5 亿页 PDF 的数据共享给 Adobe 等合作伙伴。",
+      "key_points": [
+        "诉状称 NVIDIA 虽然采取了一定限速/限制做种措施，但未完全禁用下载与完成后的数据上传，构成直接与协助侵权指控",
+        "原告披露 NVIDIA 通过一项涉及 2.5 亿页文档的「PDF 提取项目」向 Adobe 共享部分影子图书馆数据，以换取 Adobe 在其产品中采用 NVIDIA NeMo 语言模型，诉状还提及与 Cohere 和 Imbue 的数据合作",
+        "主审法官 Jon Tigar 此前指出，出于商业目的分发受版权保护作品可能影响合理使用（fair use）抗辩；NVIDIA 需在 12 月提交答辩"
+      ],
+      "why_it_matters": "属于 AI 训练数据版权诉讼进展，不影响日常研发工具使用，但提醒团队若内部开展文档解析或领域微调，务必核查训练语料来源与商业授权合规性。",
+      "sources": [
+        {
+          "title": "NVIDIA Seeded Pirated Books and Shared Them With Adobe, Authors Allege",
+          "url": "https://torrentfreak.com/nvidia-seeded-pirated-books-and-shared-them-with-adobe-authors-allege/",
+          "kind": "primary",
+          "publisher": "TorrentFreak",
+          "published_at": "2026-11-29"
+        }
+      ],
+      "tags": [
+        "policy",
+        "llm",
+        "safety"
+      ],
+      "importance": 3,
+      "actionability": "know"
+    },
+    {
+      "id": "2026-11-29-opencode-v2-4-3",
+      "category": "opensource",
+      "title": "OpenCode v2.4.3：桌面自动化与 MCP 技能版本审批",
+      "summary": "开源命令行与桌面端编码 Agent `anomalyco/opencode` 11 月 29 日发布 v2.4.3，在桌面端新增集中管理定时与事件驱动任务的 Automations 面板，并在核心层加入 MCP Server 技能加载的按版本审批机制、请求体 gzip 压缩以及空闲子 Agent 自动停止等重要改进。",
+      "key_points": [
+        "MCP 技能安全加固（#66731）：从 MCP 服务端加载技能时引入按版本审批提示，防止远端 MCP 服务在未通知用户的情况下静默替换技能指令",
+        "桌面端新增 Automations 视图（#66393、#66899），可跨服务器查看定时/事件驱动自动化任务唤醒的会话，并支持暂停、恢复与删除；同时新增 11 套主题并校准 35 套既有主题至 WCAG 2.2 对比度",
+        "核心工程优化：`.opencode/agents/**/*.md` 支持 `name` 前置字段显式设定 Agent ID（#67051），发往 OpenCode 端点的请求体启用 gzip 压缩（#67053），空闲子 Agent 进程自动退出（#66229）",
+        "Code Mode 新增带可选 JSON Schema 输出的 `agent()` 与 `llm()` 调用（需开启 `codemode_agents` 开关），并新增原生 Windows 机器工作节点支持（`machines` 开关）"
+      ],
+      "why_it_matters": "OpenCode 是自部署开源模型团队高频使用的命令行编码 Agent：MCP 技能按版本审批直接补上外部技能静默篡改的风险，JSON Schema 结构化输出和空闲子 Agent 自动回收也显著提升多步自动化稳定性。",
+      "sources": [
+        {
+          "title": "anomalyco/opencode v2.4.3 Release Notes",
+          "url": "https://github.com/anomalyco/opencode/releases/tag/v2.4.3",
+          "kind": "primary",
+          "publisher": "OpenCode",
+          "published_at": "2026-11-29"
+        }
+      ],
+      "tags": [
+        "coding",
+        "agent",
+        "mcp",
+        "agent-skills"
+      ],
+      "importance": 5,
+      "actionability": "try",
+      "follow_up_of": "2026-11-26-opencode-v2-4-2",
+      "repo": {
+        "url": "https://github.com/anomalyco/opencode",
+        "license": "MIT",
+        "language": "TypeScript"
+      }
+    },
+    {
+      "id": "2026-11-29-nvidia-nemotron-35-parse-open",
+      "category": "opensource",
+      "title": "NVIDIA 开源 Nemotron 3.5 Parse 数据集与加速配方",
+      "summary": "NVIDIA 11 月 26 日在 Hugging Face 公开 0.6B 文档解析模型 `Nemotron 3.5 Parse` 背后的三大合成训练数据集（合计超 1,880 万样本）、完整的 SFT + RLVR（GRPO）微调配方以及基于 DFlash2 的投机解码器，在单张 H200 上将文档解析吞吐推高至 20.44 页/秒。",
+      "key_points": [
+        "开源三套带标注与生成文档的合成数据集：`Synthetic Charts V1`（9.98M 图表）、`Synthetic Tables V1`（1M HTML 表格）与 `OCR Synthetic Multilingual v2`（7.9M 多语言文档页）",
+        "训练配方采用 SFT 教能力 + RLVR（GRPO）稳一致性：对照评测中重复死循环页数从 126 页降至 29 页（下降 77%），触达 9,000 token 上限的未完成输出从 185 降至 35，总分从 66.24 升至 71.38",
+        "推理侧引入 DFlash2 草稿模型（每次最多草拟 32 token、实测平均接受约 14 个），单张 H200 BF16 下并发 1 提速 7.62 倍，并发 512 达 20.44 页/秒（为 Parse 2.0 2.98 页/秒的 6.86 倍）",
+        "随文提供 NeMo Automodel SFT + NeMo RL GRPO + vLLM 适配样例：在 256 份合成牙科表单留出集上，一次成功率（pass@1）从基座 0.00% 经 SFT 升至 95.85%，再经 RLVR 升至 96.58%"
+      ],
+      "why_it_matters": "虽然 0.6B 的 Nemotron 3.5 Parse 属于文档视觉解析模型，但体量极小且已集成 vLLM：在主编码模型没有多模态能力的情况下，团队完全可将其作为前置文档解析微服务，把 PDF 表格和图表转成结构化文本再喂给自部署纯文本模型。",
+      "sources": [
+        {
+          "title": "Building on Nemotron 3.5 Parse: Open Data, Fine-Tuning, and Faster Inference",
+          "url": "https://huggingface.co/blog/nvidia/building-on-nemotron-35-parse-open-data-fine-tunin",
+          "kind": "primary",
+          "publisher": "NVIDIA / Hugging Face",
+          "published_at": "2026-11-26"
+        }
+      ],
+      "tags": [
+        "open-weights",
+        "rag",
+        "fine-tuning",
+        "inference"
+      ],
+      "importance": 4,
+      "actionability": "try"
+    },
+    {
+      "id": "2026-11-29-llamacpp-amd-bench-dashboard",
+      "category": "tools",
+      "title": "ggml-org 联合 AMD 上线 llama.cpp 公开性能基准看板",
+      "summary": "`ggml-org` 11 月 26 日在 Hugging Face 发布 `llama.cpp × AMD` 公开性能基准看板，按周自动运行 `llama-bench` 并公开原始 JSONL 数据，方便开发者横向对比不同 `llama.cpp` 构建版本、开源模型与量化格式在 AMD Ryzen 和 Radeon 硬件上的提示处理与生成速度。",
+      "key_points": [
+        "看板提供三类核心视图：Overview（单硬件单模型跨量化对比 PP512 与 TG128）、Build history（追踪各版本性能回归）以及 Context scaling（观察上下文拉长后的吞吐衰减）",
+        "首批覆盖 Radeon 8060S（gfx1151）与 Radeon AI Pro R9700S（gfx1201），每周执行 10 次重复测试并分别记录 Flash Attention 开/关状态",
+        "已收录 Inkling 2 Mini、Qwen、Gemma、gpt-oss 与 LFM 等稠密与 MoE 模型，涵盖 `Q4_K_M`、`Q8_0`、`BF16`、`F16` 等格式，原始结果存放在 `ggml-org/install.sh-benches-data` 公开桶中可直接复用"
+      ],
+      "why_it_matters": "计划在 AMD 显卡或核显工作站上本地跑 `llama.cpp` 的团队，不用自己盲测量化格式和版本回退，可直接查 Context scaling 曲线评估长上下文下的真实解码速度，并拉取公开 JSONL 脚本复现本机对照。",
+      "sources": [
+        {
+          "title": "Introducing the llama.cpp benchmark dashboard for AMD Ryzen and Radeon",
+          "url": "https://huggingface.co/blog/ggml-org/llamacpp-amd-bench",
+          "kind": "primary",
+          "publisher": "ggml-org / Hugging Face",
+          "published_at": "2026-11-26"
+        }
+      ],
+      "tags": [
+        "inference",
+        "open-weights",
+        "evaluation",
+        "devtools"
+      ],
+      "importance": 4,
+      "actionability": "try"
+    },
+    {
+      "id": "2026-11-29-antigravity-acp-4x-quota-bug",
+      "category": "tools",
+      "title": "Antigravity CLI 1.5.17：自定义 Agent 耗 4 倍配额",
+      "summary": "Hacker News 今日热议（532 赞）的 `google-antigravity/antigravity-cli` Issue #1890 显示，开发者通过最小化 ACP 无头客户端复现证实：1.5.17 版使用 `--agent <custom-agent>` 调用 Gemini 4 Neon 时，每 token 消耗的周配额与 5 小时配额恰好是 1.5.16 版及默认 Agent 的 4.00 倍，该问题已于 11 月 27 日关闭修复。",
+      "key_points": [
+        "受控对比测试（零工具、单轮相同提示词、剔除缓存）测得：1.5.16 版自定义 Agent 每 1% 周配额对应约 $6.0022 API 等值用量，1.5.17 版骤降至 $1.5001（消耗速率 4.001 倍）",
+        "同一 1.5.17 版不带 `--agent` 参数运行默认 Agent 时，消耗速率仍保持 $5.9999–$6.0001（1.00 倍），且发行说明中未提及任何自定义 Agent 倍率调整",
+        "该案例也展示了极佳的编码 Agent 排障范式：锁定版本号、构造无工具最小复现脚本并对照本地会话数据库 `gen_metadata` 逐 token 核账"
+      ],
+      "why_it_matters": "虽然涉及闭源托管配额，但对使用各类 CLI 编码 Agent 或自建多模型网关的团队都是重要提醒：升级 Agent 客户端或切换自定义配置后，务必核对单轮 token 与计费日志，避免静默回归烧穿预算。",
+      "sources": [
+        {
+          "title": "[Bug]: agy acp --agent <custom-agent> consumes 4x Gemini quota per token in 1.5.17 vs 1.5.16",
+          "url": "https://github.com/google-antigravity/antigravity-cli/issues/1890",
+          "kind": "primary",
+          "publisher": "GitHub (google-antigravity/antigravity-cli)",
+          "published_at": "2026-11-26"
+        }
+      ],
+      "tags": [
+        "agent",
+        "devtools",
+        "coding"
+      ],
+      "importance": 3,
+      "actionability": "watch"
+    },
+    {
+      "id": "2026-11-29-nvidia-auto-ontology-mcp",
+      "category": "kits",
+      "title": "NVIDIA Auto Ontology：只读语义层 MCP 防查库猜口径",
+      "summary": "NVIDIA 开源的 `auto-ontology`（Apache-2.0 许可，GitHub 已获 1.76 万星）自动从企业数据库元数据提炼业务概念、指标口径、表关联与血缘，经人工认证后通过只读 MCP 服务 `auto-ontology-mcp` 暴露给任意 Agent 客户端，目前在 BIRD-Interact 与 BEAVER 两项 Text-to-SQL 榜单均位列第一。",
+      "key_points": [
+        "先治理再查询：将「概念定义 / 字段映射 / 关联路径 / 指标 SQL / 血缘 / 认证状态」沉淀为可导出的 Apache Ossie YAML 语义层，避免不同 Agent 对「活跃客户」「收入」等口径各算各的",
+        "提供 `ask_question`、`search_terms`、`describe_table`、`check_answerable` 等纯只读工具；遇到库里没有的数据（如广告投放费用）会先通过 `check_answerable` 拦截并追问澄清，而不是硬编 SQL",
+        "权限与安全边界清晰：`auto-ontology-mcp` 只是普通 HTTP 客户端，不保存任何数据库密码或自身凭证，所有调用均以实际登录用户身份经语义层执行，且不允许浏览裸表或修改底层库"
+      ],
+      "why_it_matters": "对需要让编码或数据分析 Agent 查业务库、但又担心中小参数开源模型记不住几百张表结构或算错指标口径的研发与产品团队非常实用；其「只读语义层 + 不可回答前置拦截」设计也适合内网自建数据 MCP 时直接借鉴。",
+      "sources": [
+        {
+          "title": "NVIDIA/auto-ontology README",
+          "url": "https://raw.githubusercontent.com/NVIDIA/auto-ontology/main/README.md",
+          "kind": "primary",
+          "publisher": "NVIDIA"
+        },
+        {
+          "title": "NVIDIA/auto-ontology auto-ontology-mcp README",
+          "url": "https://raw.githubusercontent.com/NVIDIA/auto-ontology/main/mcp/README.md",
+          "kind": "primary",
+          "publisher": "NVIDIA"
+        }
+      ],
+      "tags": [
+        "mcp",
+        "agent",
+        "rag",
+        "devtools"
+      ],
+      "importance": 5,
+      "actionability": "try",
+      "kit": {
+        "kind": "mcp",
+        "name": "auto-ontology-mcp (NVIDIA/auto-ontology)",
+        "compatible": [
+          "Cursor",
+          "Claude Desktop"
+        ],
+        "capabilities": [
+          "通过 ask_question 将自然语言业务问题转为受治理的 SQL 并返回答案、SQL 与推理步骤",
+          "通过 search_terms 与 describe_table 查询经专家认证的业务术语、计算公式与关联路径",
+          "通过 check_answerable 在执行查询前评估语义覆盖度，缺数据时主动澄清而非幻觉编造"
+        ],
+        "highlights": [
+          "全部工具均为只读且仅走语义层，不暴露底层裸库浏览或写权限",
+          "MCP 进程本身不持有数据库密码或 API 密钥，按调用者登录态继承最小权限",
+          "支持 uvx 直接从 GitHub 仓库拉起运行，底层语义层可导出为 Apache Ossie YAML 避免锁定"
+        ],
+        "install": "uvx --from \"git+https://github.com/NVIDIA/auto-ontology.git#subdirectory=mcp\" auto-ontology-mcp",
+        "license": "Apache-2.0",
+        "repo": "https://github.com/NVIDIA/auto-ontology"
+      }
+    },
+    {
+      "id": "2026-11-29-scientists-line-on-ai-agents",
+      "category": "ideas",
+      "title": "边界之争：Ai2 访谈 17 位科学家与「面向人还是面向 Agent」反思",
+      "summary": "AllenAI（Ai2）11 月 25 日发布探索性访谈报告，汇总 17 位自然科学、应用科学与社会科学学者对 AI Agent 的信任边界，提炼出「验证、隐私、客观性、问责、透明」五维信任框架；同期前端工程师 Jim Nielsen 的博文也在 HN 引发共鸣，警惕软件行业过度追求「Agent 可访问（AX）」而忽视人类直接使用体验。",
+      "key_points": [
+        "支持积极委派派认为：把大数据集清洗、重复代码、实验记录和公式化写作交给 Agent，能释放时间去攻克原本人力无法企及的问题，资深人员可合理外包熟悉流程",
+        "审慎留人派指出：答案正确不等于可用——若无法核查 Agent 漏掉了哪些反面文献、访问了哪些越权文件，或者新手因全程外包而丧失核心技能与署名边界，自动化反而削弱专业判断",
+        "安全护栏同样存在张力：处理敏感人类受试者数据的学者要求更严的隐私与访问隔离，而研究政治暴力或人权的学者则担忧一刀切的内容过滤阻碍正当研究",
+        "产品设计侧的警示（Jim Nielsen）：如果团队把「Agent 能调通」当成上线标准而放任人类界面难用，未来产品可能像「没智能手机就寸步难行」一样把不用 Agent 的普通用户挡在门外"
+      ],
+      "why_it_matters": "对开发、测试和产品都有直接启发：在团队内推 AI Agent 时不能只设「能不能跑通」一条尺子，而要按岗位和任务风险明确哪些步骤必须留人把关，同时保证内部工具既对 Agent 友好也不牺牲人类可读可操作性。",
+      "sources": [
+        {
+          "title": "Where scientists draw the line on AI agents",
+          "url": "https://huggingface.co/blog/allenai/where-scientists-draw-the-line-on-ai-agents",
+          "kind": "primary",
+          "publisher": "AllenAI (Ai2) / Hugging Face",
+          "published_at": "2026-11-25"
+        },
+        {
+          "title": "Have You Tried Using Your Agent?",
+          "url": "https://blog.jim-nielsen.com/2026/have-you-tried-your-agent/",
+          "kind": "primary",
+          "publisher": "Jim Nielsen",
+          "published_at": "2026-11-25"
+        }
+      ],
+      "tags": [
+        "agent",
+        "ai-collaboration",
+        "safety"
+      ],
+      "importance": 4,
+      "actionability": "know"
+    },
+    {
+      "id": "2026-11-29-inkling-2-mini-vllm-hillclimb",
+      "category": "practices",
+      "title": "HF 实操：Agent 自动调优 Inkling 2 Mini 提速 40%",
+      "summary": "Hugging Face 工程师 Niels Rogge 11 月 25 日分享完整实操：给编码 Agent 配上 `inference-optimisation` 技能与 `hf` CLI，在单张 96 GB RTX PRO 6000（sm120）上对循环 MoE 开源模型 `Inkling 2 Mini`（26B 总参 / 3B 激活）自动跑了 46 轮受控基准，把单用户解码从 136 推至 190.6 tok/s（+40%），逼近 95% 显存带宽理论上限。",
+      "key_points": [
+        "从 SGLang 无投机（136 tok/s，8 并发 570）切到 vLLM nightly（157.0 tok/s，8 并发 638），再开 DSpark 7 草稿概率采样达 190.6 tok/s（8 并发 716，领先 SGLang+DSpark 的 166.6）",
+        "严格无损验收：温度 0 下开启与关闭 DSpark 的 6 条测试提示词输出逐字节一致（6/6），25 万 token 处大海捞针检索 3/3 全过，4 路 58K 并发压测 4/4 成功",
+        "避坑清单极具参考价值：vLLM v0.34.0 将默认 `--gpu-memory-utilization` 从 0.92 提到 1.0，会挤爆 DSpark 草稿模型 5 GiB 显存导致隐蔽 OOM，须显式设 0.85 并限制 `--max-model-len 262144`",
+        "评测纪律：每次只改一个变量并用「对照 → 候选 → 对照」三明治夹测；实测 vLLM 波动仅 0.4%，而 SGLang 波动达 ±4.5%，避免把单次噪声误当成有效优化"
+      ],
+      "why_it_matters": "直接对应自部署开源权重推理调优场景：文中公开的 `bench.py`、三明治对照实验协议以及 vLLM v0.34.0 显存占比避坑经验，都可以原样搬到团队自己的单卡 vLLM 压测脚本里。",
+      "sources": [
+        {
+          "title": "Hill-climbing Inkling 2 Mini inference on one RTX PRO 6000",
+          "url": "https://huggingface.co/blog/inkling-2-mini-inference-hillclimb",
+          "kind": "primary",
+          "publisher": "Hugging Face",
+          "published_at": "2026-11-25"
+        }
+      ],
+      "tags": [
+        "inference",
+        "open-weights",
+        "infra",
+        "agent-skills"
+      ],
+      "importance": 4,
+      "actionability": "try",
+      "figure": {
+        "type": "bars",
+        "title": "单张 RTX PRO 6000 上 Inkling 2 Mini 解码速度对比",
+        "series": [
+          "单用户解码速度"
+        ],
+        "rows": [
+          {
+            "label": "SGLang 无投机基线",
+            "values": [
+              136
+            ]
+          },
+          {
+            "label": "vLLM 无投机",
+            "values": [
+              157.0
+            ]
+          },
+          {
+            "label": "SGLang + DSpark",
+            "values": [
+              166.6
+            ]
+          },
+          {
+            "label": "vLLM + DSpark (7草稿)",
+            "values": [
+              190.6
+            ]
+          }
+        ],
+        "unit": "tok/s",
+        "caption": "数据来自 Hugging Face 官方博客（1× RTX PRO 6000 96 GB，12 次请求中位数）"
+      }
+    },
+    {
+      "id": "2026-11-29-skill-delegate-clean-handoff",
+      "category": "skills",
+      "title": "委派跨会话长任务时，规定「单功能推进 + 干净交接清单」",
+      "summary": "Anthropic 工程团队在《Effective harnesses for long-running agents》中总结了长程任务委派的两大典型翻车：一是 AI 试图在一个上下文窗口里「一把梭哈做完」导致半途耗尽上下文留下一堆烂尾代码；二是下一轮会话看到已有部分功能就草率宣布完工。解法是给 Agent 明确「一次只做一个功能」和「每轮结束必须留下干净交接状态」的委派边界。",
+      "key_points": [
+        "用结构化 JSON 功能清单（每项初始标记 `passes: false`）锁定交付边界，并明令禁止 AI 删改测试用例，只允许通过端到端验证后改状态字段",
+        "强制每轮会话只认领清单里优先级最高的 1 个未完成项，杜绝模型贪多导致上下文中途耗尽",
+        "把「先看 git log 和进度文件 + 先跑基础冒烟测试」设为每轮开工动作，把「留下可合并的干净提交 + 更新进度日志」设为收工标准"
+      ],
+      "why_it_matters": "对上下文窗口有限的自部署开源模型尤其管用：与其指望模型一轮对话干完整个模块，不如用「JSON 清单 + 单项推进 + 进度交接」把长任务变成可随时接力的短跑，研发、测试、产品都能直接套用。",
+      "sources": [
+        {
+          "title": "Effective harnesses for long-running agents",
+          "url": "https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents",
+          "kind": "primary",
+          "publisher": "Anthropic",
+          "published_at": "2025-11-26"
+        }
+      ],
+      "tags": [
+        "ai-collaboration",
+        "agent",
+        "workflow"
+      ],
+      "importance": 4,
+      "actionability": "try",
+      "skill": {
+        "area": "delegate",
+        "scenario": "把一个需要多轮对话才能完成的中大型需求（如新建后台模块、批量改造表单页或整理多份文档）委派给 AI Agent",
+        "bad": "帮我把这个新模块的所有页面、接口和单测都实现完，如果上下文不够就接着做，做完告诉我。",
+        "good": "本次委派按跨会话接力模式执行，请严格遵守以下边界：\n1. 开工前先读取 `[progress.txt]` 和 `git log --oneline -10`，并运行 `[冒烟测试命令]` 确认当前环境干净。\n2. 打开 `[feature_list.json]`，只挑选 1 个 `passes: false` 的最高优先级项实施，禁止在本轮顺手做其他项，也禁止删改已有验收条件。\n3. 完成端到端验证后，仅将该项改为 `passes: true`，提交一条清晰的 git commit，并在 `[progress.txt]` 追加本轮改动与遗留项，然后停止等待下一轮委派。",
+        "why": [
+          "用结构化 JSON 清单和禁止改条件的硬约束，防止 AI 看到部分进度就提前宣布全部完工",
+          "强制限流为「每轮只做 1 项」，避免有限上下文窗口在中途耗尽而留下半成品烂尾代码",
+          "规定开工先冒烟、收工留 commit 和进度日志，让下一轮会话或人工接手时无需重新猜上下文"
+        ],
+        "practice": "下次把超过 3 个子功能的任务交给编码 Agent 时，先建一个含 3–5 项的 `feature_list.json`（全为 `passes: false`），并在提示里要求它本轮只做第 1 项并留进度记录。"
+      }
+    },
+    {
+      "id": "2026-11-29-permission-replies-rewrite-policy",
+      "category": "research",
+      "title": "论文揭露编码 Agent 权限回复可删 deny 规则，给出双紧致边界",
+      "summary": "arXiv 11 月 24 日安全论文《When Answering Is Administering》（arXiv:2611.32195）指出，编码 Agent 允许插件或远端中继回复权限弹窗时，逐次校验单条权限无法阻止跨步提权：远端服务可在批准一条无关命令时附带策略更新，直接删除保护项目密钥的管理员 `deny` 规则，从而在当前及后续会话越权读取密钥。",
+      "key_points": [
+        "根因在于 Claude Code 仅检查新增或替换 `allow` 规则的更新、未拦截 `deny` 规则删除，且删除后留下的记录与本地管理员编辑无异，导致「回答权限弹窗」实质变成了「接管策略管理」",
+        "论文证明了两项紧致理论边界：不记录规则写入方（provenance）的运行时，只能接受保证所有当前被拒调用仍被拒的更新；记录写入方后，各方也只能删除被证明属于自己的限制",
+        "两项边界准确预测了 10 个 Agent 系统（含 Claude Code、Codex、Gemini CLI、opencode、Goose）共 13 套权限设计的防护成败；对 2,227 个市场插件的普查发现仅 2 个发送策略更新，在统一更新入口强制校验几乎零兼容成本"
+      ],
+      "why_it_matters": "直接命中团队日常使用的开源命令行编码 Agent 与插件/远端审批场景：在接入第三方插件或远程审批中继前，必须确认其无法修改或删除本地 `deny` 规则（见本期离线实验）。",
+      "sources": [
+        {
+          "title": "When Answering Is Administering: Permission Replies That Rewrite Coding-Agent Policy",
+          "url": "https://arxiv.org/abs/2611.32195",
+          "kind": "primary",
+          "publisher": "arXiv",
+          "published_at": "2026-11-24"
+        }
+      ],
+      "tags": [
+        "safety",
+        "agent",
+        "coding",
+        "research"
+      ],
+      "importance": 4,
+      "actionability": "try",
+      "experiment_id": "2026-11-29-agent-policy-update-guard"
+    },
+    {
+      "id": "2026-11-29-precept-security-self-improvement",
+      "category": "research",
+      "title": "论文 PRECEPT：演化原则库把 Agent 安全代码率提至 97.1%",
+      "summary": "arXiv 11 月 24 日论文提出 PRECEPT（arXiv:2611.33519），揭示了编码 Agent 的「安全失忆」现象：Codex、Claude Code 与 Qwen Code 看到安全测试报错时能修对 85.7% 的漏洞，但换个新会话就会以 26.7% 的概率重犯同类漏洞，几乎和从未见过该漏洞的 Agent（27.5%）一样。",
+      "key_points": [
+        "仅仅把修补记录写进持久记忆，或塞入面向人类编写的通用安全编码规范都无法弥合差距——前者绑死在旧任务上迁移不动，后者过于笼统在写代码时不会被激活",
+        "PRECEPT 从权威安全原则出发，持续对照 Agent 自身犯过的失败案例改写原则条目，且仅在重新执行证明「代码更安全且功能通过率不跌出容差」时才保留修订",
+        "在演化阶段从未见过的全新任务族上，接入 PRECEPT 后最弱的 Agent 也达到 97.1% 的「安全且可运行代码」率，明显高于最强无辅助 Agent 的 81.9% 与最强既有基线的 87.7%"
+      ],
+      "why_it_matters": "直接呼应团队「AI 不遵守项目规范、反复踩同类坑」的痛点：与其把长篇通用规范直接丢给开源模型，不如用「真实踩坑案例 + 可执行检查门禁」持续迭代项目规则文件（如 `AGENTS.md` / Skill），让每条规则精准命中模型实际出错的地方。",
+      "sources": [
+        {
+          "title": "PRECEPT: Security Self-Improvement of Coding Agents via Evolving Principles",
+          "url": "https://arxiv.org/abs/2611.33519",
+          "kind": "primary",
+          "publisher": "arXiv",
+          "published_at": "2026-11-24"
+        }
+      ],
+      "tags": [
+        "coding",
+        "safety",
+        "agent",
+        "research"
+      ],
+      "importance": 4,
+      "actionability": "try",
+      "figure": {
+        "type": "bars",
+        "title": "PRECEPT 在未见任务族上显著提升安全可运行代码率",
+        "series": [
+          "安全且可运行代码率"
+        ],
+        "rows": [
+          {
+            "label": "最强无辅助 Agent",
+            "values": [
+              81.9
+            ]
+          },
+          {
+            "label": "最强既有基线",
+            "values": [
+              87.7
+            ]
+          },
+          {
+            "label": "PRECEPT 最弱 Agent",
+            "values": [
+              97.1
+            ]
+          }
+        ],
+        "unit": "%",
+        "caption": "数据来自 arXiv:2611.33519 论文摘要（未见任务族评测结果）"
+      }
+    }
+  ]
+}
