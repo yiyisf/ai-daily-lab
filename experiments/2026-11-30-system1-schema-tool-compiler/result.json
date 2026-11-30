@@ -1,0 +1,15 @@
+{
+  "id": "2026-11-30-system1-schema-tool-compiler",
+  "ran_at": "2026-11-30T21:01:53+00:00",
+  "runner": "Linux x86_64",
+  "runtime": "python",
+  "entry": "python3 main.py",
+  "runtime_version": "Python 3.12.16",
+  "install_seconds": 0.7,
+  "packages": [],
+  "status": "passed",
+  "exit_code": 0,
+  "duration_seconds": 0.0,
+  "stdout": "[PASS] 自由生成基线复现常见本地模型幻觉：3/6 请求出现编造参数、非法枚举或虚构工具\n[PASS] System 1 确定性编译器全部 6/6 工具与拒答决策准确，缺失必填参数自动拒答不瞎猜\n[PASS] System 1 编译器编造参数率为 0.0%，全部输出 100.0% 符合工具 Schema\nMETRIC: 基线工具决策准确率 = 50.0 %\nMETRIC: System 1 决策准确率 = 100.0 %\nMETRIC: 基线参数编造率 = 50.0 %\nMETRIC: System 1 参数编造率 = 0.0 %\nRESULT: System 1 确定性编译器将工具决策准确率从 50.0% 提升至 100.0%，并将参数编造率从 50.0% 彻底清零至 0.0%\n",
+  "stderr": ""
+}

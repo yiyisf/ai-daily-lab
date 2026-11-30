@@ -1,0 +1,16 @@
+{
+  "id": "2026-11-30-system1-schema-tool-compiler",
+  "title": "System 1 确定性工具编译器消除本地模型参数幻觉演示",
+  "goal": "离线复现论文 arXiv:2611.21053 的 System 1 Agent 核心思想：不依赖自由文本生成，将工具 Schema 与用户请求确定性编译为封闭多选题（候选项仅来自请求原文与 Schema 枚举/拒答），对比自由生成基线与 System 1 编译器在 6 类研发运维请求上的工具选择准确率与编造参数率。",
+  "related_item": "2026-11-30-system1-local-tool-agents",
+  "runtime": "python",
+  "entry": "python3 main.py",
+  "timeout_seconds": 60,
+  "expected": "退出码为 0；自由生成基线出现 3/6（50.0%）包含编造参数或虚构工具的调用，而 System 1 确定性编译器实现 6/6（100.0%）工具/拒答准确率、0.0% 参数编造率与 100.0% Schema 合规率。",
+  "tags": [
+    "agent",
+    "mcp",
+    "safety",
+    "devtools"
+  ]
+}
