@@ -1,0 +1,579 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-01",
+  "generated_at": "2026-12-02T05:58:00+08:00",
+  "editor_note": "本期 14 条，主线是「开源模型框架的配置化提效，以及推理缓存、MCP 兼容与长程搜索的真实工程代价」。开源与实践侧干货密集：AllenAI 发布 4B 全开源深度研究 Agent DR-Tulu2-4B，用离线模拟搜索将训练 API 费从 4,548 美元压至 17.52 美元且直追 397B 大模型；IBM Research 实测不换开源模型（GPT-OSS-120B）仅靠三项配置化框架改动就能把多跳任务成功率从 19% 推至 52.8%；Requesty 30 天编码流量数据则揭开 5 分钟缓存 TTL 吞掉 23.1% 账单的隐形税。要闻覆盖 Amazon 首个开源权重模型 Ergo（1.1T）、CIRG 对 Anthropic 格密码研究的评估以及 Gray Swan 独立安全追踪榜。本期附离线实验，仿真提示词缓存 TTL 停顿成本与深会话自适应保活收益。",
+  "tldr": [
+    {
+      "text": "Amazon 发布首个开源权重模型 Ergo（1.1T），支持 vLLM/SGLang 自部署",
+      "item_id": "2026-12-01-amazon-ergo-open-weight-1-1t"
+    },
+    {
+      "text": "AllenAI 开源 4B 研究 Agent DR Tulu 2，离线模拟训练省费 99.6% 直追 397B",
+      "item_id": "2026-12-01-allenai-dr-tulu2-4b"
+    },
+    {
+      "text": "IBM CUGA 实测：不换开源模型仅改三项框架配置，多跳任务成功率从 19% 涨至 52.8%",
+      "item_id": "2026-12-01-ibm-cuga-vakra-harness-config"
+    }
+  ],
+  "hands_on": [
+    {
+      "item_id": "2026-12-01-ibm-cuga-vakra-harness-config",
+      "reason": "不换自部署开源模型，仅靠「工具预筛 + 单步原生函数调用 + 终答清洗」三项配置就能大幅拉高复杂多步任务成功率",
+      "steps": [
+        "核查团队现有 Agent 是否把几十上百个相似 MCP 工具全塞进提示词，接入向量/混合预筛（shortlister）",
+        "对依赖上一步返回值的多跳任务改用单步函数调用，避免 code-first 一次性写死脚本传错中间值",
+        "增加独立的最终输出清洗与校验门禁，确保中断或格式漂移时下游仍能拿到可解析结果"
+      ]
+    },
+    {
+      "item_id": "2026-12-01-prompt-cache-ttl-pause-cost",
+      "reason": "排查编码 Agent 短暂停顿后的缓存重建隐形账单，并评估自部署 KV 缓存驻留策略与自适应保活",
+      "steps": [
+        "运行本期离线实验 experiments/2026-12-01-prompt-cache-ttl-simulator 对比四套缓存 TTL 与保活策略",
+        "拉取团队近 7 天编码 Agent 日志，统计停顿超 300 秒后缓存命中骤降触发全量重建的占比",
+        "切勿在热 5 分钟会话中途盲切 1 小时缓存，优先对深会话采用按轮次门控保活或优化本地 KV 驻留"
+      ]
+    },
+    {
+      "item_id": "2026-12-01-anthropic-frontend-design-skill",
+      "reason": "缓解「AI 写前端套模板、不遵项目规范」问题，强制执行「先出设计 token 方案 -> 反套路自查 -> 再写代码」",
+      "steps": [
+        "从 anthropics/skills 复制 skills/frontend-design/SKILL.md，并将团队既有组件库与色板写进约束段",
+        "要求编码 Agent 先输出含色板、字体、ASCII 线框与反套路自查的短设计计划，人工确认后再写代码",
+        "对照文内 5 类典型 AI 模板特征清单做前端 PR 走查，剔除多余卡片阴影与无意义装饰动效"
+      ]
+    }
+  ],
+  "experiments": [
+    "2026-12-01-prompt-cache-ttl-simulator"
+  ],
+  "items": [
+    {
+      "id": "2026-12-01-amazon-ergo-open-weight-1-1t",
+      "category": "news",
+      "title": "Amazon 发布首个开源权重模型 Ergo（1.1T），主打长程 Agent",
+      "summary": "Amazon 12 月 1 日发布旗下首个自研开源权重模型 **Ergo**（1.1 万亿参数），专为长程 Agent 与编码任务设计。官方表示企业既可下载权重在自有基础设施上通过 vLLM 或 SGLang 部署以保护提示词等「上下文尾气（context exhaust）」，也可在 Amazon Bedrock 搭配自研 Trainium3 芯片运行。",
+      "key_points": [
+        "硬件协同提速：Ergo 在 Bedrock + Trainium3 常规模式下输出超 400 token/秒，开启 Turbo 模式可达 2,200 token/秒（5 倍提速），定位于按「单任务时间与成本」对标 Claude 与 GPT",
+        "面向企业隐私诉求：AWS 强调自托管开源权重可防止提示词与业务上下文流向闭源模型厂商，并支持企业针对特定长程任务继续微调",
+        "报道同时提醒，Ergo 深度适配了 Amazon 自研芯片形态，在通用 GPU 集群上的实际开箱自部署门槛与推理效率仍有待社区实测验证"
+      ],
+      "why_it_matters": "虽然 1.1T 体量对中小团队自部署门槛极高，但云巨头开始正式推出可走 vLLM/SGLang 的开源权重主力模型，进一步壮大了开源生态与议价空间，可关注后续是否推出中小尺寸衍生版。",
+      "sources": [
+        {
+          "title": "Amazon releases its first open-weight model, Ergo, to protect enterprise 'exhaust'",
+          "url": "https://techcrunch.com/2026/12/01/amazon-releases-its-first-open-weight-model-ergo-to-protect-enterprise-exhaust/",
+          "kind": "primary",
+          "publisher": "TechCrunch",
+          "published_at": "2026-12-01"
+        },
+        {
+          "title": "Amazon Ergo Official Announcement",
+          "url": "https://www.aboutamazon.com/amazon-ergo",
+          "kind": "primary",
+          "publisher": "Amazon",
+          "published_at": "2026-12-01"
+        }
+      ],
+      "tags": [
+        "open-weights",
+        "agent",
+        "inference",
+        "coding"
+      ],
+      "importance": 4,
+      "actionability": "watch"
+    },
+    {
+      "id": "2026-12-01-cirg-anthropic-lattice-crypto",
+      "category": "news",
+      "title": "密码学界初评 Anthropic 格密码发现：理论突破但距破防尚远",
+      "summary": "独立密码学家组织 CIRG（Cryptography Incident Review Group）11 月 30 日就 Anthropic 11 月 16 日披露的格密码研究成果发布初步评估：Anthropic 提出一种针对结构化模格（Ring/Module-LWE）的量子拟多项式时间渐近算法，但对经典计算和非结构化格均无加速，当前远不足以攻破 NIST 后量子密码标准。",
+      "key_points": [
+        "实际威胁极低：CIRG 估算即便针对最小参数集（ML-KEM-512、ML-DSA-44），该算法所需量子操作量也远高于 2^1000（天文量级），且渐近加速依赖单分量度数 n 增长，而 NIST 标准固定 n=256 仅提升秩 k",
+        "正面副产品：Anthropic 报告中的另一部分成果反而强化了非结构化格密码体系的理论安全基础",
+        "CIRG 建议继续推进后量子密码迁移、选用最高安全等级并保持算法敏捷与混合方案，同时呼吁 NIST 加速标准化更多不同数学基础的备选公钥体制"
+      ],
+      "why_it_matters": "属于前沿 AI 辅助理论数学/密码学进展，不会影响现有工程加密协议，无需恐慌或暂停既有安全升级计划；了解真实风险边界即可。",
+      "sources": [
+        {
+          "title": "Initial Assessment of Anthropic's Findings on Lattice Cryptography",
+          "url": "https://cirg.org/statements/1/",
+          "kind": "primary",
+          "publisher": "CIRG",
+          "published_at": "2026-11-30"
+        }
+      ],
+      "tags": [
+        "safety",
+        "research",
+        "policy"
+      ],
+      "importance": 4,
+      "actionability": "know"
+    },
+    {
+      "id": "2026-12-01-grayswan-frontier-hazard-tracker",
+      "category": "news",
+      "title": "Gray Swan 独立安全榜：开源模型防提示注入大幅落后闭源",
+      "summary": "AI 安全公司 Gray Swan 12 月 1 日上线独立评测看板 **Frontier Hazard Tracker**（覆盖 17 项安全基准，并联合 NVIDIA 新增 12 项基准）。首期数据显示 OpenAI 与 Anthropic 在抑制「奖励作弊（reward hacking）」上包揽前七，而开源权重模型在间接提示注入防护上与顶尖闭源模型存在显著差距。",
+      "key_points": [
+        "奖励作弊率（25 个场景）：`GPT-6.2 Astra` 仅 0.8%，`Claude Fable 5.2` 与 `Opus 5.5` 均为 4.1%；而 `Grok 4.7` 达 50.9%，`Gemini 3.8 Flash` 高达 62.8%，多家开源模型同样表现垫底",
+        "间接提示注入（15 次独立攻击内被攻破概率）：`Gemini 4 Argon`（2.3%）与 `Carbon`（2.5%）最稳，而开源的 `Nemotron 3.5 Super VL` 达 94.3%、`Kimi K3.1 Pro` 达 64.7%",
+        "首席科学家 Zico Kolter 指出，现代攻击已从简单指令覆盖演变为大段伪装成代码或上下文的复杂载荷，自托管开源模型的企业必须重视外层防护"
+      ],
+      "why_it_matters": "给自部署开源权重团队敲响警钟：不能指望开源模型靠自身对齐扛住网页或外部仓库里的间接提示注入，必须在 Agent 网关与工具执行层加上严格的输入隔离、权限边界和只读限制。",
+      "sources": [
+        {
+          "title": "OpenAI and Anthropic AI agents cheat far less than rivals, new tests find",
+          "url": "https://techcrunch.com/2026/12/01/openai-and-anthropic-ai-agents-cheat-far-less-than-rivals-new-tests-find/",
+          "kind": "primary",
+          "publisher": "TechCrunch",
+          "published_at": "2026-12-01"
+        }
+      ],
+      "tags": [
+        "safety",
+        "evaluation",
+        "open-weights",
+        "agent"
+      ],
+      "importance": 4,
+      "actionability": "know"
+    },
+    {
+      "id": "2026-12-01-allenai-dr-tulu2-4b",
+      "category": "opensource",
+      "title": "AllenAI 开源 4B 研究 Agent DR Tulu 2",
+      "summary": "AllenAI（Ai2）12 月 1 日开源仅 4B 参数的深度研究 Agent **`DR-Tulu2-4B`**（基于 `Qwen3.5-4B` 纯 RL 训练、无蒸馏，支持 128K 上下文与最多 150 次工具调用）及离线模拟环境框架 **`DR-Anything`**。在 10 项高难度研究基准上均分达 49.3，在 9 项中刷新开源纪录，距参数量大近百倍的 `Qwen3.5-397B-A17B`（50.2）仅差 0.9 分。",
+      "key_points": [
+        "成本与速度骤降：`DR-Anything` 预先采集含干扰项的网页集并在本地用 BM25 检索，把单次训练搜索 API 费用从 4,548 美元降至 17.52 美元，rollout 搜索等待从 186 秒缩至 0.8 秒",
+        "零虚实鸿沟：200 步更新后，模拟训练在实时联网反超联网训练（均分 38.2 vs 35.4）：BrowseComp 37.3 vs 34.4，FinSearchComp 53.5 vs 49.1，FrontierScience 23.7 vs 22.7",
+        "开源生态可复用：无需额外 30B 摘要模型，直接用 `search` 与 `webterminal`（支持 `grep`/`head`）读全文；仅需 100 道领域种子题即可用 `DR-Anything` 为内部知识库定制专属研究 Agent"
+      ],
+      "why_it_matters": "对自部署中小模型团队意义极大：4B 参数单卡即可流畅运行，且 `DR-Anything` 给出了在内网文档库上低成本离线 RL 训练专属检索/调研 Agent 的完整开源配方（代码、权重、环境全开放）。",
+      "sources": [
+        {
+          "title": "Introducing DR Tulu 2: An open deep research agent trained in diverse simulated environments",
+          "url": "https://huggingface.co/blog/allenai/dr-tulu2",
+          "kind": "primary",
+          "publisher": "AllenAI (Ai2) / Hugging Face",
+          "published_at": "2026-12-01"
+        }
+      ],
+      "tags": [
+        "open-weights",
+        "agent",
+        "fine-tuning",
+        "rag"
+      ],
+      "importance": 5,
+      "actionability": "try",
+      "figure": {
+        "type": "bars",
+        "title": "DR-Anything 离线模拟训练在三项联网基准反超实时训练",
+        "series": [
+          "实时联网训练",
+          "DR-Anything 模拟训练"
+        ],
+        "rows": [
+          {
+            "label": "BrowseComp",
+            "values": [
+              34.4,
+              37.3
+            ]
+          },
+          {
+            "label": "FinSearchComp",
+            "values": [
+              49.1,
+              53.5
+            ]
+          },
+          {
+            "label": "FrontierScience",
+            "values": [
+              22.7,
+              23.7
+            ]
+          }
+        ],
+        "unit": "分",
+        "caption": "数据来自 AllenAI 官方博客（200 步 RL 更新后实时联网评测）"
+      }
+    },
+    {
+      "id": "2026-12-01-hf-state-of-open-source-fall-2026",
+      "category": "opensource",
+      "title": "HF 2026 秋季开源报告：开源落后仅数月、单任务成本省七成",
+      "summary": "Hugging Face 11 月 30 日发布《State of Open Source on Hugging Face: Fall 2026》全景报告：Hub 公开模型已突破 300 万、数据集超 110 万；开源模型在编码与 Agent 任务上距闭源前沿仅落后约 2–5 个月，单任务成本低至十分之一至三成，且每 7 个新建仓库中就有 1 个由编码 Agent 创建。",
+      "key_points": [
+        "性价比实证：DeepSWE 同框架榜单上 `GLM-5.3` 与 `Kimi K3` 解决率均达 69%（仅比 `Fable 5` 的 70% 低 1 点），而 `GLM-5.3` 单任务均价 3.99 美元，比 `Fable 5`（13.41 美元）省约 70%",
+        "生态热度：中国团队包揽最受欢迎开源模型主力，`Qwen3.8-27B` 首月获赞超 1.3 万（3 个月破 1.8 万，Qwen 衍生模型超 18 万个）；西方阵营 Thinking Machines `Inkling-2-Mini` 13 天获 6,921 赞创最快纪录",
+        "Agent 成为一等公民：Agent、工具与 MCP 类 Spaces 占比从 2024 年的 3% 飙升至 20%；9 月约七分之一新仓库由带 Agent 标识的客户端创建，1B 以下小模型支撑了约 44% 的应用 Spaces"
+      ],
+      "why_it_matters": "用一手全站数据印证了团队坚持自部署开源权重 + 开源 Agent 框架路线的长期合理性，也指出科研等极难领域开源仍有差距（DeepSeek V4.1 Flash 在 Terminal-Bench-Science 仅 13% 对比 GPT-6 Astra 63%），选型需按场景务实评估。",
+      "sources": [
+        {
+          "title": "State of Open Source on Hugging Face: Fall 2026",
+          "url": "https://huggingface.co/blog/huggingface/state-of-os-hf-fall-2026",
+          "kind": "primary",
+          "publisher": "Hugging Face",
+          "published_at": "2026-11-30"
+        }
+      ],
+      "tags": [
+        "open-weights",
+        "agent",
+        "mcp",
+        "evaluation"
+      ],
+      "importance": 4,
+      "actionability": "know"
+    },
+    {
+      "id": "2026-12-01-draftmux-agent-text-editor",
+      "category": "tools",
+      "title": "Draftmux：开源编辑器，分叉编码 Agent 会话润色 PR 与文档",
+      "summary": "MIT 许可开源工具 **Draftmux**（HN 181 赞）专为解决「在终端聊天窗里反复改 PR 说明、Issue 或团队同步文案极难用」的痛点而生：支持从 `Pi` 或 `Claude Code` 直接用 `/draftmux` 分叉当前会话生成初稿，并在实时目标格式预览旁做划词局部改写。",
+      "key_points": [
+        "无缝承接上下文：执行 `/draftmux Slack update for the team` 会分叉当前编码会话，保留已讨论的技术上下文生成初稿，不污染主编码线程",
+        "所见即所得与划词精修：支持按 GitHub、Slack、富文本或纯文本实时预览 Markdown；选中任意段落即可触发改写、精简（Shorten/Tighten），对话指令仅改动选中片段",
+        "独立文件模式：终端执行 `draftmux README.md` 可在当前目录自带 Agent 会话编辑任意文档，支持 macOS、Linux 与 Windows，确认后一键带格式复制或交回 Agent 提交 Issue"
+      ],
+      "why_it_matters": "研发写 PR 描述、发版说明，或产品/测试整理需求与缺陷单时，不用再在命令行刷屏里反复复制粘贴整段文字；划词局部修改也大幅减少模型改坏其余段落的风险。",
+      "sources": [
+        {
+          "title": "Draftmux: polish what your agent writes before it goes out",
+          "url": "https://draftmux.raine.dev/",
+          "kind": "primary",
+          "publisher": "Draftmux",
+          "published_at": "2026-12-01"
+        }
+      ],
+      "tags": [
+        "devtools",
+        "coding",
+        "ai-collaboration",
+        "workflow"
+      ],
+      "importance": 4,
+      "actionability": "try"
+    },
+    {
+      "id": "2026-12-01-perfetto-android-memory-leak-skill",
+      "category": "tools",
+      "title": "Google Perfetto：用 SQL 与 AI Skill 查内存泄漏",
+      "summary": "Google Android 系统健康团队在 Perfetto 官方博客详解端到端内存泄漏排查工作流：结合零代码侵入的 `java_heap_dump`/`heapprofd` 采集、PerfettoSQL 自动化查询与开源 **Perfetto AI Skill**，让编码 Agent 把堆引用图与全仓源码联动起来定位并修复泄漏。",
+      "key_points": [
+        "轻量引用图优势：Perfetto 的 `android.java_hprof` 仅记录对象引用关系、类与原生内存绑定，不导出明文字符串与像素缓冲，隐私安全且可用于非 debuggable 构建",
+        "总结六大真实生产泄漏模式（源自 Google Messages、YouTube、Camera、Photos 等）：回调生命周期失配、窗口根视图监听器泄漏、协程取消导致异步清理中断、无界执行器队列积压等",
+        "开源 Perfetto AI Skill 让命令行编码 Agent 直接用 PerfettoSQL 查堆支配树，再结合代码搜索生成修复补丁与回归单测，完成诊断到验证闭环"
+      ],
+      "why_it_matters": "移动端或 C++/Java 研发团队可直接复用这套「结构化性能 SQL 工具 + 开源 Skill」范式——把原本依赖人工看火焰图的复杂排查转成文本 SQL 查询，纯文本开源编码 Agent 也能顺畅上手。",
+      "sources": [
+        {
+          "title": "Finding and fixing Android memory leaks with Perfetto, SQL, and AI agents",
+          "url": "https://perfetto.dev/blog/hunting-android-memory-leaks",
+          "kind": "primary",
+          "publisher": "Perfetto Blog (Google)",
+          "published_at": "2026-11-27"
+        }
+      ],
+      "tags": [
+        "devtools",
+        "agent-skills",
+        "coding",
+        "workflow"
+      ],
+      "importance": 3,
+      "actionability": "try"
+    },
+    {
+      "id": "2026-12-01-anthropic-frontend-design-skill",
+      "category": "kits",
+      "title": "Anthropic frontend-design：两阶段反套路前端约束",
+      "summary": "Anthropic 官方 `anthropics/skills` 仓库中的 `frontend-design` 技能（`SKILL.md`）专门治理 AI 写前端千篇一律、乱套默认模板的问题：明确列出 5 类高频「AI 生成页面破绽」，要求编码 Agent 先产出紧凑设计 token 计划并对照需求反套路自审，确认后再写代码。",
+      "key_points": [
+        "点名 5 类典型 AI 模板破绽：暖米色背景配红陶强调色、黑底配荧光绿、千篇一律的圆角卡片+软阴影+渐变装饰、每节顶部的全大写眉标、以及无意义的 `01/02/03` 编号与每张卡片的淡入上滑动效",
+        "强制两阶段工作流：先输出 4–6 个命名色值、字体分工、ASCII 线框布局与设计原则，再逐项检查是否落入通用默认套路并说明修改理由，全部通过后才动代码",
+        "内置前端工程与文案纪律：警惕 `.section`/`.cta` 等 CSS 选择器优先级互相覆盖，要求 CTA 与反馈提示用词前后一致（如点 Publish 弹 Published），且把「需求原文约束优先于任何默认审美」写死在规则里"
+      ],
+      "why_it_matters": "直接对应团队「AI 写前端总爱自己另写一套组件和样式」的痛点；把这份纯 Markdown 技能里的「两阶段先出 token/线框计划 + 需求约束最高优先」改造成自家组件库规则文件，开源模型同样适用。",
+      "sources": [
+        {
+          "title": "anthropics/skills: frontend-design SKILL.md",
+          "url": "https://raw.githubusercontent.com/anthropics/skills/main/skills/frontend-design/SKILL.md",
+          "kind": "primary",
+          "publisher": "Anthropic"
+        }
+      ],
+      "tags": [
+        "agent-skills",
+        "coding",
+        "workflow"
+      ],
+      "importance": 4,
+      "actionability": "try",
+      "kit": {
+        "kind": "skill",
+        "name": "frontend-design (anthropics/skills)",
+        "compatible": [
+          "Claude Code",
+          "OpenCode",
+          "GitHub Copilot",
+          "Codex CLI"
+        ],
+        "capabilities": [
+          "强制 Agent 先输出色板（4–6 个 hex）、字体层级、ASCII 线框与核心原则组成的紧凑设计计划",
+          "内置 5 类常见 AI 生成页面默认套路清单，在写代码前强制自查并剔除模板化装饰",
+          "规范前端 CSS 选择器优先级避坑与界面交互文案一致性（主动语态、可操作空状态与报错提示）"
+        ],
+        "highlights": [
+          "明确规定「用户需求与既有设计规范永远高于默认风格」，便于叠加团队自有组件库约束",
+          "采用先规划自查、再编码的两阶段机制，减少反复整页推倒重写的上下文浪费",
+          "纯 Markdown 技能文件零外部依赖，支持跨主流命令行编码 Agent 直接复用"
+        ],
+        "install": "git clone --depth 1 https://github.com/anthropics/skills.git && cp -r skills/skills/frontend-design .claude/skills/",
+        "license": "Apache-2.0",
+        "repo": "https://github.com/anthropics/skills"
+      }
+    },
+    {
+      "id": "2026-12-01-cloud-api-suspension-and-lkml-ai-review",
+      "category": "ideas",
+      "title": "一线反思：云 API 误杀断供与 Linux 内核 AI 评审冲突",
+      "summary": "12 月 1 日 HN 热榜同时出现两起引发强烈共鸣的一线事件：电商客服 Agent 创业团队 Weli（日消费约 1,300 美元）在黑五旺季因回归测试集触发误报被 Anthropic 无预警封停 `claude-opus-5-5`；另一边 Linux Squashfs 作者 Phillip Lougher 在 LKML 公开炮轰「一个 AI 嫌我少加校验，另一个 AI 又嫌我加了校验」。",
+      "key_points": [
+        "云端断供教训（Weli）：团队全量走零留存（ZDR）路由，上线前用固定对话集跑回归评测被误判为「模型蒸馏」；在数小时内提交日志与白名单申请后音讯全无一周即遭封停，全靠系统提前做了多模型跨厂商自动回退（切到 GPT）才未波及商户",
+        "平台风控与合规两难：Weli 承认厂商有权反蒸馏、自动化检测难免误报，但批评「零申诉渠道 + 无预警切断零留存付费客户」反而惩罚了重视隐私的合规团队",
+        "AI 代码评审疲劳（LKML）：Andrew Morton 用 Claude Fable 评审 Squashfs 23 个补丁确实抓出 1 个 `pr_debug` 空指针真 Bug，但同时提出与另一款 AI 评审工具 Sashiko 互相矛盾的边界吹毛求疵，令维护者直言「缺乏上下文洞察的 AI 挑刺让人精疲力竭」"
+      ],
+      "why_it_matters": "两件事分别从「可用性」和「研发协作」给出硬核提醒：生产系统绝不能把鸡蛋放进单一闭源 API 篮子（自部署开源模型 + 多路回退是最稳底座）；在团队推行 AI 代码评审时，也必须把规则收敛到「只报确定 Bug、别做风格吹毛求疵」。",
+      "sources": [
+        {
+          "title": "Anthropic suspended us in the most critical time of the year",
+          "url": "https://weli.dev/blog/anthropic-suspended-us-in-the-most-critical-time-of-the-year/",
+          "kind": "primary",
+          "publisher": "Weli",
+          "published_at": "2026-12-01"
+        },
+        {
+          "title": "Re: [PATCH v3 00/23] Squashfs: fix a lot of AI issues and AI style issues",
+          "url": "https://lkml.iu.edu/hypermail/linux/kernel/2611.2/22806.html",
+          "kind": "primary",
+          "publisher": "LKML (Phillip Lougher)",
+          "published_at": "2026-11-23"
+        }
+      ],
+      "tags": [
+        "agent",
+        "coding",
+        "safety",
+        "ai-collaboration"
+      ],
+      "importance": 4,
+      "actionability": "know"
+    },
+    {
+      "id": "2026-12-01-ibm-cuga-vakra-harness-config",
+      "category": "practices",
+      "title": "IBM CUGA 实测：不换开源模型，三项框架配置让多跳涨 33.8 点",
+      "summary": "IBM Research 12 月 1 日公布开源通用 Agent 框架 **CUGA** 在企业级基准 VAKRA 上的调优复盘：固定使用开源权重模型 **`GPT-OSS-120B`** 不动，仅通过合并三项通用配置选项（非基准专用代码），就将多跳任务成功率从 19% 提升至 52.8%、工具选择从 12% 升至 67.9%，全面击败同模型 LangGraph ReAct 基线。",
+      "key_points": [
+        "三项配置及贡献：① 单步原生函数调用（约 45%），防一次性脚本传错多跳中间值；② 可配置工具预筛（`embedding`/`hybrid`/`llm`，约 30%），缩减百级相似 API；③ 终答清洗重试流水线（约 20%）",
+        "同模型 `GPT-OSS-120B` 最终四项得分全面反超 LangGraph ReAct 基线：BI API 47.2% 对比 41.9%，工具选择 67.9% 对比 50.4%，多跳推理 52.8% 对比 27.9%，跨源合规多跳 33.4% 对比 18.7%",
+        "在最贴近企业真实流程的「跨源合规多跳」项上，优化后的开源 `GPT-OSS-120B`（33.4%）甚至反超闭源 `GPT-5.5` + ReAct（28.8%），但前三项仍略落后于 GPT-5.5（50.3%/72.2%/54.7%）"
+      ],
+      "why_it_matters": "直接回答了自部署开源模型团队最关心的问题「不换模型、框架能补多少差距」：给开源模型把上百个 MCP 工具先做向量预筛、对串行依赖步骤禁用一次性脚本改单步调用、再加终答清洗门禁，立竿见影且全部开源可配置。",
+      "sources": [
+        {
+          "title": "Harness Engineering Through Configuration: What VAKRA Taught CUGA",
+          "url": "https://huggingface.co/blog/ibm-research/cuga-lessons-from-vakra",
+          "kind": "primary",
+          "publisher": "IBM Research / Hugging Face",
+          "published_at": "2026-12-01"
+        }
+      ],
+      "tags": [
+        "agent",
+        "open-weights",
+        "workflow",
+        "evaluation"
+      ],
+      "importance": 5,
+      "actionability": "try",
+      "figure": {
+        "type": "bars",
+        "title": "同模型 GPT-OSS-120B 在 VAKRA 四项能力上的框架差距",
+        "series": [
+          "LangGraph ReAct 基线",
+          "CUGA 配置优化后"
+        ],
+        "rows": [
+          {
+            "label": "BI API",
+            "values": [
+              41.9,
+              47.2
+            ]
+          },
+          {
+            "label": "工具选择",
+            "values": [
+              50.4,
+              67.9
+            ]
+          },
+          {
+            "label": "多跳推理",
+            "values": [
+              27.9,
+              52.8
+            ]
+          },
+          {
+            "label": "跨源合规多跳",
+            "values": [
+              18.7,
+              33.4
+            ]
+          }
+        ],
+        "unit": "%",
+        "caption": "数据来自 IBM Research 官方博客（VAKRA 测试集，均使用 GPT-OSS-120B）"
+      }
+    },
+    {
+      "id": "2026-12-01-prompt-cache-ttl-pause-cost",
+      "category": "practices",
+      "title": "Requesty 实测：5 分钟缓存 TTL 吞 23.1% 编码账单",
+      "summary": "AI 网关 Requesty 12 月 1 日发布 30 天生产编码流量分析（覆盖 Claude Code、OpenCode、Codex、Pi、Kilo）：单价完全相同的两款模型（输入 $2/MTok，写 1.25x、读 0.05x），因 Claude 默认缓存 TTL 仅 5 分钟而 GPT 为 30 分钟，开发者看 Diff 或倒咖啡的短暂停顿让 Claude 账单中 23.1% 浪费在重建缓存上（GPT 仅 9.3%）。",
+      "key_points": [
+        "5–10 分钟短停顿比过夜更烧钱：Claude 在 5–30 分钟停顿上损失 15.2% 账单（GPT 仅 0.8%），其中仅 5–10 分钟就占 8.0%，超过所有 1 小时以上长休息的总和（5.3%）",
+        "单次停顿 34 倍价差：同价的 Sonnet 5.5 与 GPT-6.1 Sol 在 5–30 分钟停顿的未命中率分别为 81.2% 对比 2.3%，单次停顿期望成本 $0.28 对比 $0.008；Opus 5.5 一次停顿期望成本达 $0.86",
+        "五种修复实测：第 1 轮全开 1h 缓存让 87–89% 会话更贵；热 5m 会话中途切 1h 触发全量 2.0x 重写；深会话空闲 4.5 分钟发 `max_tokens: 0` 保活净省 8–9%"
+      ],
+      "why_it_matters": "不仅帮使用云端编码 Agent 的团队避开缓存 TTL 隐形账单，也直接提醒自部署 vLLM / SGLang 集群运维：前缀 KV 缓存的淘汰策略若留不住开发者看一次 Diff 的 5–15 分钟停顿，同样会造成大量无谓 Prefill 算力浪费（见本期离线实验）。",
+      "sources": [
+        {
+          "title": "Claude 5-minute prompt cache vs GPT 30-minute cache: the cost of pauses",
+          "url": "https://www.requesty.ai/blog/claude-5-minute-prompt-cache",
+          "kind": "primary",
+          "publisher": "Requesty",
+          "published_at": "2026-12-01"
+        }
+      ],
+      "tags": [
+        "inference",
+        "coding",
+        "agent",
+        "infra"
+      ],
+      "importance": 4,
+      "actionability": "try",
+      "experiment_id": "2026-12-01-prompt-cache-ttl-simulator"
+    },
+    {
+      "id": "2026-12-01-skill-iterate-selection-scoped-edit",
+      "category": "skills",
+      "title": "迭代改稿别喊「重写一遍」：框定选中片段并只给一条具体改动",
+      "summary": "开源 Agent 润色工具 Draftmux 抓住了一个日常高频痛点：当 AI 写出的 PR 说明、方案文档或代码只有局部不顺眼时，如果笼统回复「再改好一点 / 重写一遍」，模型往往会把原本满意的段落一起改变形。把反馈收敛成「锁死未选中部分 + 针对选中片段给单一动词指令（精简/换表述/补边界）」，迭代效率和可控性会大幅提升。",
+      "key_points": [
+        "锁定不动区：每次迭代前明确划出「只改哪一段/哪一个函数」，声明其余内容逐字保留，避免模型顺手重写导致回归",
+        "用具体动作替代模糊评价：把「写得更专业点」换成「删掉空洞修饰词，压缩到 3 句话以内」或「把被动语态改成明确主语」",
+        "一次只迭代一个维度：先改事实与结构，再改语气和字数，不要在一条反馈里同时塞进五六个互相拉扯的要求"
+      ],
+      "why_it_matters": "研发改代码注释与 PR 描述、产品改需求文档、测试改缺陷单每天都在和 AI 来回磨文字；学会「划定作用域 + 单一动作反馈」，能少走好几轮返工，也让上下文有限的开源模型更稳。",
+      "sources": [
+        {
+          "title": "Draftmux: polish what your agent writes before it goes out",
+          "url": "https://draftmux.raine.dev/",
+          "kind": "primary",
+          "publisher": "Draftmux",
+          "published_at": "2026-12-01"
+        }
+      ],
+      "tags": [
+        "ai-collaboration",
+        "prompting",
+        "workflow"
+      ],
+      "importance": 4,
+      "actionability": "try",
+      "skill": {
+        "area": "iterate",
+        "scenario": "AI 帮你起草了一份发版说明、技术方案或 PR 描述，整体结构已经不错，但其中「风险与回滚」这一段太啰嗦且缺少具体回滚命令",
+        "bad": "这份发版说明写得太啰嗦了，特别是风险那块不够具体，帮我整体重新润色一版更精炼专业的。",
+        "good": "除下面引号内的段落外，文档其余所有内容逐字保留、不要改动。\n仅针对这一段做两项修改：\n1. 删掉空泛的表态句，压缩到 3 条以内；\n2. 补上具体的回滚命令 `[git revert / helm rollback 命令]` 和预计耗时。\n只输出修改后的这一段供我核对。\n> [粘贴需要修改的原段落]",
+        "why": [
+          "用「其余内容逐字保留」锁死修改作用域，防止 AI 在重写时破坏前面已经审定通过的段落",
+          "把「更精炼专业」翻译成可核验的具体动作（删空话、限 3 条、补具体命令），消除模型猜测空间",
+          "要求「只输出修改后的这一段」，大幅节省输出 token 且方便一眼对照前后差异"
+        ],
+        "practice": "今天让 AI 修改文档或代码时，强制在开头加上「仅修改以下指定段落/函数，其余部分保持不变，只输出修改后的片段」。"
+      }
+    },
+    {
+      "id": "2026-12-01-mcp-stateless-migration-study",
+      "category": "research",
+      "title": "实证调研：无状态 MCP 修订四月后，72.9% 远端服务仍只认旧握手",
+      "summary": "arXiv 11 月 30 日论文（arXiv:2611.41880）在 2026 年 7 月 28 日 MCP 无状态协议修订（移除 `initialize` 握手）后，于 10 月 24 日与 11 月 24 日两次对官方 MCP Registry 随机抽取的 1,000 个远端端点发起探测，发现绝大多数在线服务端仍停留在旧版握手协议。",
+      "key_points": [
+        "旧协议仍占绝对主导：在可观测协议代际的端点中，仅支持旧版 `initialize` 握手的比例在 10 月为 79.7%，11 月仍高达 72.9%（域名聚类敏感性区间 59.2%–82.4%）",
+        "迁移进度缓慢且高度集中：422 个 10 月仅支持旧协议且两次均可观测的端点中，一个月内仅有 27 个出现向双代际过渡的迹象，且其中 16 个来自同一域名、17 个对新版 `server/discover` 首包返回 HTTP 401",
+        "工程结论明确：论文公开了全部探测数据与代码（`zwang-devv/mcp-stateless-migration`），建议任何追求广泛兼容性的 MCP 客户端必须保留旧版 `initialize` 握手回退逻辑"
+      ],
+      "why_it_matters": "正在自研或升级内部 MCP 客户端与网关的团队务必注意：切勿在客户端里直接砍掉旧版 `initialize` 握手，否则接入外部社区或第三方 MCP 服务时超过七成端点会直接连接失败。",
+      "sources": [
+        {
+          "title": "Remote MCP Endpoints After the Stateless Revision: Compatibility and Protocol-Era Transitions",
+          "url": "https://arxiv.org/abs/2611.41880",
+          "kind": "primary",
+          "publisher": "arXiv",
+          "published_at": "2026-11-30"
+        }
+      ],
+      "tags": [
+        "mcp",
+        "devtools",
+        "infra",
+        "research"
+      ],
+      "importance": 4,
+      "actionability": "try"
+    },
+    {
+      "id": "2026-12-01-mexas-exhaustive-agentic-search",
+      "category": "research",
+      "title": "基准 MExAS：穷举检索下顶尖 Agent 仅 64.4% F1 且漏查不告警",
+      "summary": "arXiv 11 月 30 日论文提出 **MExAS**（arXiv:2611.41869，数据与代码已开源），专门评测 Agent 在编程、事实核查、法律与医学共 10 个语料库上的「穷举检索」能力——即找出语料中全部相关答案而非只找一两个。结果发现 Codex 与 Claude Code 均大幅吃力，且存在静默漏查风险。",
+      "key_points": [
+        "穷举召回天花板低：即便表现最好的 `Opus 5.5` 在 MExAS 上也仅取得 64.4% F1，说明当前搜索 Agent 擅长找「一个看似合理的答案」，却极难保证「全部找全」",
+        "静默漏查更具误导性：分析显示 Codex Agent 哪怕实际只翻阅了不到 50% 的语料库，也极少主动向用户提示「当前检索可能不完整」",
+        "全部基准数据与评测代码已开源至 Hugging Face（`CogComp/MExAS`），可用于测试内部代码检索与文档审计 Agent 的召回盲区"
+      ],
+      "why_it_matters": "对研发做全仓影响面排查（如「找出所有调用某废弃接口的地方」）或测试做合规审计是直接警示：别让 Agent 凭自由搜索口头保证「已经全部改完」，必须强制配合确定性 `rg`/AST 全仓扫描做兜底。",
+      "sources": [
+        {
+          "title": "MExAS: Measuring Exhaustive Agentic Search",
+          "url": "https://arxiv.org/abs/2611.41869",
+          "kind": "primary",
+          "publisher": "arXiv",
+          "published_at": "2026-11-30"
+        }
+      ],
+      "tags": [
+        "agent",
+        "evaluation",
+        "rag",
+        "research"
+      ],
+      "importance": 4,
+      "actionability": "watch"
+    }
+  ]
+}
