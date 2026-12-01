@@ -1,0 +1,15 @@
+{
+  "id": "2026-12-01-prompt-cache-ttl-simulator",
+  "ran_at": "2026-12-01T21:02:12+00:00",
+  "runner": "Linux x86_64",
+  "runtime": "python",
+  "entry": "python3 main.py",
+  "runtime_version": "Python 3.12.16",
+  "install_seconds": 0.6,
+  "packages": [],
+  "status": "passed",
+  "exit_code": 0,
+  "duration_seconds": 0.0,
+  "stdout": "[PASS] 5 分钟默认缓存停顿重建占总账单 30.8%，显著高于 30 分钟默认缓存的 10.0%\n[PASS] 盲目全程开启 1 小时缓存（2.0x 写入）总账单 $64.45，高于 5 分钟默认的 $61.44，印证短会话溢价反噬\n[PASS] 深会话自适应保活（turn>=6, max_tokens=0）即便计入尾部无效 ping，仍将 5 分钟缓存净账单从 $61.44 降至 $57.73（净省 6.0%）\nMETRIC: 5分钟默认总账单 = 61.44 USD\nMETRIC: 全程1小时总账单 = 64.45 USD\nMETRIC: 5分钟自适应保活总账单 = 57.73 USD\nMETRIC: 30分钟默认总账单 = 47.23 USD\nMETRIC: 5分钟停顿重建占比 = 30.8 %\nMETRIC: 30分钟停顿重建占比 = 10.0 %\nMETRIC: 自适应保活净节省 = 6.0 %\nRESULT: 相同单价下 5 分钟缓存停顿重建占比达 30.8%（30 分钟仅 10.0%），盲开 1 小时缓存反而更贵，深会话自适应保活可净省 6.0%\n",
+  "stderr": ""
+}
