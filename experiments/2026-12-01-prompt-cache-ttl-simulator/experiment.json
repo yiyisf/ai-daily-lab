@@ -1,0 +1,16 @@
+{
+  "id": "2026-12-01-prompt-cache-ttl-simulator",
+  "title": "编码 Agent 提示词缓存 TTL 停顿成本与自适应保活仿真",
+  "goal": "离线复现 Requesty 生产研究揭示的「5 分钟 vs 30 分钟提示词缓存 TTL 停顿账单悬崖」：在 200 条含人工评审与短休停顿的确定性编码 Agent 会话轨迹上，量化对比 5 分钟默认缓存、全量 1 小时缓存（2.0x 写入）、按轮次门控的 4.5 分钟自适应保活（max_tokens=0）与 30 分钟默认缓存四套策略的总账单与停顿重建占比。",
+  "related_item": "2026-12-01-prompt-cache-ttl-pause-cost",
+  "runtime": "python",
+  "entry": "python3 main.py",
+  "timeout_seconds": 60,
+  "expected": "退出码为 0；验证 5 分钟默认缓存的停顿重建成本显著高于 30 分钟缓存，盲目全程开启 1 小时缓存（2.0x 写入）反而推高总账单，而仅对深会话启用的自适应 4.5 分钟保活策略可稳定降低 5 分钟缓存的净账单。",
+  "tags": [
+    "inference",
+    "coding",
+    "agent",
+    "infra"
+  ]
+}
