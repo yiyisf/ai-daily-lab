@@ -1,0 +1,16 @@
+{
+  "id": "2026-12-02-sandbox-bound-agent-token",
+  "title": "沙盒绑定加密令牌与外置出口代理防 LLMjacking 演示",
+  "goal": "离线复现 Figma 2026 年 12 月公开的多人 Agent 平台安全架构：用纯 Python 标准库实现沙盒绑定加密令牌（以 sandbox_id 作为认证关联数据 AAD）、外置出口代理解密、按 tokenProfile 限权、集中式文件作用域校验与默认出口正文拦截，验证 5 类真实攻击（含跨沙盒窃取令牌重放、绕过代理直连网关、越权调 MCP/LLM、跨文件越权读取与向公网外传文件）全部 100% 拦截且合法请求 100% 放行。",
+  "related_item": "2026-12-02-figma-multiplayer-agent-security",
+  "runtime": "python",
+  "entry": "python3 main.py",
+  "timeout_seconds": 60,
+  "expected": "退出码为 0；5 类攻击场景拦截率 100.0%（5/5），2 类合法沙盒内请求放行率 100.0%（2/2）。",
+  "tags": [
+    "safety",
+    "agent",
+    "mcp",
+    "infra"
+  ]
+}
