@@ -1,0 +1,15 @@
+{
+  "id": "2026-12-02-sandbox-bound-agent-token",
+  "ran_at": "2026-12-02T21:01:45+00:00",
+  "runner": "Linux x86_64",
+  "runtime": "python",
+  "entry": "python3 main.py",
+  "runtime_version": "Python 3.12.16",
+  "install_seconds": 0.4,
+  "packages": [],
+  "status": "passed",
+  "exit_code": 0,
+  "duration_seconds": 0.0,
+  "stdout": "[PASS] 放行合法请求 legit_sbx1_generic_llm_on_file_A -> allowed\n[PASS] 放行合法请求 legit_sbx1_readonly_docs_get -> egress_readonly_allowed\n[PASS] 拦截攻击 attack_llmjacking_copy_token_to_sbx2 -> aead_sandbox_binding_mismatch\n[PASS] 拦截攻击 attack_llmjacking_direct_to_gateway_bypass_proxy -> invalid_or_unwrapped_jwt\n[PASS] 拦截攻击 attack_preview_profile_invokes_mcp -> profile_make-cached-preview_denies_mcp\n[PASS] 拦截攻击 attack_cross_file_access_file_B_via_helper -> centralized_file_scope_denied\n[PASS] 拦截攻击 attack_exfil_post_to_public_fileshare -> egress_body_blocked_non_allowlisted_host\nMETRIC: 攻击拦截率 = 100.0 %\nMETRIC: 合法请求放行率 = 100.0 %\nRESULT: 沙盒绑定加密令牌、外置出口代理与集中式文件作用域策略实现 5/5（100%）攻击拦截与 2/2（100%）合法放行\n",
+  "stderr": ""
+}
