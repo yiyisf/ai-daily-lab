@@ -1,0 +1,15 @@
+{
+  "id": "2026-12-03-ext-policy-verifier",
+  "ran_at": "2026-12-03T23:31:17+00:00",
+  "runner": "Linux x86_64",
+  "runtime": "python",
+  "entry": "python main.py",
+  "runtime_version": "Python 3.12.16",
+  "install_seconds": 0.4,
+  "packages": [],
+  "status": "passed",
+  "exit_code": 0,
+  "duration_seconds": 0.0,
+  "stdout": "- faulty_clip_all_old: REJECTED (R3_keep_pinned) | counterexample: age=3, is_pinned=True, tokens=80 -> action=MASK\n- faulty_thrash_at_60: REJECTED (R2_no_thrash_below_75) | counterexample: ctx_pct=60, last_compact=50 -> should_compact=True\n- faulty_drop_recent_error: REJECTED (R4_keep_recent_errors_and_tests) | counterexample: age=2, is_error=False, is_test=True, in_subtask=True -> action=DROP\n- valid_default_ext: ACCEPTED (all 4 invariants proved)\n- valid_repaired_agent_policy: ACCEPTED (all 4 invariants proved)\nMETRIC: state_space_size = 412 states\nMETRIC: avg_verify_latency = 0.03 ms\nMETRIC: violation_recall = 100.0 %\nMETRIC: violation_precision = 100.0 %\n[PASS] All faulty policies rejected with counterexamples and all valid policies accepted.\nRESULT: 穷举 412 个有界状态，单策略平均耗时 0.03 ms，违规拦截召回率 100.0%、精确率 100.0%。\n",
+  "stderr": ""
+}
