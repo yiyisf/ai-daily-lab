@@ -1,0 +1,16 @@
+{
+  "id": "2026-12-03-ext-policy-verifier",
+  "title": "类 eBPF Agent 策略的有界状态空间验证器",
+  "goal": "用纯 Python 标准库复现 ext 的策略加载前验证思想：在有界状态空间上检验上下文压缩策略是否满足 4 条基线不变量，并在违规时输出可直接用于修复的最小反例。",
+  "related_item": "2026-12-03-ext-ebpf-agent-harnesses",
+  "runtime": "python",
+  "entry": "python main.py",
+  "timeout_seconds": 60,
+  "expected": "穷举 412 个有界状态，在毫秒级 100% 拦截 3 条违规策略并给出最小反例，同时 0 误杀放行 2 条合规策略。",
+  "tags": [
+    "agent-harness",
+    "verification",
+    "context-compaction",
+    "offline"
+  ]
+}
