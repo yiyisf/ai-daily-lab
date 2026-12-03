@@ -15,14 +15,6 @@
     {
       "text": "UT Austin 提出类 eBPF 脚手架 ext，Z3 毫秒级验证 Agent 策略",
       "item_id": "2026-12-03-ext-ebpf-agent-harnesses"
-    },
-    {
-      "text": "OpenAI 与 SpaceX 达成新协议，撤销对 Cursor 的模型断供",
-      "item_id": "2026-12-03-openai-reverses-cursor-cutoff"
-    },
-    {
-      "text": "WireGuard 作者回应 AI 格密码进展，建议启用 256 位 PSK",
-      "item_id": "2026-12-03-wireguard-pq-ai-crypto"
     }
   ],
   "hands_on": [
@@ -293,9 +285,13 @@
       ],
       "importance": 4,
       "actionability": "try",
-      "repo": "https://github.com/anthropics/skills",
       "kit": {
         "kind": "skill",
+        "name": "xlsx",
+        "compatible": [
+          "Claude Code",
+          "Agent Skills"
+        ],
         "capabilities": [
           "创建、编辑、清洗 .xlsx/.xlsm/.csv/.tsv 并保留原有公式与宏",
           "调用 scripts/recalc.py 在 LibreOffice 副本上重算公式并定位错误单元格",
@@ -307,7 +303,7 @@
           "总结 12 条 openpyxl 真实破坏性坑点（含 data_only 回写丢公式、DateAxis 修复）"
         ],
         "install": "git clone https://github.com/anthropics/skills && cp -r skills/skills/xlsx ~/.agents/skills/xlsx",
-        "usage": "在需要创建或修改电子表格的任务中触发 xlsx Skill，生成后自动执行 python scripts/recalc.py output.xlsx 验证零报错。"
+        "repo": "https://github.com/anthropics/skills"
       }
     },
     {
