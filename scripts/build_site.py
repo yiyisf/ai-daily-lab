@@ -162,7 +162,8 @@ def issue_markdown(issue: dict, exps: list[dict], site_url: str) -> str:
             out.append("来源：")
             for s in it["sources"]:
                 pub = f"（{s['publisher']}）" if s.get("publisher") else ""
-                out.append(f"- [{SOURCE_KINDS[s['kind']]}] [{s['title']}]({s['url']}){pub}")
+                via = f"（经 [{host(s['via'])}]({s['via']}) 读取）" if s.get("via") else ""
+                out.append(f"- [{SOURCE_KINDS[s['kind']]}] [{s['title']}]({s['url']}){pub}{via}")
             out.append("")
     if exps:
         out += ["## 可验证实验", ""]

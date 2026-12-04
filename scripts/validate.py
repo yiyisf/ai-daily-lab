@@ -29,7 +29,7 @@ from jsonschema import Draft202012Validator
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import (  # noqa: E402
     CATEGORIES, CATEGORY_RANGE, CONTENT_DIR, EXPERIMENTS_DIR, ROOT, SCHEMA_DIR,
-    HANDS_ON_FROM, LONGREAD_CATEGORIES, LONGREAD_FROM, SKILL_AREAS, STRICT_FROM, TOTAL_RANGE, WEEK_RE, WEEKLY_DIR, issue_files, load_json, week_range, weekly_files,
+    HANDS_ON_FROM, LONGREAD_CATEGORIES, X_HOSTS, X_MIRRORS, url_host, LONGREAD_FROM, SKILL_AREAS, STRICT_FROM, TOTAL_RANGE, WEEK_RE, WEEKLY_DIR, issue_files, load_json, week_range, weekly_files,
 )
 from weekly import item_index, item_text, numbers, week_issues  # noqa: E402
 
@@ -68,6 +68,19 @@ def recent_urls(current: date, days: int = 7) -> dict[str, str]:
             for s in item.get("sources", []):
                 seen[normalize_url(s.get("url", ""))] = item.get("id", "")
     return seen
+
+
+def check_via(item_id: str, s: dict, rep: "Report") -> None:
+    """X 原文经镜像读取：via 只能用于 X 链接，且只能是允许的镜像。"""
+    is_x = url_host(s["url"]) in X_HOSTS
+    via = s.get("via")
+    if via:
+        if not is_x:
+            rep.err(f"`{item_id}` 的来源 {s['url']} 不是 X 链接，不能使用 via（镜像只用于 X 原文）")
+        if url_host(via) not in X_MIRRORS:
+            rep.err(f"`{item_id}` 的 via 使用了不在允许列表里的镜像：{via}（允许：{'、'.join(X_MIRRORS)}）")
+    elif is_x and s["kind"] == "primary":
+        rep.warn(f"`{item_id}` 以 X 页面为一手来源，但没有填写 via；X 不登录无法读取，请注明实际读取正文所用的镜像")
 
 
 def check_longreads(d: str, items: list[dict], rep: "Report") -> None:
@@ -332,7 +345,9 @@ def validate_issue(path: Path, check_links: bool) -> Report:
             msg = f"`{it['id']}` 没有一手来源（kind=primary）"
             (rep.warn if it["category"] == "ideas" else rep.err)(msg)
         for s in it["sources"]:
-            all_urls.append(s["url"])
+            check_via(it["id"], s, rep)
+            # x.com 不登录会返回 402，链接检查改查实际读取用的镜像
+            all_urls.append(s["via"] if s.get("via") else s["url"])
             n = normalize_url(s["url"])
             if n in prev and not it.get("follow_up_of"):
                 rep.warn(f"`{it['id']}` 的来源在近 7 天已报道过（`{prev[n]}`），如属跟进请填写 follow_up_of")

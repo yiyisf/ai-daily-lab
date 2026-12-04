@@ -133,6 +133,7 @@
           <span class="name">{{ s.title }}</span>
           <span class="where">{% if s.publisher %}{{ s.publisher }} · {% endif %}{{ s.host }}{% if s.published_at %} · {{ s.published_at }}{% endif %}</span>
         </a>
+        {% if s.via %}<p class="source-via">正文经镜像 <a href="{{ s.via }}" target="_blank" rel="noopener">{{ s.via.split('/')[2] }}</a> 读取（X 页面需登录才能查看）</p>{% endif %}
         {% endfor %}
       </div>
 
