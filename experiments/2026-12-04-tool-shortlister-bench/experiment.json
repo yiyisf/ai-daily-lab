@@ -1,0 +1,16 @@
+{
+  "id": "2026-12-04-tool-shortlister-bench",
+  "title": "百级相似 API 工具目录的初筛器召回与上下文压缩对比",
+  "goal": "用纯 Python 标准库复现 IBM CUGA 在 VAKRA 上的核心配置思路：在 120 个命名与参数高度相似的企业工具目录中，对比全量注入、词汇初筛（BM25）与结构化混合初筛（名称+参数名加权）在 Top-8 召回率与上下文压缩比上的差异。",
+  "related_item": "2026-12-04-ibm-cuga-harness-config",
+  "runtime": "python",
+  "entry": "python main.py",
+  "timeout_seconds": 60,
+  "expected": "混合初筛器在将候选工具从 120 个压缩至 8 个（节省超 93% 工具定义 token）的同时，Top-8 召回率达到 100% 且显著高于纯描述匹配。",
+  "tags": [
+    "agent",
+    "context-engineering",
+    "tool-selection",
+    "offline"
+  ]
+}
