@@ -1,0 +1,15 @@
+{
+  "id": "2026-12-04-tool-shortlister-bench",
+  "ran_at": "2026-12-04T21:00:06+00:00",
+  "runner": "Linux x86_64",
+  "runtime": "python",
+  "entry": "python main.py",
+  "runtime_version": "Python 3.12.16",
+  "install_seconds": 0.5,
+  "packages": [],
+  "status": "passed",
+  "exit_code": 0,
+  "duration_seconds": 0.1,
+  "stdout": "Catalog: 120 tools across 6 enterprise domains, 24 queries\nMETRIC: full_catalog_prompt = 14928 tokens\nMETRIC: shortlister_top8_prompt = 995 tokens\nMETRIC: context_token_reduction = 93.3 %\nMETRIC: desc_only_top8_recall = 100.0 %\nMETRIC: hybrid_top8_recall = 100.0 %\nMETRIC: desc_only_top1_acc = 95.8 %\nMETRIC: hybrid_top1_acc = 100.0 %\n[PASS] Top-8 shortlister cuts tool-schema prompt tokens by >93%.\n[PASS] Hybrid shortlister achieves 100.0% Top-8 recall across 120 similar APIs.\n[PASS] Hybrid (name + param + desc) beats description-only BM25 on Top-1 accuracy.\nRESULT: 120 个相似 API 经混合初筛压缩至 Top-8（节省 93.3% 工具定义 token），Top-8 召回率 100.0%、Top-1 准确率 100.0%（纯描述基线 95.8%）。\n",
+  "stderr": ""
+}
