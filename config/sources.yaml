@@ -34,6 +34,16 @@ starting_points:
     - https://www.anthropic.com/engineering
     - https://platform.openai.com/docs/guides/prompt-engineering
     - https://ai.google.dev/gemini-api/docs/prompting-strategies
+  longreads:   # 长文精读：只作线索，来源写具体文章页面
+    - https://addyo.substack.com/
+    - https://addyosmani.com/blog/
+    - https://thedankoe.com/
+    - https://simonwillison.net/
+    - https://martinfowler.com/
+    - https://www.oneusefulthing.org/
+    - https://eugeneyan.com/writing/
+    - https://hamel.dev/
+    - https://lilianweng.github.io/
   community:   # 只作线索，必须追溯到一手来源
     - https://news.ycombinator.com/
     - https://simonwillison.net/

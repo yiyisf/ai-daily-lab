@@ -79,6 +79,9 @@ def icon_svg(name: str, size: int = 18, color: str = "currentColor", cls: str = 
 STRICT_FROM = "2026-10-21"
 # Issues from this date on should carry hands_on (今天可以试); missing it is a warning only.
 HANDS_ON_FROM = "2026-10-26"
+# Issues from this date on should carry one longread (长文精读) in ideas / practices; missing it is a warning only.
+LONGREAD_FROM = "2026-12-05"
+LONGREAD_CATEGORIES = ("ideas", "practices")
 CATEGORY_ORDER = list(CATEGORIES)
 
 # Suggested ranges from CLAUDE.md; outside the range is a warning, not an error.

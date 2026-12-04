@@ -29,7 +29,7 @@ from jsonschema import Draft202012Validator
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import (  # noqa: E402
     CATEGORIES, CATEGORY_RANGE, CONTENT_DIR, EXPERIMENTS_DIR, ROOT, SCHEMA_DIR,
-    HANDS_ON_FROM, SKILL_AREAS, STRICT_FROM, TOTAL_RANGE, WEEK_RE, WEEKLY_DIR, issue_files, load_json, week_range, weekly_files,
+    HANDS_ON_FROM, LONGREAD_CATEGORIES, LONGREAD_FROM, SKILL_AREAS, STRICT_FROM, TOTAL_RANGE, WEEK_RE, WEEKLY_DIR, issue_files, load_json, week_range, weekly_files,
 )
 from weekly import item_index, item_text, numbers, week_issues  # noqa: E402
 
@@ -68,6 +68,50 @@ def recent_urls(current: date, days: int = 7) -> dict[str, str]:
             for s in item.get("sources", []):
                 seen[normalize_url(s.get("url", ""))] = item.get("id", "")
     return seen
+
+
+def check_longreads(d: str, items: list[dict], rep: "Report") -> None:
+    """长文精读：每期 1 篇，只放在 ideas / practices，一手来源，不与往期重复。"""
+    reads = [it for it in items if it.get("longread")]
+    for it in reads:
+        if it["category"] not in LONGREAD_CATEGORIES:
+            rep.err(f"`{it['id']}` 不是理念与讨论 / 方法与实践条目，不应包含 longread 字段")
+        if not any(s["kind"] == "primary" for s in it["sources"]):
+            rep.err(f"`{it['id']}` 是长文精读，来源里必须有原文（kind=primary）")
+    if len(reads) > 1:
+        rep.warn(f"本期有 {len(reads)} 篇长文精读，建议每期 1 篇")
+    if not reads and d >= LONGREAD_FROM:
+        rep.warn("缺少长文精读（ideas / practices 中带 longread 的条目）；当天确实没有合适的长文时要在 editor_note 里说明")
+    if not reads:
+        return
+    try:
+        cur = date.fromisoformat(d)
+    except ValueError:
+        return
+    seen_urls: dict[str, str] = {}
+    recent_authors: dict[str, str] = {}
+    for p in issue_files():
+        try:
+            pd = date.fromisoformat(p.stem)
+        except ValueError:
+            continue
+        if pd >= cur:
+            continue
+        for old in load_json(p).get("items", []):
+            for s in old.get("sources", []):
+                seen_urls.setdefault(normalize_url(s.get("url", "")), old.get("id", ""))
+            lr = old.get("longread")
+            if lr and cur - timedelta(days=7) <= pd:
+                recent_authors[lr["author"].strip().lower()] = old.get("id", "")
+    for it in reads:
+        if it.get("follow_up_of"):
+            continue
+        for s in it["sources"]:
+            if s["kind"] == "primary" and normalize_url(s["url"]) in seen_urls:
+                rep.warn(f"长文精读 `{it['id']}` 的原文往期已收录过（`{seen_urls[normalize_url(s['url'])]}`），请换一篇")
+        a = it["longread"]["author"].strip().lower()
+        if a in recent_authors:
+            rep.warn(f"长文精读 `{it['id']}` 的作者近 7 天已选过（`{recent_authors[a]}`），建议换一位作者")
 
 
 def normalize_url(u: str) -> str:
@@ -239,6 +283,7 @@ def validate_issue(path: Path, check_links: bool) -> Report:
         if it.get("kit", {}).get("changes") and not it.get("follow_up_of") and not it["kit"].get("version"):
             rep.warn(f"`{it['id']}` 写了版本更新（kit.changes），建议同时填写 kit.version")
         check_figure(it, rep)
+    check_longreads(d, items, rep)
     n_fig = sum(1 for it in items if it.get("figure"))
     if n_fig > 3:
         rep.warn(f"本期有 {n_fig} 张结构图，建议最多 3 张，只给最需要的条目配图")

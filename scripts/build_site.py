@@ -135,6 +135,18 @@ def issue_markdown(issue: dict, exps: list[dict], site_url: str) -> str:
                 if k.get("changes"):
                     out += ["", "本次更新："] + [f"- {c}" for c in k["changes"]]
                 out += ["", "安装 / 启用：", "", "```", k["install"], "```", ""]
+            if it.get("longread"):
+                lr = it["longread"]
+                head = f"**长文精读** · {lr['author']}" + (f"（{lr['author_intro']}）" if lr.get("author_intro") else "")
+                if lr.get("reading_minutes"):
+                    head += f"　约 {lr['reading_minutes']} 分钟"
+                out += [head, "", f"**核心论点**：{lr['thesis']}", "", "论证脉络："]
+                out += [f"{i}. {o}" for i, o in enumerate(lr["outline"], 1)]
+                if lr.get("counterpoints"):
+                    out += ["", "局限与不同看法："] + [f"- {c}" for c in lr["counterpoints"]]
+                if lr.get("quote"):
+                    out += ["", f"> {lr['quote']}"]
+                out.append("")
             if it.get("skill"):
                 sk = it["skill"]
                 out += [f"**场景**：{sk['scenario']}", "", "| 较差的描述 | 更好的描述 |", "| --- | --- |",
@@ -173,6 +185,10 @@ def item_markdown(it: dict) -> str:
         sk = it["skill"]
         out += [f"**场景**：{sk['scenario']}", "", f"✕ 较差：{sk['bad']}", "", f"✓ 更好：{sk['good']}", ""]
         out += [f"- {w}" for w in sk["why"]] + [""]
+    if it.get("longread"):
+        lr = it["longread"]
+        out += [f"**长文精读** · {lr['author']}　**核心论点**：{lr['thesis']}", ""]
+        out += [f"{i}. {o}" for i, o in enumerate(lr["outline"], 1)] + [""]
     out += [f"- {p}" for p in it["key_points"]]
     out += ["", f"**为什么值得关注**：{it['why_it_matters']}", ""]
     out.append("来源：" + "；".join(f"[{s['title']}]({s['url']})" for s in it["sources"]))

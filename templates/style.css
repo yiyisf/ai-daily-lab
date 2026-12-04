@@ -267,6 +267,24 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .kit-install-head { display: flex; align-items: center; justify-content: space-between; }
 .kit-install .terminal { margin-top: 8px; border-radius: 10px; border-top: 0; white-space: pre-wrap; }
 @media (max-width: 640px) { .kit-grid { grid-template-columns: 1fr; } }
+.lr-strip { margin-top: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 13px; }
+.lr-badge { font-size: 12px; font-weight: 700; color: var(--c-ideas); border: 1px solid currentColor; border-radius: 6px; padding: 0 6px; }
+.lr-author { font-weight: 600; }
+.lr-time { color: var(--ink-3); }
+.lr-thesis { margin: 8px 0 0; padding: 8px 12px; border-left: 3px solid var(--c-ideas); background: var(--surface-2); border-radius: 0 8px 8px 0; font-size: 14px; color: var(--ink-2); }
+.lr-thesis b { margin-right: 8px; color: var(--ink); }
+.feed[data-density="title"] .lr-strip, .feed[data-density="title"] .lr-thesis { display: none; }
+.feed .item.is-expanded .lr-strip { display: flex; }
+.feed .item.is-expanded .lr-thesis { display: block; }
+.lr-panel { margin-top: 28px; padding: 20px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.lr-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.lr-head .lr-author { font-size: 17px; }
+.lr-link { margin-left: auto; font-size: 14px; font-weight: 600; color: var(--accent); }
+.lr-panel .lr-thesis { margin-top: 14px; font-size: 15px; }
+.lr-panel h3 { margin: 16px 0 6px; font-size: 14px; }
+.lr-outline, .lr-counter ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+.lr-quote { margin: 16px 0 0; padding: 4px 14px; border-left: 3px solid var(--line); color: var(--ink-2); font-style: italic; }
+.lr-counter { margin-top: 4px; }
 
 /* ---------- AI 软技能 contrast ---------- */
 .contrast { margin-top: 12px; }

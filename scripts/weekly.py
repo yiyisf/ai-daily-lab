@@ -95,6 +95,7 @@ def week_view(weekly: dict, issues: list[dict], exp_view, prev_issues: list[dict
         "quiz": [dict(q, item=ref(q["item_id"]), n=n) for n, q in enumerate(weekly.get("quiz", []), 1) if ref(q["item_id"])],
         "skills": sorted((it for it in items if it.get("skill")), key=lambda x: x["date"]),
         "kits": sorted((it for it in items if it.get("kit")), key=lambda x: x["date"]),
+        "longreads": sorted((it for it in items if it.get("longread")), key=lambda x: x["date"]),
         "exps": exps,
         "tags": tags,
         "has_prev": has_prev,
@@ -122,6 +123,9 @@ def weekly_markdown(v: dict, site_url: str) -> str:
         out += ["## 本周 Skill 精选", ""]
         out += [f"- {KIT_KINDS[it['kit']['kind']]} `{it['kit']['name']}`" + (f" {it['kit']['version']}" if it["kit"].get("version") else "")
                 + f" — {it['title']}" for it in v["kits"]] + [""]
+    if v["longreads"]:
+        out += ["## 本周长文精读", ""]
+        out += [f"- {it['longread']['author']}：{it['title']}" for it in v["longreads"]] + [""]
     if v["exps"]:
         out += ["## 本周实验", ""] + [f"- {STATUS_LABEL[e['status']]} {e['title']}" for e in v["exps"]] + [""]
     if v["tags"]:

@@ -24,7 +24,8 @@ concurrency:
 
 jobs:
   site:
-    runs-on: ubuntu-latest
+    # Playwright 1.55 不支持 ubuntu-latest（已指向 26.04）上的 chromium，固定到 24.04
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
