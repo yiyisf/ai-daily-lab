@@ -99,6 +99,14 @@
       </ul>
     </section>
     {% endif %}
+    {% if v.longreads %}
+    <section class="panel">
+      <h2 class="panel-title">本周长文精读<small>{{ v.longreads | length }} 篇</small></h2>
+      <ul class="wk-mini">
+        {% for it in v.longreads %}<li><span class="lr-badge">{{ it.longread.author }}</span><a href="{{ root }}item/{{ it.id }}.html">{{ it.title }}</a></li>{% endfor %}
+      </ul>
+    </section>
+    {% endif %}
     {% if v.exps %}
     <section class="panel">
       <h2 class="panel-title">本周实验<small>GitHub Actions 实际运行</small></h2>

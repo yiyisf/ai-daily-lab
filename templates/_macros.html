@@ -47,6 +47,14 @@
   </div>
   <ul class="kit-caps">{% for c in it.kit.capabilities %}<li>{{ c }}</li>{% endfor %}</ul>
   {%- endif %}
+  {%- if it.longread %}
+  <div class="lr-strip">
+    <span class="lr-badge">长文精读</span>
+    <span class="lr-author">{{ it.longread.author }}</span>
+    {%- if it.longread.reading_minutes %}<span class="lr-time">约 {{ it.longread.reading_minutes }} 分钟</span>{% endif %}
+  </div>
+  <p class="lr-thesis"><b>核心论点</b>{{ it.longread.thesis }}</p>
+  {%- endif %}
   {%- if it.skill %}
   <div class="contrast item-contrast">
     <div class="contrast-scenario"><span class="area-badge">{{ cat_icon(it.skill.area, 14) }}{{ skill_area_names[it.skill.area] }}</span>场景：{{ it.skill.scenario }}</div>

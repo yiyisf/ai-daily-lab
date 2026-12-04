@@ -51,6 +51,25 @@
       </section>
       {% endif %}
 
+      {% if it.longread %}
+      {% set lr = it.longread %}
+      {% set lr_src = (it.sources | selectattr('kind', 'equalto', 'primary') | first) or it.sources[0] %}
+      <section class="lr-panel">
+        <div class="lr-head">
+          <span class="lr-badge">长文精读</span>
+          <strong class="lr-author">{{ lr.author }}</strong>
+          {% if lr.author_intro %}<span class="muted">{{ lr.author_intro }}</span>{% endif %}
+          {% if lr.reading_minutes %}<span class="lr-time">约 {{ lr.reading_minutes }} 分钟</span>{% endif %}
+          <a class="lr-link" href="{{ lr_src.url }}" target="_blank" rel="noopener">读原文 →</a>
+        </div>
+        <p class="lr-thesis"><b>核心论点</b>{{ lr.thesis }}</p>
+        <h3>论证脉络</h3>
+        <ol class="lr-outline">{% for o in lr.outline %}<li>{{ o }}</li>{% endfor %}</ol>
+        {% if lr.quote %}<blockquote class="lr-quote">{{ lr.quote }}</blockquote>{% endif %}
+        {% if lr.counterpoints %}<div class="lr-counter"><h3>局限与不同看法</h3><ul>{% for c in lr.counterpoints %}<li>{{ c }}</li>{% endfor %}</ul></div>{% endif %}
+      </section>
+      {% endif %}
+
       {% if it.skill %}
       <h2>对比示例<span class="area-badge">{{ cat_icon(it.skill.area, 14) }}{{ skill_areas[it.skill.area] }}</span></h2>
       <section class="contrast contrast-detail">
