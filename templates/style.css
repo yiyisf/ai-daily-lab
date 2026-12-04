@@ -285,6 +285,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .lr-outline, .lr-counter ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
 .lr-quote { margin: 16px 0 0; padding: 4px 14px; border-left: 3px solid var(--line); color: var(--ink-2); font-style: italic; }
 .lr-counter { margin-top: 4px; }
+.source-via { margin: -2px 0 4px 12px; font-size: 12px; color: var(--ink-3); }
+.source-via a { color: var(--ink-2); }
 
 /* ---------- AI 软技能 contrast ---------- */
 .contrast { margin-top: 12px; }

@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import re
 from pathlib import Path
+from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parent.parent
 CONTENT_DIR = ROOT / "content" / "daily"
@@ -82,6 +83,14 @@ HANDS_ON_FROM = "2026-10-26"
 # Issues from this date on should carry one longread (长文精读) in ideas / practices; missing it is a warning only.
 LONGREAD_FROM = "2026-12-05"
 LONGREAD_CATEGORIES = ("ideas", "practices")
+# X 页面不登录无法读取；作者本人发在 X 上的内容，可经下列免费镜像读取正文，并在 sources[].via 里注明。
+X_HOSTS = ("x.com", "twitter.com", "mobile.twitter.com", "mobile.x.com")
+X_MIRRORS = ("api.fxtwitter.com", "threadnavigator.com")
+
+
+def url_host(url: str) -> str:
+    h = urlparse(url).netloc.lower()
+    return h[4:] if h.startswith("www.") else h
 CATEGORY_ORDER = list(CATEGORIES)
 
 # Suggested ranges from CLAUDE.md; outside the range is a warning, not an error.
