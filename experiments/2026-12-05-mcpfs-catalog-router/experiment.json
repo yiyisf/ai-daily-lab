@@ -1,0 +1,16 @@
+{
+  "id": "2026-12-05-mcpfs-catalog-router",
+  "title": "类 mcpfs 多 MCP 服务文件系统映射与零 RPC 本地检索",
+  "goal": "用纯 Python 标准库复现 OpenAI mcpfs 的核心目录投影与本地检索机制：验证多 MCP 服务合并时的同名冲突前缀、保留字目录避让、父子资源 ~value 映射及 0 次网络往返的本地目录检索。",
+  "related_item": "2026-12-05-openai-mcpfs",
+  "runtime": "python",
+  "entry": "python main.py",
+  "timeout_seconds": 60,
+  "expected": "所有命名冲突、保留目录与父子 URI 映射均 100% 符合 mcpfs 规范，本地快照检索耗时低于 1 ms 且零网络往返。",
+  "tags": [
+    "mcp",
+    "filesystem",
+    "agent",
+    "offline"
+  ]
+}

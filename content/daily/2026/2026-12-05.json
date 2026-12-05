@@ -1,0 +1,520 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-05",
+  "generated_at": "2026-12-06T05:55:00+08:00",
+  "editor_note": "今天有三条与研发团队强相关的主线：安全侧，Anthropic 与 OpenAI 联合确认未发布模型发现了经典密码学的底层数学弱点，官方 MCP Servers v2.7.0 紧急修复含 5 个 Critical 在内的 32 项漏洞；Agent 基础设施侧，OpenAI 开源 mcpfs 将任意 MCP 服务直接挂载为 Linux 文件系统，微软亚研用 Freehand 证明「极简脚手架在前沿模型赢、在弱模型输」；开源模型侧，Ai2 开源 4B 模拟搜索环境 RL 深度研究 Agent DR Tulu 2。",
+  "tldr": [
+    {
+      "text": "Anthropic 与 OpenAI 联合确认：未发布模型发现经典密码弱点",
+      "item_id": "2026-12-05-anthropic-openai-crypto-joint"
+    },
+    {
+      "text": "官方 MCP Servers v2.7.0 修复 32 项漏洞，含 5 个 Critical RCE",
+      "item_id": "2026-12-05-mcp-servers-v2-7-0-security"
+    },
+    {
+      "text": "OpenAI 开源 mcpfs，把 MCP 工具与 Skill 挂载为只读文件系统",
+      "item_id": "2026-12-05-openai-mcpfs"
+    }
+  ],
+  "hands_on": [
+    {
+      "item_id": "2026-12-05-mcp-servers-v2-7-0-security",
+      "reason": "修复 mcp-server-git 5 个 Critical 漏洞，使用官方 MCP 服务的团队应立即升级",
+      "steps": [
+        "核查项目中是否使用 mcp-server-git / mcp-server-fetch / server-filesystem",
+        "将 PyPI 包升至 2026.12.5、@modelcontextprotocol/server-filesystem 升至 2.4.2"
+      ]
+    },
+    {
+      "item_id": "2026-12-05-openai-mcpfs",
+      "reason": "附带离线实验，3 分钟看懂 mcpfs 多服挂载命名冲突消解与零 RPC 本地检索",
+      "steps": [
+        "进入 experiments/2026-12-05-mcpfs-catalog-router 运行 python3 main.py",
+        "在 Linux 开发机拉取 openai/mcpfs 执行 cargo build --workspace --locked --release 试跑单服 FUSE 挂载"
+      ]
+    },
+    {
+      "item_id": "2026-12-05-ai2-dr-tulu2-4b",
+      "reason": "4B 开源深度研究 Agent 与本地模拟搜索沙箱全开放，可直接内网低成本验证",
+      "steps": [
+        "拉取 allenai/dr-tulu2 仓库并运行 ./drtulu2-client/quickstart_docker.sh 启动本地检索服务",
+        "用 vLLM 加载 allenai/DR-Tulu2-4B 实测本地 BM25 语料多轮检索与终端阅读"
+      ]
+    }
+  ],
+  "experiments": [
+    "2026-12-05-mcpfs-catalog-router"
+  ],
+  "items": [
+    {
+      "id": "2026-12-05-anthropic-openai-crypto-joint",
+      "category": "news",
+      "title": "Anthropic 与 OpenAI 联合确认：模型发现经典密码弱点",
+      "summary": "Anthropic 与 OpenAI 罕见发布联合声明，证实双方研究人员在测试未发布的前沿模型时，分别发现了当前互联网所依赖的部分经典密码学底层数学弱点。两家公司已向美国政府报告并促成 12 月 2 日的 NSA 预警，现将自身系统后量子密码（PQC）迁移提前至 2027 年上半年完成。",
+      "key_points": [
+        "声明明确指出该弱点存在于经典密码学的底层数学中且一直存在，不影响 NIST 后量子密码标准，与 Anthropic 近期发表的格密码论文无关，也不构成对公众的即时威胁。",
+        "Anthropic 与 OpenAI 正将各自系统的 PQC 迁移计划从数年后大幅提前至 2027 年上半年，关键系统将更早完成切换。",
+        "双方已限制内部发现的访问权限、收紧最强模型权重安全，并在商用与内部模型上加码护栏以防被用于开发针对主流密码的新攻击。"
+      ],
+      "why_it_matters": "这是两大头部实验室首次公开承认未发布模型具备发现现实密码学数学弱点的能力，内网系统与对外网关应尽快将 PQC 混合密钥协商纳入 2027 年前的架构改造计划。",
+      "sources": [
+        {
+          "title": "Joint statement from Anthropic and OpenAI on recent advances in cryptography",
+          "url": "https://www.anthropic.com/news/joint-statement-cryptography",
+          "kind": "primary",
+          "published_at": "2026-12-05"
+        },
+        {
+          "title": "OpenAI mirror: Joint statement on recent advances in cryptography",
+          "url": "https://openai.com/index/joint-statement-recent-advances-cryptography",
+          "kind": "primary",
+          "published_at": "2026-12-05"
+        }
+      ],
+      "tags": [
+        "safety",
+        "policy",
+        "infra"
+      ],
+      "importance": 5,
+      "follow_up_of": "2026-12-04-tech-giants-pqc-joint-statement",
+      "actionability": "know"
+    },
+    {
+      "id": "2026-12-05-mcp-servers-v2-7-0-security",
+      "category": "news",
+      "title": "官方 MCP Servers v2.7.0 紧急修复 32 项安全漏洞",
+      "summary": "Model Context Protocol 官方参考服务器仓库发布 v2.7.0，一次性修复 32 项安全公告（包含 5 个严重 Critical、11 个高危 High、9 个中危与 7 个低危漏洞），同步更新 mcp-server-git、mcp-server-fetch、server-filesystem 等 7 个官方包。",
+      "key_points": [
+        "5 个 Critical 漏洞均在 mcp-server-git（修复版 2026.12.5），涉及通过 git_merge/git_branch 执行仓库 gpg.program、submodule/sparse index 过滤器与隐藏 .git 执行任意命令。",
+        "另有 High 级别漏洞涉及 Git 索引中的符号链接导致越权读取仓库外文件。",
+        "同步发布 @modelcontextprotocol/server-filesystem 2.4.2、server-everything 2.4.1、server-memory 2.2.3、server-sequential-thinking 2.2.1 及 PyPI 2026.12.5。"
+      ],
+      "why_it_matters": "研发团队的命令行编码 Agent 几乎都会挂载 git 与 filesystem 类 MCP 服务，恶意仓库只要藏一段 filter 或 gpg.program 配置就可能触发命令执行，必须立刻升级。",
+      "sources": [
+        {
+          "title": "modelcontextprotocol/servers v2.7.0 Release Notes",
+          "url": "https://github.com/modelcontextprotocol/servers/releases/tag/v2.7.0",
+          "kind": "primary",
+          "published_at": "2026-12-05"
+        }
+      ],
+      "tags": [
+        "mcp",
+        "safety",
+        "devtools"
+      ],
+      "importance": 4,
+      "follow_up_of": "2026-11-28-mcp-servers-v2-6-0",
+      "actionability": "try"
+    },
+    {
+      "id": "2026-12-05-servicenow-eva-bench-multilingual",
+      "category": "news",
+      "title": "ServiceNow 多语言语音基准：英文榜首在日语暴跌",
+      "summary": "ServiceNow AI 发布多语言语音 Agent 评测扩展 EVA-Multilingual，将 213 个企业客服与 IT 支持场景本地化为含英语在内的 9 种语言，实测 6 套主流端到端及级联语音 Agent 系统后发现，非英语场景准确率平均比英语低 17 分且排名大幅洗牌。",
+      "key_points": [
+        "在日语场景下，英语准确率排名前二的 Cartesia Managed Agents（0.86）与 ElevenAgents（0.79）暴跌至 0.32 与 0.26，反被 Gemini 3.8 Live Extended Thinking（Low）的 0.50 反超。",
+        "跨 9 种语言综合来看，没有任何一套系统能在准确率指标上同时通过超过 12% 的场景（Cartesia 英语通过 86%，全语种同时通过仅 7%）。",
+        "常见非英语失效集中在同音字母数字混淆（如日语 Q 与 9 同读 kyū）、跨脚本拼写英文产品名出错及敬语/性别一致性失调。"
+      ],
+      "why_it_matters": "虽然团队当前以纯文本为主，但该实证再次印证「只看英文榜单选型在非英语业务上必然翻车」，自建评测必须使用真实业务语言与专有名词拼写用例。",
+      "sources": [
+        {
+          "title": "EVA-Bench Goes Multilingual: What English Scores Don't Tell You",
+          "url": "https://huggingface.co/blog/ServiceNow-AI/eva-bench-goes-multilingual",
+          "kind": "primary",
+          "published_at": "2026-12-02"
+        }
+      ],
+      "tags": [
+        "evaluation",
+        "agent",
+        "multimodal"
+      ],
+      "importance": 3,
+      "actionability": "know"
+    },
+    {
+      "id": "2026-12-05-ai2-dr-tulu2-4b",
+      "category": "opensource",
+      "title": "Ai2 开源 DR Tulu 2：4B 模拟搜索环境 RL 研究 Agent",
+      "summary": "AllenAI 开源 4B 深度研究 Agent 模型 DR Tulu 2（allenai/DR-Tulu2-4B）及配套本地模拟搜索环境与训练框架：基于 Qwen3.5-4B，完全在本地 BM25 语料检索环境中用 Prime-RL 完成强化学习，摆脱昂贵且限流的外部搜索 API，一键 Docker 即可起本地检索与终端沙箱。",
+      "key_points": [
+        "训练分三阶段顺序推进：General Web（400 步）→ Science（200 步）→ Finance（100 步），对应的三个 Hugging Face 语料集与本地 BM25 索引构建脚本全部开源。",
+        "通过本地托管文档集与 webterminal 沙箱（支持类似 browse URL | rg -i 的管道查询），强化学习采样无需为每次搜索付费或受外部 API 限流制约。",
+        "配套 Verifiers 评测客户端支持接入 vLLM 部署的模型并直接在 BrowseComp-Plus 上打分，便于在纯内网复现多轮深度检索工作流。"
+      ],
+      "why_it_matters": "4B 开源权重对显存极其友好，更重要的是「把内网文档建成 BM25 模拟环境 + 命令行管道检索」的架构可直接照搬到企业内部知识库与代码库深度检索场景。",
+      "sources": [
+        {
+          "title": "allenai/dr-tulu2 GitHub Repository",
+          "url": "https://github.com/allenai/dr-tulu2",
+          "kind": "primary",
+          "published_at": "2026-12-01"
+        }
+      ],
+      "repo": {
+        "url": "https://github.com/allenai/dr-tulu2"
+      },
+      "tags": [
+        "open-weights",
+        "agent",
+        "rag",
+        "fine-tuning"
+      ],
+      "importance": 5,
+      "actionability": "try"
+    },
+    {
+      "id": "2026-12-05-msra-freehand-harness",
+      "category": "opensource",
+      "title": "微软亚研开源 Freehand：极简脚手架在前沿模型反超 CLI",
+      "summary": "微软亚洲研究院与多所高校团队发布 Freehand（arXiv:2612.02442），把「苦涩的教训」带入 Agent 脚手架设计：只保留约 200 词运行说明、单一 Bash 接口（超时由模型自定）和可编辑的历史文件，在三大前沿模型家族 11 项设置上全面超越原生 CLI，但对较弱模型原生脚手架仍领先。",
+      "key_points": [
+        "在三大前沿模型家族（对比 Codex、Claude Code、Gemini CLI）的 11/11 项设置中，Freehand 平均高出 5.1 分、成本降低 49%、且其他脚手架平均多耗 17–62% 时间。",
+        "典型成本反差：OSWorld 2.1 中 Codex 耗 57.45 美元仍失败，Freehand 仅 9.95 美元；SEC 10-K 中 OpenCode 耗 13.09 美元对比 2.66 美元；TB4 中 mini-swe-agent 耗 70.77 美元对比 2.28 美元。",
+        "关键边界结论：换成三款较弱/中档模型时胜负完全反转，原生脚手架反超 Freehand 5.1 到 6.7 分——预设流程对弱模型是「拐杖」，对前沿模型才变成「牢笼」。"
+      ],
+      "why_it_matters": "这篇论文与昨天 IBM CUGA 的结论互为印证：使用自部署开源中档模型时仍需保留规则与初筛「拐杖」，但应避免把命令超时写死或把大文件整篇塞进上下文。",
+      "sources": [
+        {
+          "title": "Freehand: The Bitter Lesson Comes to Agent Harnesses",
+          "url": "https://microsoft.github.io/FreeHand/",
+          "kind": "primary",
+          "published_at": "2026-12-05"
+        }
+      ],
+      "tags": [
+        "agent",
+        "coding",
+        "context-engineering",
+        "evaluation"
+      ],
+      "importance": 4,
+      "actionability": "try",
+      "figure": {
+        "type": "bars",
+        "title": "典型长任务单次推理成本对比（美元）",
+        "unit": "$",
+        "series": [
+          "主流脚手架",
+          "Freehand"
+        ],
+        "rows": [
+          {
+            "label": "OSWorld 2.1 (Codex)",
+            "values": [
+              57.45,
+              9.95
+            ]
+          },
+          {
+            "label": "SEC 10-K (OpenCode)",
+            "values": [
+              13.09,
+              2.66
+            ]
+          },
+          {
+            "label": "TB4 调优 (mini-swe)",
+            "values": [
+              70.77,
+              2.28
+            ]
+          }
+        ],
+        "caption": "数据源自微软亚研 Freehand 项目页单次运行实测案例"
+      }
+    },
+    {
+      "id": "2026-12-05-multiverse-ash-edge-vla",
+      "category": "opensource",
+      "title": "Multiverse 开源端侧机器人模型 Ash：压缩 60% 反提分",
+      "summary": "Multiverse Computing 用 CompactifAI 张量网络压缩技术将 Physical Intelligence 开源机器人模型 π0.5（3.62B / 7.47 GB）瘦身约 60%，发布 Ash-Droid（1.51B / 3.02 GB）与 Ash-Libero（1.46B / 2.92 GB），不仅三项基准全面反超原版，还首次塞进 8 GB Jetson Orin Nano Super。",
+      "key_points": [
+        "在三项机器人操作基准上压缩版全面领先原版 π0.5：MolmoSpaces 从 20.5% 升至 30.8%，RoboLab 从 30.6% 升至 41.8%，LIBERO-PRO 从 53.7% 升至 58.1%。",
+        "显存与延迟同步砍半：RTX 5080 延迟从 53.6 ms / 50.7 ms 降至 25.7 ms / 24.2 ms，峰值显存从 7.0 GB 降至 3.3 GB / 3.4 GB。",
+        "原本在 8 GB Jetson Orin Nano Super 上会 OOM 的模型压缩后可 230 ms / 221 ms 流畅运行，在 8 GB 树莓派 5（INT8）上速度提升 2.4 倍（16.9 s → 7.1 s）。"
+      ],
+      "why_it_matters": "属于具身智能视觉动作模型，纯软件研发团队暂时用不上；但「结构化压缩 + 轻量恢复微调后比原模型更准更快」的范式对后续端侧开源模型部署有参考价值。",
+      "sources": [
+        {
+          "title": "Ash: a leading Physical AI model built for the edge",
+          "url": "https://huggingface.co/blog/MultiverseComputingCAI/ash-a-compact-robot-model",
+          "kind": "primary",
+          "published_at": "2026-12-04"
+        }
+      ],
+      "tags": [
+        "open-weights",
+        "multimodal",
+        "inference"
+      ],
+      "importance": 4,
+      "actionability": "watch",
+      "figure": {
+        "type": "bars",
+        "title": "Ash 压缩版对比原版 π0.5 基准得分（%）",
+        "unit": "%",
+        "series": [
+          "π0.5 原版",
+          "Ash 压缩版"
+        ],
+        "rows": [
+          {
+            "label": "MolmoSpaces",
+            "values": [
+              20.5,
+              30.8
+            ]
+          },
+          {
+            "label": "RoboLab",
+            "values": [
+              30.6,
+              41.8
+            ]
+          },
+          {
+            "label": "LIBERO-PRO",
+            "values": [
+              53.7,
+              58.1
+            ]
+          }
+        ],
+        "caption": "数据源自 Multiverse Computing Hugging Face 发布博客"
+      }
+    },
+    {
+      "id": "2026-12-05-mistral-vibe-coding-agent",
+      "category": "tools",
+      "title": "Mistral 推出 Vibe：面向大型代码库的长程编码 Agent",
+      "summary": "Mistral 将原 Le Chat 升级整合为统一对话与长程编码 Agent 产品 Vibe（支持 macOS、Windows 与 Linux 桌面端，iOS/Android 即将推出），底层由 Mistral Large 4 驱动，主打大型代码库的跨对话排障与自动化改代码提 PR。",
+      "key_points": [
+        "产品界面将常规对话（Work）与仓库编码会话（Code）打通，内置 Context、Extensions、Apps 与 Scheduled 定时会话模块。",
+        "官方演示展示了从安全事件研判（生成 CloudTrail SQL 排查 SSRF 与 IMDSv1 凭证泄露）无缝切入代码会话，自动定位调用点、补写 8 条回归测试并创建 PR 的完整闭环。",
+        "定位直接对标 Claude Code / Cursor / Codex，但强绑定 Mistral 闭源旗舰模型与桌面客户端生态。"
+      ],
+      "why_it_matters": "依赖 Mistral 云端闭源模型，内网开源自部署团队暂时无法直接使用，但「排障对话与仓库 PR 会话共享上下文」的交互形态值得参考。",
+      "sources": [
+        {
+          "title": "Mistral Vibe — The coding agent for chonky codebases",
+          "url": "https://mistral.ai/products/vibe/",
+          "kind": "primary",
+          "published_at": "2026-12-05"
+        }
+      ],
+      "tags": [
+        "coding",
+        "agent",
+        "devtools"
+      ],
+      "importance": 4,
+      "actionability": "watch"
+    },
+    {
+      "id": "2026-12-05-openai-mcpfs",
+      "category": "kits",
+      "title": "OpenAI 开源 mcpfs：把 MCP 服务挂载为 Linux 文件系统",
+      "summary": "OpenAI 在 GitHub 开源 Rust 实验项目 mcpfs，可将任意一个或多个 MCP 服务器通过 Linux FUSE 或 QEMU vhost-user virtio-fs 挂载为只读文件系统：资源与 Skill 直接用 Unix 命令读取，每个 MCP 工具自动变成支持 --help 和 JSON 标准输入的可执行 Bash 脚本。",
+      "key_points": [
+        "支持单服及多服合并挂载（--server NAME URI），多服同名工具自动加前缀（如 tools/docs:search、tools/local:search），内置 search 命令基于挂载期本地快照检索（0 次 MCP 网络请求），共享 64 MiB / 262,144 节点上限。",
+        "原生支持 MCP Skills 扩展（校验 SHA-256 摘要并呈现为 skills/<name>/SKILL.md），且支持通过 virtio-fs 把宿主机 MCP 能力安全透传进隔离的 QEMU 虚拟机。",
+        "安全与现状提醒：README 明确标注为开发者演示版（非生产就绪），仅应挂载可信 MCP 服务器；带 Bearer Token 时务必使用 https:// 避免明文传输，且启动时会一次性拉取全部目录。"
+      ],
+      "why_it_matters": "对使用命令行编码 Agent 的研发团队极具启发：把 MCP 工具和 Skill 统一成普通 Unix 文件与 CLI 命令后，任何只懂 Bash 的开源模型都能直接用 ls、cat、search 与管道调用 MCP。",
+      "sources": [
+        {
+          "title": "openai/mcpfs README",
+          "url": "https://github.com/openai/mcpfs",
+          "kind": "primary",
+          "published_at": "2026-12-05"
+        }
+      ],
+      "tags": [
+        "mcp",
+        "agent-skills",
+        "devtools",
+        "infra"
+      ],
+      "importance": 4,
+      "experiment_id": "2026-12-05-mcpfs-catalog-router",
+      "actionability": "try",
+      "kit": {
+        "kind": "mcp",
+        "name": "mcpfs",
+        "compatible": [
+          "Linux FUSE",
+          "QEMU virtio-fs",
+          "MCP Servers",
+          "CLI Coding Agents"
+        ],
+        "capabilities": [
+          "通过 Linux FUSE 或 QEMU virtio-fs 将一个或多个 HTTP/stdio MCP 服务器挂载为只读文件系统",
+          "把 MCP 工具映射为可执行 Bash 脚本，支持 --help、命名参数与 JSON stdin 调用",
+          "将 MCP 资源与 Skills 映射为普通文件（校验 SHA-256）并提供零 RPC 本地目录 search 命令"
+        ],
+        "highlights": [
+          "多服合并视图自动处理同名冲突（server:tool）与父子 URI 碰撞（~value），避免命名踩踏",
+          "通过 vhost-user virtio-fs 可将宿主机 MCP 凭证隔离在 VM 外部，仅向沙箱内暴露只读挂载点",
+          "内置 64 MiB 目录内存预算与 262,144 节点上限保护，防止恶意或超大目录拖垮宿主"
+        ],
+        "install": "cargo build --workspace --locked --release && target/release/mcpfs-fusefs mount https://developers.openai.com/mcp /tmp/openai-docs",
+        "repo": "https://github.com/openai/mcpfs"
+      }
+    },
+    {
+      "id": "2026-12-05-ecc-nsa-2015-rediscovery",
+      "category": "ideas",
+      "title": "技术考据：AI 是否重新发现了 NSA 2015 年知晓的 ECC 弱点？",
+      "summary": "一篇登顶 Hacker News（近千赞）的密码学考据文章提出假说：近期引爆 NSA 后量子预警的椭圆曲线（ECC）弱点，很可能不是全新发现，而是 NSA 最晚自 2015 年起就已掌握的 256 位曲线攻击被前沿 LLM 独立重新发现，从而彻底打破了「数学机密可长期保密」的前提。",
+      "key_points": [
+        "作者列举多项历史反常作为论据：2015 年 NSA 发布 CNSA 1.0 时神秘删除 P-256 却保留 P-384 并重新允许 RSA-3072，同年劝厂商跳过 ECC 直接等 PQC，且近年强硬反对 ECC+PQC 混合方案。",
+        "作者推断若这是全新突发攻击，NSA 很难笃定其不会迅速扩展到 P-384；相反，若早年就掌握该攻击边界，才能自信地只弃用 256 位曲线并继续信任 CNSA 1.0。",
+        "另一种观点与争议：官方历来将 2015 年路线调整归因于量子计算长期风险及混合方案实现复杂度，且也有人担心实验室与机构间仍存在未披露的更深攻击或封口令。"
+      ],
+      "why_it_matters": "无论历史真相如何，核心工程共识高度一致：前沿 AI 正在缩短密码分析从发现到扩散的周期，优先升级到 P-384 与 NIST 后量子混合算法是最稳妥的防御。",
+      "sources": [
+        {
+          "title": "Did AI rediscover a cryptographic attack NSA had known since 2015?",
+          "url": "https://an.dywa.ng/ecc.html",
+          "kind": "primary",
+          "published_at": "2026-12-04"
+        }
+      ],
+      "tags": [
+        "safety",
+        "policy",
+        "research"
+      ],
+      "importance": 4,
+      "follow_up_of": "2026-12-05-anthropic-openai-crypto-joint",
+      "actionability": "know"
+    },
+    {
+      "id": "2026-12-05-rlvr-open-textbook",
+      "category": "practices",
+      "title": "开源电子书《RLVR》：系统梳理可验证奖励强化学习",
+      "summary": "Kian Kyars 维护的开源参考书《Reinforcement Learning from Verifiable Rewards》（v1）在 HN 引发关注：全书 11 章系统讲解如何用代码测试、数学证明与工具执行等可校验信号训练推理与 Agent 模型，并重点剖析奖励设计失效与奖励劫持问题。",
+      "key_points": [
+        "全书按读者角色给出阅读路径：入门读第 1、2、7 章；训练系统工程师重点看第 4 章（验证器设计）、第 5 章（奖励塑形）与第 10 章（多模态验证器、Agent 脚手架与环境合成）。",
+        "第 6–9 章涵盖测试时验证、奖励劫持案例分析、真实环境优化压力以及 OLMo 3 Think 端到端训练拆解。",
+        "作者透明披露了人机协作写书方式：用 AI 辅助大纲、骨架、图示与公式，全部正文经人工逐句重写，并指出「写作不可验证，因此最容易出现 AI 垃圾文本」。"
+      ],
+      "why_it_matters": "对计划在开源权重模型上做代码/工具后训练或搭建自动验证环境的团队，这是一份免费、结构清晰且紧跟 2026 年最新实践的工程参考手册。",
+      "sources": [
+        {
+          "title": "Reinforcement Learning from Verifiable Rewards (RLVR eBook)",
+          "url": "https://rlvrbook.com/",
+          "kind": "primary",
+          "published_at": "2026-10-09"
+        }
+      ],
+      "tags": [
+        "fine-tuning",
+        "reasoning",
+        "evaluation",
+        "agent"
+      ],
+      "importance": 4,
+      "actionability": "try"
+    },
+    {
+      "id": "2026-12-05-skill-decompose-verify-first",
+      "category": "skills",
+      "title": "拆解大任务先定「每步可验证输出」，再让 AI 动手",
+      "summary": "面对跨文件重构、需求评审或复杂排障，直接把最终目标一股脑丢给 AI 往往导致中途跑偏或一次改坏十几个文件；按 Anthropic 提示词链（prompt chaining）原则，把任务拆成 3–4 个独立子步骤，并给每一步定义明确的可检查产物，每步确认后再进入下一步。",
+      "key_points": [
+        "每一步只聚焦一个清晰子目标（如先定位现有组件与规范、再出改动清单、最后逐模块实现），大幅降低开源小模型因上下文过载而遗漏约束的概率。",
+        "每步之间设置轻量「检查点」：人只需花 30 秒核对上一步的短清单或接口签名，就能把方向错误拦在写代码之前。",
+        "相比让 AI 一次性输出几千字长文或几十个文件改动，分步拆解既能控制阅读负担，也方便直接回退到任意一步重跑。"
+      ],
+      "why_it_matters": "直接缓解团队「AI 问得太多、产出太长没人看完」以及「顺手另写一套组件」两大痛点，开发、测试、产品都能立刻套用。",
+      "sources": [
+        {
+          "title": "Anthropic Docs — Prompting Best Practices & Chaining",
+          "url": "https://docs.claude.com/en/docs/build-with-claude/prompt-engineering/chain-prompts",
+          "kind": "primary"
+        }
+      ],
+      "tags": [
+        "ai-collaboration",
+        "prompting",
+        "workflow"
+      ],
+      "importance": 4,
+      "actionability": "try",
+      "skill": {
+        "area": "decompose",
+        "scenario": "把一个跨模块需求或前端页面改造任务交给编码 Agent / AI 助手执行时",
+        "bad": "请帮我把 [订单详情页] 改造成支持批量退款的新版页面，顺便把接口、状态管理和单元测试都补齐，直接改完提给我。",
+        "good": "我们要改造 [订单详情页] 支持批量退款，请严格分 3 步执行，每步完成后停下来等我确认再继续：第 1 步（只读调研）：列出项目里现有的弹窗、表格与表单组件路径，以及需要复用的 3 个已有组件，输出不超过 10 行；第 2 步（改动清单）：给出要新增/修改的文件列表与接口字段变更（不写实现代码）；第 3 步（实现与自检）：按我确认的清单改代码并运行 [npm test / pytest] 贴出通过结果。",
+        "why": [
+          "把「调研现有组件」单独拆成第 1 步，从源头防止 AI 忽略项目组件库另写一套。",
+          "强制限定第 1、2 步输出篇幅且不写实现，解决 AI 一次吐出过长内容没人看完的问题。",
+          "每步都有可核对的交付物与停止点，改错方向只需重跑单步，不浪费整轮上下文。"
+        ],
+        "practice": "今天接手下一个跨文件需求时，先用「第 1 步只读列已有组件（<=10 行）→ 第 2 步列文件清单 → 第 3 步写代码跑测试」的三段式指令试跑一次。"
+      }
+    },
+    {
+      "id": "2026-12-05-skillvec-composable-lora",
+      "category": "research",
+      "title": "SkillVec：从独立 LoRA 提取可加性技能向量，合并提分 9.2",
+      "summary": "论文 SkillVec（arXiv:2612.02295）提出一种无需重训即可自由组合多个 LoRA 技能适配器的方法：利用 LoRA 权重更新的非对称结构剔除对通用输入方向的敏感度，提取出相互低干扰的技能向量，直接相加即可在 6 款开源权重模型上组合 6 项不同技能。",
+      "key_points": [
+        "传统多个独立训练的 LoRA 直接合并往往产生严重负向干扰；SkillVec 在有多次训练样本时还会保留跨轮次一致的输出方向，每个技能向量均可独立提取。",
+        "在 6 款开源模型上组合 6 项技能的评测中，SkillVec 平均得分达 70.5%，比最强模型合并基线高出 9.2 个百分点，同时保留了原模型约 96% 的通用知识与推理能力。",
+        "在跨技能协同任务（独立训练的电信客服工具技能 + 多语言技能）中，简单相加后的联合成功率同时超越模型合并基线与联合多任务微调。"
+      ],
+      "why_it_matters": "对自部署开源权重的团队很有价值：未来可以为代码规范、SQL 生成、特定业务 API 分别维护独立 LoRA 技能包，按需免重训热拼装，避免每次加新能力就重训全量模型。",
+      "sources": [
+        {
+          "title": "SkillVec: Extracting Composable Skills via Weight-Space Editing",
+          "url": "https://arxiv.org/abs/2612.02295",
+          "kind": "primary",
+          "published_at": "2026-11-30"
+        }
+      ],
+      "tags": [
+        "open-weights",
+        "fine-tuning",
+        "agent-skills",
+        "research"
+      ],
+      "importance": 4,
+      "actionability": "try"
+    },
+    {
+      "id": "2026-12-05-nethack-plus-checkpoint-search",
+      "category": "research",
+      "title": "NetHack+ 与 PAE：检查点搜索让长程 Agent 超越单命旗舰",
+      "summary": "论文 NetHack+（arXiv:2612.06161）重构了长程决策基准 NetHack 引擎，提供 17 项难度配置、单线程 64 局吞吐提速 2.1 倍并支持状态存档与 Claude Code / Prime Agent 接入；基于存档能力提出的检查点搜索算法 PAE 在迷雾模式下超越了 BALROG 榜单最强单命模型 GPT-6 Astra。",
+      "key_points": [
+        "针对旧指标容易被「只顾跳层不练级」钻空子的问题，论文提出平衡深度与经验的新指标 BAL_min，并打通 Gym 与 Prime Intellect Verifiers。",
+        "借助引擎的存档/回档能力，编排器搜索算法 PAE 从已保存检查点择优继续探索：在全视野 30 次尝试下，PAE 将 BAL_min 提至 11.4%、BAL_max 提至 34.7%，较单命基线分别提升 8.6 倍与 3.5 倍。",
+        "在战争迷雾模式下，PAE 取得 6.0% BAL_min 与 30.9% BAL_max，高于 BALROG 榜单最强单命记录 GPT-6 Astra（4.0% 与 13.2%），并在 TextWorld 刷新最高分。"
+      ],
+      "why_it_matters": "核心工程启示在于「状态检查点 + 编排器择优回溯」能成倍放大中等模型的长程探索能力，在软件调试与复杂重构中用 git stash/worktree 检查点回溯同样适用。",
+      "sources": [
+        {
+          "title": "NetHack+: A Configurable Environment for Long-Horizon Agent Research",
+          "url": "https://arxiv.org/abs/2612.06161",
+          "kind": "primary",
+          "published_at": "2026-12-03"
+        }
+      ],
+      "tags": [
+        "agent",
+        "reasoning",
+        "evaluation",
+        "research"
+      ],
+      "importance": 4,
+      "actionability": "try"
+    }
+  ]
+}
