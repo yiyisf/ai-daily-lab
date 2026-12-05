@@ -1,0 +1,15 @@
+{
+  "id": "2026-12-05-mcpfs-catalog-router",
+  "ran_at": "2026-12-05T20:58:38+00:00",
+  "runner": "Linux x86_64",
+  "runtime": "python",
+  "entry": "python main.py",
+  "runtime_version": "Python 3.12.16",
+  "install_seconds": 0.5,
+  "packages": [],
+  "status": "passed",
+  "exit_code": 0,
+  "duration_seconds": 0.0,
+  "stdout": "[PASS] Reserved server name 'tools' safely prefixed to '~server-tools/'.\n[PASS] Multi-server tool & skill collisions resolved with 'server:name' prefix.\n[PASS] Parent/child resource URI collision mapped cleanly to '~value'.\n[PASS] Local snapshot search returned expected merged paths with 0 MCP RPCs.\nMETRIC: projected_paths = 20 nodes\nMETRIC: collisions_resolved = 2 namespaces\nMETRIC: local_search_latency = 0.004 ms\nMETRIC: search_mcp_rpcs = 0 calls\nRESULT: 投影 20 个路径节点，自动消解 2 组多服命名冲突与父子资源碰撞，本地快照检索均值 0.004 ms（0 次 MCP 网络请求）。\n",
+  "stderr": ""
+}
