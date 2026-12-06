@@ -1,0 +1,1 @@
+# 纯 Python 标准库（sqlite3 + FTS5），无第三方依赖

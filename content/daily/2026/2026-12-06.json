@@ -1,0 +1,477 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-06",
+  "generated_at": "2026-12-07T05:55:00+08:00",
+  "editor_note": "今天的内容高度聚焦自部署推理与 Agent 工程落地：推理引擎 SGLang 迈入 v1.0.0 时代，带来 Rust 路由栈、国产算力适配及单张 16 GB 消费卡跑 DeepSeek-V4-Flash；工程实践侧，Hatchery 证明让 Agent 用 SQLite FTS5 + SQL 查原始日志在精度与成本上双杀专用记忆库，另一份热议清单则逐条拆解了 8 类「LLM 前端 UI 坏味道」；安全与产品侧，OpenSSH 合入后量子混合签名 ssh-mldsa87-p384，微软发布 0.1 美元/小时的 MAI Transcribe 2.5。",
+  "tldr": [
+    {
+      "text": "SGLang v1.0.0 发布：新 Rust 路由栈，支持 16G 单卡跑 DeepSeek",
+      "item_id": "2026-12-06-sglang-v1-0-0"
+    },
+    {
+      "text": "Hatchery 实证：Agent 查原始 SQLite 日志全面打败 Mem0 等记忆库",
+      "item_id": "2026-12-06-bitter-lesson-agent-memory"
+    },
+    {
+      "text": "OpenSSH 合入后量子混合签名 ssh-mldsa87-p384，响应密码学预警",
+      "item_id": "2026-12-06-openssh-composite-mldsa87-p384"
+    }
+  ],
+  "hands_on": [
+    {
+      "item_id": "2026-12-06-bitter-lesson-agent-memory",
+      "reason": "附带纯标准库 SQLite FTS5 离线实验，3 分钟对比原始日志与有损摘要召回差距",
+      "steps": [
+        "进入 experiments/2026-12-06-sqlite-eventlog-memory 运行 python3 main.py",
+        "观察中途 Schema 迁移后，有损摘要与 FTS5 + SQL 尾部查询的精确召回率对比"
+      ]
+    },
+    {
+      "item_id": "2026-12-06-llm-ui-smells-checklist",
+      "reason": "直接解决 AI 前端产出塑料感、乱加渐变与泄露内部实现文案的问题",
+      "steps": [
+        "阅读清单末尾 7 项发布前 UI 审查表（Motivation / Eyebrows / Leakage / Copy 等）",
+        "将「禁止无意义徽章、禁止 Emoji 标题、禁止泄露技术栈文案」写入项目前端规则文件"
+      ]
+    },
+    {
+      "item_id": "2026-12-06-sglang-v1-0-0",
+      "reason": "自部署开源模型团队可评估升级 1.0，获取长前缀首字提速 49% 与严格配置校验",
+      "steps": [
+        "核对现有启动脚本中是否使用 0.5 已废弃参数，并为管理路由配置独立鉴权密钥",
+        "在测试机升级 sglang v1.0.0 与 sgl-router 0.1.0，对比共享前缀场景首字延迟"
+      ]
+    }
+  ],
+  "experiments": [
+    "2026-12-06-sqlite-eventlog-memory"
+  ],
+  "items": [
+    {
+      "id": "2026-12-06-sglang-v1-0-0",
+      "category": "opensource",
+      "title": "SGLang v1.0.0：Rust 路由与 16G 卡跑 DeepSeek",
+      "summary": "开源大模型推理引擎 SGLang 正式发布 v1.0.0（汇聚 418 位贡献者的 1,835 个 PR），确立 1.x 稳定性与严格报错契约，推出 sgl-router 0.1.0 与实验性 Rust HTTP 服务栈，并在 DeepSeek-V4.1-Flash、长共享前缀、国产芯片与消费级单卡卸载上带来显著突破。",
+      "key_points": [
+        "性能与硬件扩展：GB300 上 DeepSeek-V4.1-Flash PD 单卡吞吐最高提升 59%，长共享前缀首字延迟最多降低 49%；通过 Paged Experts 支持在单张 16 GB 消费级 GPU（配 62 GB 内存）上运行 DeepSeek-V4-Flash。",
+        "模型与国产芯片：新增支持 Kimi-K3.1-Pro、ERNIE-5.5-Flash 等 12 款模型，新增寒武纪 MLU 支持并扩展平头哥 SAIL PPU 支持。",
+        "1.0 破坏性契约变更：不再静默忽略不支持的参数（启动即报错或返回 4xx），移除 0.5 废弃参数，管理路由强制要求独立密钥，sgl-router 0.1.0 取代 sgl-model-gateway。"
+      ],
+      "why_it_matters": "自部署开源权重模型团队的必看版本：Paged Experts 降低大 MoE 显存门槛，长共享前缀首字提速 49% 直接惠及命令行 Coding Agent 的高频多轮对话，升级前需先清理旧启动参数。",
+      "sources": [
+        {
+          "title": "SGLang v1.0.0 Release Notes",
+          "url": "https://github.com/sgl-project/sglang/releases/tag/v1.0.0",
+          "kind": "primary",
+          "published_at": "2026-12-04"
+        }
+      ],
+      "repo": {
+        "url": "https://github.com/sgl-project/sglang"
+      },
+      "tags": [
+        "inference",
+        "open-weights",
+        "infra",
+        "llm"
+      ],
+      "importance": 5,
+      "actionability": "try"
+    },
+    {
+      "id": "2026-12-06-baidu-unlimited-svg",
+      "category": "opensource",
+      "title": "百度开源 Unlimited-SVG：0.5B 激活参数图像转 SVG",
+      "summary": "百度开源多模态模型 Unlimited-SVG（baidu/Unlimited-SVG），基于 DeepSeek-OCR 架构，仅以约 0.5B 激活参数的稀疏 MoE 即可将任意 2048×2048 图像实时重绘为结构化、可编辑的复杂 SVG，支持超过 10,000 token 的长程矢量化生成。",
+      "key_points": [
+        "输入端采用 DeepEncoder，将整张 2048×2048 图像压缩为仅 1,024 个视觉 token，同时保留小号文字、细笔画与精确空间坐标，无需切块平铺。",
+        "解码端每 token 仅激活约 0.5B 参数，可在单张支持 BF16 的本地 GPU 上用 transformers 或 vLLM 高速生成超万 token 的复杂 SVG。",
+        "官方建议按图像类型调节温度：CAD、架构图与图表用 0–0.3 保几何与文字精确，自然照片用 0.5–0.8 避免重复循环。"
+      ],
+      "why_it_matters": "虽然需要视觉编码能力，但 0.5B 激活参数的轻量开源权重很适合本地部署，用于把设计稿、流程图或扫描图表批量转成可编辑矢量 SVG。",
+      "sources": [
+        {
+          "title": "baidu/Unlimited-SVG README",
+          "url": "https://github.com/baidu/Unlimited-SVG",
+          "kind": "primary",
+          "published_at": "2026-12-01"
+        }
+      ],
+      "repo": {
+        "url": "https://github.com/baidu/Unlimited-SVG"
+      },
+      "tags": [
+        "open-weights",
+        "multimodal",
+        "inference"
+      ],
+      "importance": 4,
+      "actionability": "try"
+    },
+    {
+      "id": "2026-12-06-microsoft-mai-transcribe-2-5",
+      "category": "news",
+      "title": "微软发布 MAI Transcribe 2.5：1 小时音频 6 秒转完",
+      "summary": "Microsoft AI 发布语音识别模型 MAI Transcribe 2.5，支持 65 种语言、说话人分离与最多 10,000 个自定义业务关键词，官方称 1 小时音频可在 6 秒内转写完成，定价低至每小时 0.10 美元。",
+      "key_points": [
+        "相比上一代 MAI Transcribe 2，在转写准确率、说话人分离与处理速度上全面提升，专门针对含专业术语的嘈杂会议与电话录音优化。",
+        "支持单次注入高达 10,000 个热词（keywords），适合包含大量内部产品名、代码标识符或行业缩写的办公场景。",
+        "以 0.10 美元/小时的价格和 6 秒/小时的吞吐进一步拉低了商业云端 ASR 的成本底线。"
+      ],
+      "why_it_matters": "属于闭源云端语音 API，内网纯文本自部署环境暂时用不上，但 10,000 关键词支持与 0.10 美元/小时定价为后续会议纪要与语音需求采集选型提供了新参照。",
+      "sources": [
+        {
+          "title": "MAI Transcribe 2.5: The new frontier of speech recognition",
+          "url": "https://microsoft.ai/news/mai-transcribe-2-5/",
+          "kind": "primary",
+          "published_at": "2026-12-03"
+        }
+      ],
+      "tags": [
+        "multimodal",
+        "infra",
+        "llm"
+      ],
+      "importance": 4,
+      "actionability": "know"
+    },
+    {
+      "id": "2026-12-06-openssh-composite-mldsa87-p384",
+      "category": "news",
+      "title": "OpenSSH 合入后量子混合签名 ssh-mldsa87-p384",
+      "summary": "继上周 NSA 预警及 OpenAI/Anthropic 联合披露经典密码学数学弱点后，OpenSSH 上游仓库正式合入复合后量子签名支持，新增基于 IETF 草案的 ML-DSA-87 与 ECDSA P-384 混合密钥及证书类型。",
+      "key_points": [
+        "提交实现了基于 draft-ietf-sshm-composite-sigs-01 的 ssh-mldsa87-p384 签名与 ssh-mldsa87-p384-cert 证书类型。",
+        "将后量子数字签名 ML-DSA-87 与经典高强度曲线 ECDSA P-384 绑定为复合签名，兼顾抗量子与经典安全兜底。",
+        "提交说明明确当前尚未设为默认密钥类型，后续将随正式发行版逐步向生产运维环境推送。"
+      ],
+      "why_it_matters": "SSH 是研发访问服务器、Git 仓库和内网推理集群的命脉，OpenSSH 上游合入混合签名意味着明年起可平滑规划堡垒机与 Git 密钥的后量子升级。",
+      "sources": [
+        {
+          "title": "openssh-portable commit: Add support for composite ML-DSA 87 / ECDSA p384",
+          "url": "https://github.com/openssh/openssh-portable/commit/fc6f265302adcbf88c5b4273e9cc9f4e5f81ab94",
+          "kind": "primary",
+          "published_at": "2026-12-06"
+        }
+      ],
+      "tags": [
+        "safety",
+        "infra",
+        "devtools"
+      ],
+      "importance": 4,
+      "follow_up_of": "2026-12-05-anthropic-openai-crypto-joint",
+      "actionability": "know"
+    },
+    {
+      "id": "2026-12-06-youtube-cuts-fully-ai-music-payouts",
+      "category": "news",
+      "title": "YouTube 切断「全 AI 生成音乐」的会员订阅分成",
+      "summary": "YouTube 宣布调整音乐变现政策，将「完全由 AI 生成」的曲目排除在音乐会员订阅分成之外，但暂不直接下架或切断广告分成，同时为音乐人推出扫描并下架 AI 声音克隆曲目的维权工具。",
+      "key_points": [
+        "政策区分「完全由 AI 生成的曲目」与「包含 AI 辅助元素的作品」（与 Tidal 上月划定的界线一致），强调会员订阅费应流向人类创作者。",
+        "目前公告未涉及切断广告分成，YouTube 也将继续在推荐算法中优先分发高质量人类音乐。",
+        "平台同步推出声纹扫描工具，允许艺人识别疑似冒用其声音的 AI 歌曲并申请移除。"
+      ],
+      "why_it_matters": "反映出内容平台对 AIGC 的治理正从「一刀切封禁」转向「区分全 AI 与人机协作、从分成机制切入」，对涉内容生成业务的产品合规有参考意义。",
+      "sources": [
+        {
+          "title": "YouTube says it's cutting off 'fully AI' tracks from subscription payouts",
+          "url": "https://techcrunch.com/2026/12/05/youtube-says-its-cutting-off-fully-ai-tracks-from-subscription-payouts/",
+          "kind": "primary",
+          "published_at": "2026-12-05"
+        }
+      ],
+      "tags": [
+        "policy",
+        "safety",
+        "multimodal"
+      ],
+      "importance": 3,
+      "actionability": "know"
+    },
+    {
+      "id": "2026-12-06-simon-datasette-agent",
+      "category": "tools",
+      "title": "Datasette Agent 发布：SQLite 内置 AI 数据分析助手",
+      "summary": "Datasette 作者 Simon Willison 发布 Datasette Agent，为 SQLite 数据库提供内置 AI 探索与数据分析助手，可与 Datasette Charts 联动直接给数据图表补写异常缺口注释，并已开放 agent.datasette.io 在线预览。",
+      "key_points": [
+        "Datasette Agent 直接嵌在 Datasette 数据浏览界面中，帮助用户用自然语言分析、查询和解读本地 SQLite 库中的数据表。",
+        "演示展示了与 Datasette Charts 的深度集成：不仅能画图，还能让 Agent 自动识别图表数据断层并添加解释性标注。",
+        "开发者可通过 GitHub 登录 agent.datasette.io 直接体验完整交互流程，适合内部运营与测试数据自助探查。"
+      ],
+      "why_it_matters": "研发和测试团队日常大量使用 SQLite 存放压测日志、评测结果与脚本产物，借助 Datasette + Agent 可快速搭出面向产品/测试的零代码数据查询台。",
+      "sources": [
+        {
+          "title": "Datasette Agent - an AI assistant for analyzing data in SQLite",
+          "url": "https://simonwillison.net/2026/Dec/5/datasette-agent/",
+          "kind": "primary",
+          "published_at": "2026-12-05"
+        }
+      ],
+      "tags": [
+        "agent",
+        "devtools",
+        "low-code",
+        "workflow"
+      ],
+      "importance": 4,
+      "actionability": "try"
+    },
+    {
+      "id": "2026-12-06-anthropic-docx-skill",
+      "category": "kits",
+      "title": "Anthropic 官方 docx Skill：零损坏 Word 与修订批注规范",
+      "summary": "Anthropic 官方技能库中的 docx Skill 系统总结了让 Agent 创建、编辑、审阅 Word（.docx）文档的完整工程套路：新建用 docx-js 并列出 12 条排版雷区，改旧文档走安全解包 + XML 合并 run + XSD 校验，并自带修订追踪与 6 文件联动批注脚本。",
+      "key_points": [
+        "新建文档用 docx（npm）脚本，明确避坑规则：表格须同时设 columnWidths 与单元格 DXA 宽度（百分比在 Google Docs 会崩）、底纹用 CLEAR 勿用 SOLID、禁止手写 \\n 与 •、用 PositionalTab 实现右对齐点线。",
+        "编辑既有文档时禁用 unzip（防止外部文件符号链接攻击），改用 Python zipfile 解包、merge_runs.py 合并碎片化 <w:r> 标签、再跑 validate.py --original --author 做 XSD 与修订归属校验。",
+        "输出前强制删除 ZIP 目录项（防止云端协同 Word 拒开）并经 LibreOffice 转 PDF + pdftoppm 转图自检；批注通过 comment.py 一次性维护 6 个交叉关联 XML。"
+      ],
+      "why_it_matters": "产品、测试和研发经常需要让 AI 输出需求规格书、测试报告或带修订批注的合同文档，这套官方 Skill 不依赖特定闭源模型，直接装进开源命令行 Agent 就能大幅降低文档损坏率。",
+      "sources": [
+        {
+          "title": "anthropics/skills — skills/docx/SKILL.md",
+          "url": "https://github.com/anthropics/skills/blob/main/skills/docx/SKILL.md",
+          "kind": "primary",
+          "published_at": "2026-12-06"
+        }
+      ],
+      "tags": [
+        "agent-skills",
+        "workflow",
+        "devtools"
+      ],
+      "importance": 4,
+      "actionability": "try",
+      "kit": {
+        "kind": "skill",
+        "name": "docx",
+        "compatible": [
+          "Claude Code",
+          "Agent Skills",
+          "CLI Coding Agents"
+        ],
+        "capabilities": [
+          "通过 docx-js 编写专业排版的 .docx 新文档（目录、表头、分页、图片、点线对齐）",
+          "安全解包并编辑已有 .docx/.dotx，保留原样式并自动合并碎片化 XML 文本节点",
+          "以标准 OOXML 格式插入可追踪修订（<w:ins>/<w:del>）与跨 6 文件联动的文档批注"
+        ],
+        "highlights": [
+          "自带 XSD 校验与 --author 修订审计脚本，自动拦截漏标修订与损坏的 OOXML",
+          "明确禁止用系统 unzip 解包外部文档，防范符号链接路径穿越安全风险",
+          "汇总 12 条 docx-js 高频排版坑点及 LibreOffice/pdftoppm 视觉验收闭环"
+        ],
+        "install": "git clone https://github.com/anthropics/skills && cp -r skills/skills/docx ~/.agents/skills/docx",
+        "repo": "https://github.com/anthropics/skills"
+      }
+    },
+    {
+      "id": "2026-12-06-pangram-ai-detector-debate",
+      "category": "ideas",
+      "title": "AI 检测器争议升温：Pangram CEO 坦承混合文本远未完美",
+      "summary": "刚获 a16z 领投 5,000 万美元并接入 Substack 的头部 AI 文本检测器 Pangram 陷入误判风波：在《大教堂与集市》作者 Eric S. Raymond 炮轰其「纯属垃圾」后，CEO Max Spero 公开呼吁外界不要假装检测器完美无缺，坦承在人机混合文本上仍有很大改进空间。",
+      "key_points": [
+        "支持/厂商视角：Pangram CEO 表示对纯人工写作的识别信心很高，但在「AI 打底+人改写」或「先和模型调研再自行撰稿」等混合文本上容易高估 AI 占比，正收集误判样本迭代。",
+        "质疑/批评视角：Eric S. Raymond 称其亲笔文章仅因写前和模型讨论过研究资料就被 LessWrong 的 Pangram 过滤器标为部分 AI 生成；Caine 文学奖得主 Simbarashe Kundizeza 也曾遭其误标后经组委会复核洗清。",
+        "更深层争议：肯尼亚作家 Marcus Olang' 指出，受英联邦规范英语教育训练出的书面表达恰好与模型高频风格重叠，把概率型检测器当准入门槛会演变为新的偏见与守门机制。"
+      ],
+      "why_it_matters": "研发团队若打算用 AI 检测器给文档、周报或代码注释设硬性门槛，应吸取教训：概率检测在人机协作场景下误报率高，审核重点应放在内容准确性与可验证性而非「查 AI 率」。",
+      "sources": [
+        {
+          "title": "Pangram CEO says we should 'not pretend' its AI detector is 'infallible'",
+          "url": "https://techcrunch.com/2026/12/06/pangram-ceo-says-we-should-not-pretend-its-ai-detector-is-infallible/",
+          "kind": "primary",
+          "published_at": "2026-12-06"
+        }
+      ],
+      "tags": [
+        "evaluation",
+        "ai-collaboration",
+        "policy"
+      ],
+      "importance": 4,
+      "actionability": "know"
+    },
+    {
+      "id": "2026-12-06-bitter-lesson-agent-memory",
+      "category": "practices",
+      "title": "Hatchery 实证：Agent 查原始 SQLite 日志全面打败专用记忆库",
+      "summary": "Hatchery 发布长文实验《The bitter lesson for agent memory》：不做任何写入期事实抽取或图谱压缩，仅保留不可变原始事件日志并给 Agent 提供 SQLite FTS5 全文检索与只读 SQL 工具，在 DolphinBench、LongMemEval V1 与最高 10M token 的 BEAM 上全面击败或持平专用记忆库。",
+      "key_points": [
+        "在 DolphinBench（600 题，同用 GPT-5.6 Luna）上，原始日志方案得分 85.7% 且仅耗 4.73 美元，击败 Graphon V1（84.0%，11.84 美元）且成本不到一半，大幅超越 Mem0（70.7%，96.21 美元）且成本仅为二十分之一。",
+        "原因在于「把压缩推迟到查询期」：写入期摘要会猜错未来查询并丢掉关键细节（如数据库迁移后的新列名 prc_v2），而强模型直接查原始日志在 LongMemEval V1 拿到 94.6%（S）与 92.2%（M）。",
+        "分层边界同样清晰：在含中途 Schema 迁移的 CL-Bench 上，空闲期 Wiki 整理对中小模型仍有明显帮助（Sonnet 5.5 +0.227、Haiku 5.5 +0.134、GPT-6 Luna +0.118），但在最强模型上增益归零（Opus 5.5 -0.011）。"
+      ],
+      "why_it_matters": "对自部署开源模型的团队极具实操价值：先别急着上复杂的向量+知识图谱记忆中间件，用最轻量的「SQLite 原始事件日志 + FTS5 + SQL 工具」，配合小模型的轻量摘要索引，成本低十倍且不丢精确字段。",
+      "sources": [
+        {
+          "title": "The bitter lesson for agent memory",
+          "url": "https://hatchery.build/blog/the-bitter-lesson-for-agent-memory",
+          "kind": "primary",
+          "published_at": "2026-12-02"
+        }
+      ],
+      "tags": [
+        "agent",
+        "context-engineering",
+        "rag",
+        "evaluation"
+      ],
+      "importance": 5,
+      "experiment_id": "2026-12-06-sqlite-eventlog-memory",
+      "actionability": "try",
+      "figure": {
+        "type": "bars",
+        "title": "DolphinBench 记忆方案准确率对比（%）",
+        "unit": "%",
+        "series": [
+          "准确率"
+        ],
+        "rows": [
+          {
+            "label": "Raw logs (SQL+FTS5)",
+            "values": [
+              85.7
+            ]
+          },
+          {
+            "label": "Graphon V1",
+            "values": [
+              84.0
+            ]
+          },
+          {
+            "label": "Mem0",
+            "values": [
+              70.7
+            ]
+          }
+        ],
+        "caption": "数据源自 Hatchery（DolphinBench 600 题，均使用 GPT-5.6 Luna）"
+      }
+    },
+    {
+      "id": "2026-12-06-llm-ui-smells-checklist",
+      "category": "practices",
+      "title": "LLM 前端 UI 坏味道清单：8 类「AI 塑料感」与规避守则",
+      "summary": "一份在 Hacker News 获近 500 赞的实战清单系统归纳了 AI 生成前端界面的 8 类典型「坏味道」及其根因（统计均值趋同、RLHF 浮夸偏好与上下文泄露），并给出可直接落地到前端代码审查的 7 项发布前检查表。",
+      "key_points": [
+        "点名 8 类高频 AI 界面毛病：标题上方无意义的等宽标签（如 // 01 ACTIVE）、把提示词或技术栈泄露到界面文案（如「本地浏览器处理」）、静态元素配闪烁绿点徽章、滥用紫蓝渐变光晕、卡片套卡片、标题堆 Emoji、浮夸营销词（Elevate/Unleash）以及反套路后的「米白纸+衬线体」新模板。",
+        "核心设计准则借鉴电影运镜的「有动机原则」：每一个动效、边框、徽章都必须传递状态变化或引导主操作，仅用来证明「我懂现代样式」的元素一律删除。",
+        "文末提供 7 条可直接照抄的审查红线（Motivation / Eyebrows / Telemetry / Leakage / Copy Voice / Containers / Iconography）。"
+      ],
+      "why_it_matters": "精准命中团队「AI 写前端不遵守项目规范、爱自己造花哨组件」的痛点，把这份 7 项禁令直接写进仓库前端规则文件（AGENTS.md / Skill），零模型门槛即可立竿见影改善产出。",
+      "sources": [
+        {
+          "title": "LLM UI Smells & How to Avoid Them",
+          "url": "https://gist.github.com/birep/bb865b2799d3f86d55fde62d7911afbb",
+          "kind": "primary",
+          "published_at": "2026-12-06"
+        }
+      ],
+      "tags": [
+        "coding",
+        "prompting",
+        "workflow"
+      ],
+      "importance": 4,
+      "actionability": "try"
+    },
+    {
+      "id": "2026-12-06-skill-delegate-hard-guardrails",
+      "category": "skills",
+      "title": "委派 Agent 执行动作时，用硬边界与外部验收替代口头叮嘱",
+      "summary": "一篇让 Claude 控制百元无人机寻找墙画的实战复盘给出了委派 Agent 执行不可逆动作的黄金法则：绝不让模型直接下发原始危险指令，而是把安全阈值（防撞护栏）与完成判定（外部校验器）固化在执行层，并保留全量步骤日志。",
+      "key_points": [
+        "物理世界与生产环境的很多操作是非幂等、不可重试的（如无人机移动、数据库变更、批量发消息），单靠提示词里的「请小心操作」拦不住模型误判。",
+        "文中把权限边界写进代码护栏：由深度估计模型测距并硬性拒绝离障碍物不足 0.35 米的移动指令，模型本身无权绕过。",
+        "把「是否完成」从模型自评剥离出来，交给独立的外部匹配器/测试脚本判定，防止 Agent 没做完就提前宣称成功。"
+      ],
+      "why_it_matters": "把任务委派给编码 Agent 或运维脚本时，与其写一堆「千万别删库、改完记得测」的软提示，不如明确只读/可写边界、乾跑（dry-run）关卡与独立验收命令。",
+      "sources": [
+        {
+          "title": "I gave Claude a $100 drone and some instructions",
+          "url": "https://oleksgorpynich.com/blog/claude-drone",
+          "kind": "primary",
+          "published_at": "2026-12-05"
+        }
+      ],
+      "tags": [
+        "ai-collaboration",
+        "agent",
+        "safety",
+        "workflow"
+      ],
+      "importance": 4,
+      "actionability": "try",
+      "skill": {
+        "area": "delegate",
+        "scenario": "委派编码 Agent 或自动化工具执行数据库迁移、批量改配置或发布脚本等有副作用的任务时",
+        "bad": "帮我把测试环境的 [用户表] 历史脏数据清理一下并顺便跑下迁移脚本，注意千万别误删有效数据，弄完告诉我一声。",
+        "good": "请协助完成 [用户表] 历史脏数据清理与迁移，严格遵守以下委派边界：1）权限范围：只允许修改 [scripts/migrate_users.py]，禁止直接连接生产库或执行 DELETE/DROP；2）安全护栏：脚本必须默认 --dry-run 模式，先输出受影响行数与前 5 条样本，影响行数超过 [500] 条时直接中止报错；3）外部验收标准：以执行 [pytest tests/test_migrate_users.py] 全部通过且 dry-run 报告经我确认作为完成条件，不得自行宣称完成。",
+        "why": [
+          "把「禁止危险操作」落成具体目录范围和 --dry-run 熔断阈值，比口头叮嘱更可靠。",
+          "通过最大影响行数上限（类比无人机 0.35 m 防撞护栏）挡住失控扩散。",
+          "用独立测试命令和人工确认替代模型自评「已搞定」，杜绝虚假完工。"
+        ],
+        "practice": "下次让 Agent 写批处理或迁移脚本时，强制加上「默认 --dry-run + 影响行数上限熔断 + 独立验收命令」三条委派条款。"
+      }
+    },
+    {
+      "id": "2026-12-06-copanion-trustworthy-research-agent",
+      "category": "research",
+      "title": "Copanion：用证据契约与人工介入打造可信研究 Agent",
+      "summary": "论文 Copanion（arXiv:2612.04936）针对自主研究 Agent 容易陷入局部停滞、产生幻觉结论且过程难审计的问题，提出「自进化 + 可审计证据契约 + 人工主动/被动纠偏」三原则架构，在科研评审、推荐建模与大模型后训练任务上显著优于 Codex 等基线。",
+      "key_points": [
+        "在开放式科研任务上论文评审得分比最强基线提高 7.0%，在 LLM 后训练任务上推理准确率比 Codex 高 25%，推荐模型效果超过人工设计 SOTA。",
+        "通过结构化证据契约与交互式 Generative-UI 报告，每条结论均绑定可追溯产物，使证据审计阶段每条主张的文件读取次数比最佳基线减少 51.7%。",
+        "案例表明，预算感知执行配合间歇性人工介入（Human Agency）能及时纠正目标漂移并打破探索停滞。"
+      ],
+      "why_it_matters": "对构建长程研发/调研 Agent 很有启发：与其追求完全无人值守，不如给每条结论加上「证据契约」和低摩擦人工纠偏入口，同时大幅降低人审成本。",
+      "sources": [
+        {
+          "title": "Copanion: Towards a Trustworthy Autonomous Research Agent",
+          "url": "https://arxiv.org/abs/2612.04936",
+          "kind": "primary",
+          "published_at": "2026-12-03"
+        }
+      ],
+      "tags": [
+        "agent",
+        "evaluation",
+        "ai-collaboration",
+        "research"
+      ],
+      "importance": 4,
+      "actionability": "try"
+    },
+    {
+      "id": "2026-12-06-liteca-diffusion-feature-cache",
+      "category": "research",
+      "title": "LiteCa：借 AdaLN 低秩结构把扩散缓存显存降 90–99%",
+      "summary": "论文 LiteCa（arXiv:2612.06318）提出一种免训练、即插即用的 Diffusion Transformer（DiT）特征缓存加速框架：利用自适应层归一化（AdaLN）调制参数的低秩结构压缩缓存表示，并辅以测试时校正，在提速和提质的同时将特征缓存显存削减 90–99%。",
+      "key_points": [
+        "现有基于预测的扩散模型特征缓存方法需要保存完整模块级历史特征，导致显存开销居高不下。",
+        "LiteCa 发现 AdaLN 调制参数天然呈低秩结构，支持按显存预算灵活调节缓存秩（rank），无需重新训练底层 DiT 模型。",
+        "引入测试时校正（Test-Time Correction）在不改动原有预测算法的前提下修正累积误差，兼顾推理速度与生成画质。"
+      ],
+      "why_it_matters": "属于视觉扩散模型推理优化，纯文本研发团队暂时用不上，但对后续有图像/视频生成自部署需求的团队提供了零重训降显存的新思路。",
+      "sources": [
+        {
+          "title": "LiteCa: Memory-Efficient Feature Caching for Diffusion Acceleration",
+          "url": "https://arxiv.org/abs/2612.06318",
+          "kind": "primary",
+          "published_at": "2026-12-03"
+        }
+      ],
+      "tags": [
+        "inference",
+        "multimodal",
+        "research"
+      ],
+      "importance": 4,
+      "actionability": "watch"
+    }
+  ]
+}
