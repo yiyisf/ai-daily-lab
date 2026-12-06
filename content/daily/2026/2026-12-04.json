@@ -2,7 +2,7 @@
   "schema_version": 1,
   "date": "2026-12-04",
   "generated_at": "2026-12-05T05:56:00+08:00",
-  "editor_note": "今天是开源权重模型与脚手架工程的双重爆发日：阿里以 Apache 2.0 正式发布 1M 上下文端侧多模态 MoE 模型 Qwen4-35B-A3B，llama.cpp v1.1.1 首日适配并带来后台 Shell 任务；MiniMax 公布 2.74T 开源权重多模态 MoE 模型 M4；IBM Research 证明不换开源模型、仅靠三项脚手架配置就能把 VAKRA 多跳成功率从 19% 拉到 52.8%；基础设施侧，八大科技公司联合呼吁加速后量子迁移，Tailscale v1.106 率先落地 ML-KEM-768 混合握手。",
+  "editor_note": "今天是开源权重模型与脚手架工程的双重爆发日：阿里以 Apache 2.0 正式发布 1M 上下文端侧多模态 MoE 模型 Qwen4-35B-A3B，llama.cpp v1.1.1 首日适配并带来后台 Shell 任务；MiniMax 公布 2.74T 开源权重多模态 MoE 模型 M4；IBM Research 证明不换开源模型、仅靠三项脚手架配置就能把 VAKRA 多跳成功率从 19% 拉到 52.8%；基础设施侧，八大科技公司联合呼吁加速后量子迁移，Tailscale v1.106 率先落地 ML-KEM-768 混合握手。补充：新增长文精读一篇（Addy Osmani 谈 Agent 时代的目标与验证）。",
   "tldr": [
     {
       "text": "阿里 Apache 2.0 开源 Qwen4-35B-A3B，3.8B 激活且原生 1M 上下文",
@@ -468,6 +468,57 @@
           }
         ],
         "caption": "数据源自 IBM Research 官方博客（VAKRA 测试集）"
+      }
+    },
+    {
+      "id": "2026-12-04-osmani-ambition-agent-bottleneck",
+      "category": "practices",
+      "title": "Addy Osmani 长文：Agent 的瓶颈是你的野心，验证才是新约束",
+      "summary": "Addy Osmani 于 2026-12-02 在 X 发表长文，认为多数团队只把 Agent 当成更快的实习生，计划不变，只换来约 3 倍提速；把目标定高 10–100 倍，在今天的模型上可能比想象中可行。他强调这时真正的约束转移到验证、是否发布和及时砍掉三件事上，并给出把工期除以 30 的估算练习、IMPOSSIBLE.md 失败清单、用回滚率衡量低质量产出等做法。正文经镜像读取。",
+      "key_points": [
+        "目标不再是 10 倍产出，而是 10 倍经过验证的产出：先补齐检查再提高倍数，回滚率随之上升就退回去补检查。",
+        "估算练习：把计划工期除以约 30（三个月变三天），列出要做到需要什么；文中 SSO 例子从一个季度缩到约两周，真正卡点是安全评审和客户 IT 协调。",
+        "在仓库里维护 IMPOSSIBLE.md，记下 Agent 失败任务的任务、提示词、上下文和未通过的检查，补上检查或换新模型后重跑。",
+        "产品侧用漏斗代替会议争论：10 个原型内部试用、每个留下的方案做 5 人用户测试，再小范围测试和 A/B，并给实验设定指标和默认砍掉的截止日期。"
+      ],
+      "why_it_matters": "文中方法不依赖具体模型：除以 30 的估算、IMPOSSIBLE.md 和回滚率指标在自部署开源模型环境里同样能用；对 AI 代码不守规范的问题，文章的提示是先把「什么算好」写成可检查的标准，再放大交给 Agent 的任务。",
+      "sources": [
+        {
+          "title": "Your Ambition is your Agent's Bottleneck.",
+          "url": "https://x.com/addyosmani/status/2128026328871952420",
+          "kind": "primary",
+          "publisher": "X（Addy Osmani）",
+          "published_at": "2026-12-02",
+          "via": "https://api.fxtwitter.com/addyosmani/status/2128026328871952420"
+        }
+      ],
+      "tags": [
+        "agent",
+        "coding",
+        "ai-collaboration",
+        "evaluation"
+      ],
+      "importance": 4,
+      "actionability": "try",
+      "longread": {
+        "author": "Addy Osmani",
+        "author_intro": "X 简介为 Claude Code @anthropicai",
+        "reading_minutes": 15,
+        "thesis": "限制 Agent 发挥的往往是人交给它的任务太小；10 倍产出已经不难，真正的目标是 10 倍经过验证的产出，瓶颈转移到验证、发布决策和砍掉这三件事上。",
+        "outline": [
+          "电动机取代蒸汽机后工厂布局不变，生产率几乎没变；今天团队把 Agent 当更快的实习生，计划不变，只换来约 3 倍提速。",
+          "Agent 看起来只擅长小事，是因为只交给它小事：给它更大的目标、护栏和明确的完成标准，而不是规定每一步。",
+          "做对的成本下降，做错的成本也同样下降（Slop also scales），没有验证的提速只会放大低质量产出。",
+          "用 2x / 5x / 10x / 100x 的阶梯和除以 30 的估算练习，找出每一档真正卡住的环节。",
+          "四种产品层面的野心：清空已确认的待办、用 20 次实验代替一次争论、先做出来再判断要不要、设想今天从头做会做出什么产品。",
+          "到 10 倍、100 倍时约束落在验证、发布决策和砍掉上：用回滚率等指标逐级「挣到」每一个零，并用 IMPOSSIBLE.md 记录失败、等待重试。"
+        ],
+        "counterpoints": [
+          "作者在 AI 实验室工作，文末也说明并非鼓励大量消耗 token；文中「slop 比两年前便宜 1000 倍」是断言，没有给出数据来源。",
+          "作者承认分发、信任、销售和支持依然困难，功能做得便宜不等于维护便宜，什么都做会让产品变得混乱。",
+          "倍数目标的前提是模型能完成更大的任务；上下文和能力有限的自部署模型能达到的档位可能更低，应以自己团队的回滚率为准。"
+        ],
+        "quote": "The stuff you choose not to build is the product."
       }
     },
     {
