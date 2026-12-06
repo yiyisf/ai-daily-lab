@@ -1,0 +1,16 @@
+{
+  "id": "2026-12-06-sqlite-eventlog-memory",
+  "title": "不可变 SQLite FTS5 事件日志与预压缩摘要记忆召回对比",
+  "goal": "用纯 Python 标准库（内置 sqlite3 + FTS5）复现 Hatchery《The bitter lesson for agent memory》的核心结论：在包含中途 Schema 迁移与字段变更的 60 轮事件日志上，对比「写入期预压缩摘要」与「查询期 FTS5 + SQL 尾部精确检索」的准确召回率与检索延迟。",
+  "related_item": "2026-12-06-bitter-lesson-agent-memory",
+  "runtime": "python",
+  "entry": "python main.py",
+  "timeout_seconds": 60,
+  "expected": "原始事件日志 + SQLite FTS5 + SQL 尾部查询在 5 项跨会话精确字段/迁移召回测试中达到 100% 准确率（显著高于有损摘要基线），且单次查询耗时低于 1 ms。",
+  "tags": [
+    "agent",
+    "memory",
+    "sqlite",
+    "offline"
+  ]
+}
