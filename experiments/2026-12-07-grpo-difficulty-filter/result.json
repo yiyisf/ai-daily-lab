@@ -1,0 +1,15 @@
+{
+  "id": "2026-12-07-grpo-difficulty-filter",
+  "ran_at": "2026-12-07T20:58:06+00:00",
+  "runner": "Linux x86_64",
+  "runtime": "python",
+  "entry": "python main.py",
+  "runtime_version": "Python 3.12.16",
+  "install_seconds": 0.5,
+  "packages": [],
+  "status": "passed",
+  "exit_code": 0,
+  "duration_seconds": 0.1,
+  "stdout": "[PASS] Gated reward keeps 8/8 all-pass group std=0.0 to prevent premature stopping.\n[PASS] Mixed group rewards fewer tool calls higher (6 calls > 24 calls > failed).\n[PASS] K=4 difficulty filtering cut zero-advantage groups from 55.8% to 17.1% (1.88x useful groups).\nMETRIC: qualified_pool_size = 98 tasks\nMETRIC: unfiltered_zero_adv = 55.8 %\nMETRIC: filtered_zero_adv = 17.1 %\nMETRIC: effective_group_gain = 1.88 x\nRESULT: 300 条任务经 K=4 预筛选保留 98 条混合信号任务，GRPO 零优势组占比由 55.8% 降至 17.1%，同等算力有效梯度组提升 1.88 倍。\n",
+  "stderr": ""
+}
