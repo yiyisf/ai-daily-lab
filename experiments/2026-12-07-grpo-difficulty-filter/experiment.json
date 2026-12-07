@@ -1,0 +1,16 @@
+{
+  "id": "2026-12-07-grpo-difficulty-filter",
+  "title": "GRPO 难度筛选与零优势组浪费率的离线仿真验证",
+  "goal": "用纯 Python 标准库复现 Hugging Face《Harness Adapters for All, Now!》中的 GRPO 难度筛选与门控奖励塑形机制：在 300 条任务池上对比未筛选任务池与 K=4 预筛选混合信号池的零优势组占比、有效梯度利用率及门控奖励防早停行为。",
+  "related_item": "2026-12-07-hf-harness-adapters-for-all",
+  "runtime": "python",
+  "entry": "python main.py",
+  "timeout_seconds": 60,
+  "expected": "经 K=4 预筛选剔除全过与全挂任务后，GRPO 零优势组占比从 50%+ 降至 25% 以下，同等算力下有效学习组数提升超过 1.5 倍，且全过组门控奖励方差严格为 0。",
+  "tags": [
+    "fine-tuning",
+    "agent",
+    "evaluation",
+    "offline"
+  ]
+}
