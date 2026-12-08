@@ -1,0 +1,11 @@
+{
+  "id": "2026-12-08-cache-aware-router",
+  "title": "模拟多模型路由中的 Prompt Cache 命中率与成本拐点",
+  "goal": "离线对比纯前沿模型、逐轮切换路由与根模型锁定（Cache-Aware Cascade）三种策略在 20 轮编码会话中的缓存命中率、Token 成本与任务通过率，验证频繁切换模型破坏 KV 缓存反而抬高成本的现象。",
+  "runtime": "python",
+  "entry": "python3 main.py",
+  "timeout_seconds": 30,
+  "related_item": "2026-12-08-github-copilot-fusion-routing",
+  "expected": "根模型锁定的 Cache-Aware Cascade 策略在保持 90% 以上缓存命中率的同时，将总成本较纯前沿模型降低约 60% 以上，且显著优于逐轮切换路由的缓存命中率与性价比。",
+  "tags": ["routing", "prompt-cache", "coding-agent", "cost-optimization"]
+}

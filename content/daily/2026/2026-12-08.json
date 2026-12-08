@@ -1,0 +1,548 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-08",
+  "generated_at": "2026-12-09T05:56:00+08:00",
+  "editor_note": "今天最值得研发与架构团队重点跟进的是两项硬核基础设施与工程发现：vLLM v0.35.0 落地 1,709 个提交、24 项安全修复与 `mxfp4_mla` 3.76 倍 KV 缓存扩容；GitHub Copilot Fusion 披露多模型路由靠“锁定根模型保住 95% Prompt Cache 命中率”以三分之一成本登顶编码 Agent 榜单（附离线模拟实验）。此外，AllenAI 开源 32K 科研检索模型 SPECTER3，Anthropic 全面禁止用 Claude 挖掘主流加密漏洞，新研究警示自进化 Agent 记忆跨上下文泄露风险。",
+  "tldr": [
+    {
+      "text": "vLLM v0.35.0 发布：含 24 项安全修复、mxfp4_mla 缓存扩容与多款前沿模型支持",
+      "item_id": "2026-12-08-vllm-v0-35-0"
+    },
+    {
+      "text": "Copilot Fusion 靠根模型锁缓存实现 95% 命中率，以三分之一成本登顶编码榜单",
+      "item_id": "2026-12-08-github-copilot-fusion-routing"
+    },
+    {
+      "text": "AllenAI 开源 32K 上下文科研与专利嵌入模型 SPECTER3 及 SPECTER-Bench",
+      "item_id": "2026-12-08-allenai-specter3"
+    }
+  ],
+  "hands_on": [
+    {
+      "item_id": "2026-12-08-github-copilot-fusion-routing",
+      "reason": "附带纯 Python 离线实验，1 秒复现逐轮切模型击穿缓存与根模型锁定的成本拐点",
+      "steps": [
+        "运行 python3 experiments/2026-12-08-cache-aware-router/main.py 对比三种路由策略的缓存命中率与成本",
+        "检查团队现有多模型网关是否按轮次频繁切换主模型，评估改为“根模型 + 旁路评审”"
+      ]
+    },
+    {
+      "item_id": "2026-12-08-vllm-v0-35-0",
+      "reason": "包含 --root-path 鉴权绕过等 24 项安全修复与大幅显存/吞吐优化，建议尽快在测试环境验证升级",
+      "steps": [
+        "对照 v0.35.0 Release Notes 排查是否仍依赖已移除的 lm-format-enforcer 或 Mamba1",
+        "在测试集群试用 mxfp4_mla KV Cache 量化与 Rust 前端 /health_generate 接口"
+      ]
+    },
+    {
+      "item_id": "2026-12-08-simon-willison-llm-cli-kit",
+      "reason": "通过 uvx 免安装即可单条命令调用本地 llama-server 并分离输出推理流，适合日常本地模型验收",
+      "steps": [
+        "用 uvx llm openai endpoint http://localhost:8080/v1 --model Qwen4-35B-A3B 调用本地模型",
+        "体验思考过程走 stderr、最终结果走 stdout 的管道友好输出方式"
+      ]
+    }
+  ],
+  "experiments": [
+    "2026-12-08-cache-aware-router"
+  ],
+  "items": [
+    {
+      "id": "2026-12-08-vllm-v0-35-0",
+      "category": "opensource",
+      "title": "vLLM v0.35.0 发布：新模型、硬件加速与 24 项安全修复",
+      "summary": "vLLM 发布 v0.35.0 大版本，合入来自 571 位贡献者（含 193 位新贡献者）的 1,709 个提交。新版本默认升级至 Python 3.14、CUDA 13.2.1 与 ROCm 10.1，新增 Kimi K3.1 Pro、Tencent HY4/HY4 Flash、Thinking Machines Inkling 2 Small/Mini、Liquid AI LFM3-Omni、MiniCPM5-15B-A2.5B 等多款新模型支持，并带来显著的 Blackwell 与 MI300X 推理提速及 24 个安全 PR。",
+      "key_points": [
+        "硬件与算子提速：GB300 上 GLM-5.3-Flash 端到端吞吐提升 27.0%，Blackwell FP8 QSA 让 Qwen4Exp 解码/验证加速 2.63 倍，8x MI300X 上 DeepSeek-V4.1-Flash TP8 单核加速 2.16 倍。",
+        "显存与服务化增强：新增 `mxfp4_mla` KV Cache 量化实现 3.76 倍容量扩展；Rust 前端支持增量工具调用流式输出与 `/health_generate` 健康检查。",
+        "安全与破坏性变更：修复 `--root-path` 鉴权绕过、int64 指针越界及 FFmpeg CVE 等 24 项安全问题；正式移除 Mamba1 与 `lm-format-enforcer`，`lm_head`/embedding LoRA 改为显式开启。"
+      ],
+      "why_it_matters": "对于自建大模型推理服务的团队，v0.35.0 既是安全基线升级（含鉴权绕过修复），也提供了可直接压降显存与延迟的 `mxfp4_mla` 及新硬件内核，但升级前必须排查已移除的约束解码依赖。",
+      "sources": [
+        {
+          "title": "vLLM v0.35.0 Release Notes",
+          "url": "https://github.com/vllm-project/vllm/releases/tag/v0.35.0",
+          "kind": "primary",
+          "publisher": "vLLM Project",
+          "published_at": "2026-12-08"
+        }
+      ],
+      "repo": {
+        "url": "https://github.com/vllm-project/vllm",
+        "license": "Apache-2.0",
+        "language": "Python"
+      },
+      "tags": [
+        "vllm",
+        "inference",
+        "open-weights",
+        "security"
+      ],
+      "importance": 5,
+      "actionability": "try"
+    },
+    {
+      "id": "2026-12-08-allenai-specter3",
+      "category": "opensource",
+      "title": "AllenAI 开源 SPECTER3 科研与专利嵌入模型及基准",
+      "summary": "AllenAI 发布面向科学文献与专利检索的新一代开源嵌入模型家族 SPECTER3 及评测基准 SPECTER-Bench。相比仅支持 512 token 的 SPECTER2，SPECTER3 将上下文扩展至 32K，提供 270M small、0.6B base（基于 Harrier）、4B large（基于 Octen-Embedding-4B）及 0.6B 晚交互模型共 4 个规格，并支持指令跟随、Matryoshka 降维与 1-bit 二值量化（32 倍压缩）。",
+      "key_points": [
+        "训练管线升级：通过 `zerank-2`（Qwen3-4B 重排器）知识蒸馏并结合 ModernBERT 假负例过滤，显著减少学术与专利语料中的硬负样本噪声。",
+        "全量评测领先：在 54 个测试集上，SPECTER3-base 的 nDCG@10 达 0.828，高于 Harrier-0.6B（0.792）与 SPECTER2（0.721）。",
+        "高召回检索表现：在 48 个检索数据集上，Recall@100 分别为 SPECTER3-large 83.8%、SPECTER3-base 82.4%、Harrier-0.6B 79.6%、SPECTER2 67.1%。"
+      ],
+      "why_it_matters": "论文、专利与长技术文档的 RAG 检索长期受限于旧版 512 token 截断；SPECTER3 在 0.6B 轻量级即可覆盖整篇长文并支持 1-bit 压缩，适合企业知识库低成本替换旧向量模型。",
+      "sources": [
+        {
+          "title": "SPECTER3: Modern Scientific and Patent Document Embeddings",
+          "url": "https://huggingface.co/blog/allenai/specter3",
+          "kind": "primary",
+          "publisher": "AllenAI / Hugging Face",
+          "published_at": "2026-12-08"
+        }
+      ],
+      "tags": [
+        "embeddings",
+        "retrieval",
+        "open-weights",
+        "science"
+      ],
+      "importance": 5,
+      "actionability": "try",
+      "figure": {
+        "type": "bars",
+        "title": "SPECTER-Bench 48 个检索集 Recall@100",
+        "caption": "数据来自 AllenAI SPECTER3 官方博客评测表",
+        "series": [
+          "Recall@100"
+        ],
+        "unit": "%",
+        "rows": [
+          {
+            "label": "SPECTER3-large (4B)",
+            "values": [
+              83.8
+            ]
+          },
+          {
+            "label": "SPECTER3-base (0.6B)",
+            "values": [
+              82.4
+            ]
+          },
+          {
+            "label": "Harrier-0.6B",
+            "values": [
+              79.6
+            ]
+          },
+          {
+            "label": "SPECTER2",
+            "values": [
+              67.1
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "2026-12-08-google-nano-banana-3",
+      "category": "news",
+      "title": "Google 发布 Nano Banana 3：支持图像分层与精准编辑",
+      "summary": "Google DeepMind 正式发布新一代图像生成与编辑模型 Nano Banana 3，主打对象级空间理解与多轮可控编辑。模型支持一键或用提示词隔离任意物体、将平面图像自动拆分为背景/主体/文字独立图层并补全遮挡区域，还支持透明背景导出、精确十六进制色值与指定字体微调，已在 Gemini 应用、Google Flow、Gemini API 及 Adobe、Figma Weave、Comfy 与 Unreal Engine 同步上线。",
+      "key_points": [
+        "分层与矢量编辑：在 API 与 Google Flow 中支持输出含可编辑文本的 SVG，并具备随场景自适应的光影、曲面贴合标签与水面反射效果。",
+        "高分辨率与一致性：原生输出 1K/2K 并支持超分至 4K/8K，通过多参考图维持品牌设计规范，在多轮修改中保持人物、商品与构图稳定。",
+        "来源可验证：所有生成与编辑图像均内置不可见 SynthID 水印及 C2PA Content Credentials，可在 Gemini、Google 搜索与 SynthID Detector 核验。"
+      ],
+      "why_it_matters": "图像模型正从“一次性抽卡出图”转向“图层化、可回改的生产管线”；原生拆层与可编辑 SVG 直接打通了设计工具与前端/营销素材自动化流程。",
+      "sources": [
+        {
+          "title": "Nano Banana 3 brings precise creative control to your images",
+          "url": "https://blog.google/innovation-and-ai/technology/ai/nano-banana-3/",
+          "kind": "primary",
+          "publisher": "Google",
+          "published_at": "2026-12-08"
+        }
+      ],
+      "tags": [
+        "google",
+        "image-generation",
+        "editing",
+        "multimodal"
+      ],
+      "importance": 4,
+      "actionability": "try"
+    },
+    {
+      "id": "2026-12-08-anthropic-bans-crypto-vuln-research",
+      "category": "news",
+      "title": "Anthropic 全面禁止用 Claude 研究主流加密算法漏洞",
+      "summary": "继 12 月 2 日 NSA 发出后量子加密迁移预警及 12 月 5 日 Anthropic 与 OpenAI 发布联合声明后，Anthropic 宣布在 Mythos 5.2、Opus 5.5 与 Fable 5.2 中上线新护栏，禁止所有用户利用 Claude 寻找主流加密标准、后量子替代方案及安全通信协议的新攻击方式。该禁令同时覆盖原本享有宽松安全研究权限的 Cyber Verification Program 成员。",
+      "key_points": [
+        "全员一刀切拦截：限制范围涵盖现行标准加密算法、后量子替换算法与安全协议设计破绽挖掘，非破译用途的常规加密开发不受针对性封锁。",
+        "承认存在误伤可能：Anthropic 提醒新护栏可能误拦部分与密码学重叠的合规数学研究，后续将持续调优降低误报率。",
+        "事件背景曝光：《纽约时报》披露 Anthropic 于今年 10 月利用模型在广泛使用的椭圆曲线密码（ECC）中发现了新漏洞，OpenAI 随后于 11 月复现了该结果。"
+      ],
+      "why_it_matters": "前沿模型在密码学等高危领域的自动化攻防能力已触发国家级安全红线；安全团队不仅要加速后量子迁移，还需注意云端模型安全护栏收紧对合规审计与数学研究工作流的影响。",
+      "sources": [
+        {
+          "title": "Anthropic bans use of Claude to research vulnerabilities in widely used encryption",
+          "url": "https://techcrunch.com/2026/12/08/anthropic-bans-use-of-claude-to-research-vulnerabilities-in-widely-used-encryption/",
+          "kind": "primary",
+          "publisher": "TechCrunch",
+          "published_at": "2026-12-08"
+        }
+      ],
+      "follow_up_of": "2026-12-05-anthropic-openai-crypto-joint",
+      "tags": [
+        "anthropic",
+        "security",
+        "cryptography",
+        "policy"
+      ],
+      "importance": 4,
+      "actionability": "know"
+    },
+    {
+      "id": "2026-12-08-us-charges-megaspeed-gpu-smuggling",
+      "category": "news",
+      "title": "美检方起诉三人涉违规转售 25 亿美元 Nvidia GPU",
+      "summary": "纽约联邦检察官公布替代起诉书，正式起诉 Shuwei Shao、Yih-Shyan Liaw 与 Ruei-Tsang Chang 三人，指控其在 Nvidia 于 2025 年 2 月对 Megaspeed 实施供应暂停后，仍采购总计约 25 亿美元含 B200 与 H200 GPU 的服务器设备并企图违规转售给 Megaspeed 流向中国市场。三人面临违反《出口管制改革法》、共谋走私及欺诈美国政府等指控。",
+      "key_points": [
+        "仅起诉中间商：起诉书未指控 Nvidia 或 Megaspeed 内部人员参与走私，Nvidia 声明正全力配合美国政府与执法部门调查。",
+        "持续时间跨度长：检方称该计划贯穿 2025 年全年，甚至在 2025 年 10 月《纽约时报》曝光 Megaspeed 供应链调查报道时仍在运作。",
+        "国会审查升级：该案进一步加剧了外界对 Nvidia 渠道合规的审视，黄仁勋刚经历两场国会质询，本周四还将接受众议院情报委员会的机密简报。"
+      ],
+      "why_it_matters": "出口管制执法正从规则出台转向针对渠道中间商的刑事追责，企业采购海外云算力或高阶 GPU 服务器时面临更严格的终端客户尽调（KYC）与供应链合规核查。",
+      "sources": [
+        {
+          "title": "US charges 3 men with diverting Nvidia GPUs to sell to Megaspeed",
+          "url": "https://techcrunch.com/2026/12/08/us-charges-three-men-with-diverting-nvidia-gpus-to-sell-to-megaspeed/",
+          "kind": "primary",
+          "publisher": "TechCrunch",
+          "published_at": "2026-12-08"
+        }
+      ],
+      "follow_up_of": "2026-12-04-nvidia-senate-hearing-fallout",
+      "tags": [
+        "nvidia",
+        "export-controls",
+        "gpu",
+        "policy"
+      ],
+      "importance": 3,
+      "actionability": "know"
+    },
+    {
+      "id": "2026-12-08-hf-hub-post-quantum-ssh",
+      "category": "tools",
+      "title": "Hugging Face Hub 启用后量子 SSH 并轮换主机密钥",
+      "summary": "Hugging Face 宣布将于 UTC 12 月 9 日 09:00 轮换 `hf.co`、`ssh.hf.space` 与 `ssh.hf.jobs` 的 SSH 主机密钥，并全面推进后量子加密升级。此前平台已于 12 月 3 日启用混合后量子密钥交换 `mlkem768x25519-sha256`，12 月 7 日开放 `ssh-mldsa44-ed25519` 后量子用户密钥，同时彻底弃用过时的 SHA-1 算法（`ssh-rsa` 与 `ssh-dss`）。",
+      "key_points": [
+        "零停机 CI 迁移方案：在密钥切换前，可在 CI 的 `known_hosts` 中同时预置旧公钥与新公钥，避免模型拉取与自动化发布流水线突然中断。",
+        "本地开发者修复：遇到主机密钥变更告警时，可通过 `ssh-keygen -R hf.co` 清理旧记录并对照官方公布的 SHA-256 指纹重新信任。",
+        "加速抵御“先窃取后解密”：采用 ML-KEM 与 X25519 混合密钥交换，兼容现代 OpenSSH 客户端的同时消除未来量子计算回溯解密风险。"
+      ],
+      "why_it_matters": "大量模型训练、微调与 Spaces 部署依赖 SSH 协议拉取 Hugging Face 仓库；团队需在密钥轮换窗口内更新 CI/CD 的 `known_hosts` 与老旧 RSA 密钥，防止构建流水线静默失败。",
+      "sources": [
+        {
+          "title": "Post-quantum SSH on Hugging Face Hub",
+          "url": "https://huggingface.co/blog/ssh-post-quantum",
+          "kind": "primary",
+          "publisher": "Hugging Face",
+          "published_at": "2026-12-08"
+        }
+      ],
+      "follow_up_of": "2026-12-06-openssh-composite-mldsa87-p384",
+      "tags": [
+        "huggingface",
+        "ssh",
+        "post-quantum",
+        "security"
+      ],
+      "importance": 4,
+      "actionability": "try"
+    },
+    {
+      "id": "2026-12-08-simon-willison-llm-cli-kit",
+      "category": "kits",
+      "title": "LLM CLI + datasette-llm：免安装直连本地推理端点",
+      "summary": "Simon Willison 在 Datasette Advent Day 7 展示了 `llm` CLI（0.32 特性）与 `datasette-llm` 插件的最新集成：支持将推理模型的思考过程以灰色文本流式输出到 stderr 并自动落盘日志，同时通过 `llm openai endpoint` 结合 `uvx` 实现零安装、单条命令调用任意本地或远程 OpenAI 兼容端点（含多模态图片附件）。",
+      "key_points": [
+        "推理流与结果分离：思考 token 单独走标准错误输出并可通过 Python API 读取，既方便实时观察思维链又不污染 stdout 管道脚本。",
+        "免安装直连本地模型：借助 `uvx` 可直接向本地 `llama-server` 托管的 `Qwen4-35B-A3B` 发送多模态识图请求，无需提前配置插件或虚拟环境。",
+        "统一模型治理界面：同日更新的 `datasette-llm` 新增管理界面，可按用途精细配置不同任务允许调用的模型列表。"
+      ],
+      "why_it_matters": "在本地模型与云端 API 混跑的开发日常中，一个能免安装直连任意 OpenAI 兼容端点且自动记录日志的 CLI 工具，能极大简化提示词调试、批量脚本与本地视觉模型验收。",
+      "sources": [
+        {
+          "title": "The LLM CLI tool with reasoning, OpenAI endpoints, and integration with Datasette",
+          "url": "https://simonwillison.net/2026/Dec/7/llm/",
+          "kind": "primary",
+          "publisher": "Simon Willison's Weblog",
+          "published_at": "2026-12-07"
+        }
+      ],
+      "kit": {
+        "kind": "plugin",
+        "name": "LLM CLI + datasette-llm",
+        "version": "0.32",
+        "compatible": [
+          "OpenAI-compatible API",
+          "llama-server",
+          "Datasette"
+        ],
+        "capabilities": [
+          "将模型推理过程以灰色文本流式输出至 stderr，并同步记录到 SQLite 日志与 Python API",
+          "通过 `llm openai endpoint` 单条命令调用任意本地或远程 OpenAI 兼容接口并附带图片输入（`-a`）",
+          "通过 `datasette-llm` Web 界面集中管理各业务用途可用的模型清单"
+        ],
+        "highlights": [
+          "配合 `uvx` 零安装即刻运行，测试本地 `llama-server`（如 Qwen4-35B-A3B）无需维护配置文件",
+          "推理内容走 stderr 而最终答案走 stdout，天然适配 Unix 管道与自动化批处理脚本"
+        ],
+        "install": "uvx llm openai endpoint http://localhost:8080/v1 --model Qwen4-35B-A3B 'describe this photo' -a pelicans.jpg --responses",
+        "changes": [
+          "新增 `datasette-llm` 模型用途权限管理界面",
+          "演示 0.32 版本的推理 token 展示与 `llm openai endpoint --responses` 多模态调用"
+        ]
+      },
+      "tags": [
+        "cli",
+        "llm",
+        "local-models",
+        "openai-api"
+      ],
+      "importance": 4,
+      "actionability": "try"
+    },
+    {
+      "id": "2026-12-08-knuth-claude-taocp-reflections",
+      "category": "ideas",
+      "title": "高德纳圣诞演讲反思 Claude：AI 勘误潮迫使暂停 2.56 美元悬赏",
+      "summary": "88 岁的计算机科学泰斗 Donald Knuth 在年度圣诞演讲《Claude and The Art of Computer Programming》中回顾了自己从 2022 年严厉批评大模型到 2026 年秋态度逆转的心路历程。由于今年 5 月起由 AI 辅助发现的《计算机程序设计艺术》勘误邮件激增（单封高达 17、91 乃至 200 多处错误）并附带开放研究题的自动解答，高德纳不得不在感恩节宣布暂停延续数十年的 2.56 美元找错悬赏。",
+      "key_points": [
+        "能力拐点体感：高德纳坦言今年 9 月 1 日之后，AI 产出的分析已“难以与自己带过的最优秀研究生区分”，并感叹“思考或许没有我们原以为的那么难，规模的作用远超我这类人的预期”。",
+        "从勘误到解题：大模型不仅扫遍了书中鲜有人细读的冷门角落，还自动提交了章节末尾“未来研究问题”的解法，促使他在个人主页专门新增了“BREAKING NEWS”栏目。",
+        "坚守手写理解：尽管认可 AI 的突破，高德纳在问答中仍表示自己并未用 AI 解题，“我不想让大脑生锈；我一生中真正理解一件事的最好方式，就是亲手为它写一个程序”。"
+      ],
+      "why_it_matters": "当连以极端严谨著称的《TAOCP》都被 AI 批量扫出陈年疏漏时，工程师需要重新审视“AI 负责广度扫描与形式化验证，人类保留核心建模与深度理解”的分工边界。",
+      "sources": [
+        {
+          "title": "Donald Knuth, Near The End",
+          "url": "https://www.lesswrong.com/posts/g4fRpj6S9joAhSkWk/donald-knuth-near-the-end",
+          "kind": "primary",
+          "publisher": "LessWrong",
+          "published_at": "2026-12-04"
+        }
+      ],
+      "tags": [
+        "knuth",
+        "claude",
+        "programming",
+        "ai-impact"
+      ],
+      "importance": 4,
+      "actionability": "know"
+    },
+    {
+      "id": "2026-12-08-github-copilot-fusion-routing",
+      "category": "practices",
+      "title": "GitHub Copilot Fusion：靠缓存锁定路由以三分之一成本登顶",
+      "summary": "GitHub 全面开放多模型编码路由器 Copilot Fusion（分 Standard/High/Max 三档），在每轮交互中动态选择单模型（Single）、带 1–5 分只读裁判的级联（Cascade）或最多 3 个跨家族评审模型（Critique）。其核心工程经验是“缓存稳定性约束”：默认保持同一根模型主导对话，将根模型切换率从 52% 压至 37%，实现 95% Prompt Cache 命中率，在 Artificial Analysis Coding Agent Index v2.1 以 60 分登顶 17 个参评 Agent，单任务成本仅 4.13 美元。",
+      "key_points": [
+        "榜单成本优势：Artificial Analysis v2.1 上 Fusion Max 以 60 分（$4.13 / 7.7M token）居首，低于 Gemini 4 Neon（59 分，$6.86）与 Devin Fusion（58 分，$8.75）。",
+        "大幅低于纯前沿方案：同等 58 分梯队中，Claude Code Opus 5.5 单任务需 $12.61（Fusion 便宜 67%），Claude Code Fable 5.2 高达 $15.47。",
+        "终端基准同样领先：Terminal-Bench 4.1 达 71.2%（领先 Opus 5.5 与 Fable 5.2 达 5.4 个百分点），总评测花费仅 $2.0k（对比两者分别为 $4.7k 与 $16.5k）。",
+        "反直觉的路由教训：逐轮在快慢模型间切换会反复击穿 KV 缓存导致长前缀重算；保持根模型稳定+旁路裁判才是降本关键（见本仓库离线模拟实验）。"
+      ],
+      "why_it_matters": "自研企业级 AI 编码网关或 Agent 路由器的团队可直接复用“根模型锁缓存 + 只读旁路级联”设计，避免因天真的逐轮切模型反而把 Token 账单打爆。",
+      "sources": [
+        {
+          "title": "Copilot Fusion: #1 among coding agents at one-third the cost",
+          "url": "https://blog.github.com/ai-and-ml/copilot-fusion-1-among-coding-agents-at-one-third-the-cost/",
+          "kind": "primary",
+          "publisher": "GitHub Blog",
+          "published_at": "2026-12-07"
+        }
+      ],
+      "experiment_id": "2026-12-08-cache-aware-router",
+      "tags": [
+        "copilot",
+        "routing",
+        "prompt-cache",
+        "coding-agent"
+      ],
+      "importance": 4,
+      "actionability": "try",
+      "figure": {
+        "type": "bars",
+        "title": "Coding Agent Index v2.1 单任务成本对比",
+        "caption": "数据来自 GitHub Copilot Fusion 博客（Top 5 梯队，得分 58–60）",
+        "series": [
+          "单任务平均成本"
+        ],
+        "unit": "USD",
+        "rows": [
+          {
+            "label": "Copilot Fusion Max (60分)",
+            "values": [
+              4.13
+            ]
+          },
+          {
+            "label": "Antigravity Gemini 4 (59分)",
+            "values": [
+              6.86
+            ]
+          },
+          {
+            "label": "Devin Fusion (58分)",
+            "values": [
+              8.75
+            ]
+          },
+          {
+            "label": "Claude Code Opus 5.5 (58分)",
+            "values": [
+              12.61
+            ]
+          },
+          {
+            "label": "Claude Code Fable 5.2 (58分)",
+            "values": [
+              15.47
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "2026-12-08-local-llm-development-practice",
+      "category": "practices",
+      "title": "本地 Qwen4 35B 实战对比云端前沿模型：短板不在写代码而在补需求",
+      "summary": "一位开发者在真实全栈业务需求（纯手写约 6–8 小时）中对比了本地运行的 `Qwen4 35B A3B` 与云端 `GPT Terra 6.1`。结果显示：规划阶段两者耗时接近（4 分 30 秒 vs 5 分钟），但编码实现阶段本地模型耗时 89 分钟并需 10 次纠偏（云端为 58 分钟、4 次纠偏，花费约 2 美元），且最终评审多出 2 个安全缺陷。作者指出，本地小模型并非写代码能力差，而是不擅长替人类“脑补隐含需求”。",
+      "key_points": [
+        "隐含需求差距：作者初始提示词省略了部分安全约束，GPT Terra 6.1 在规划阶段自动补全了相关安全校验，而 Qwen4 35B A3B 未补全导致后续实现遗漏。",
+        "黄金混合工作流：作者据此提出“用云端前沿模型做规划与需求补全，用本地 Qwen4 做具体实现”的分工模式，预计可削减约 80% 的云端 Token 支出。",
+        "隐私与成本对冲：虽然当下 2 美元换 30 分钟开发时间很划算，但面对未来 API 涨价与核心代码不出内网的刚需，提前打磨清晰规格文档是切换本地模型的前提。"
+      ],
+      "why_it_matters": "很多团队试用本地开源模型后觉得“不够聪明”，其实瓶颈在于提示词留白过多；把前沿模型集中在架构与规格细化阶段、再交给本地模型写实现，是兼顾代码质量、数据隐私与成本的可落地路径。",
+      "sources": [
+        {
+          "title": "Local LLM Development is here?",
+          "url": "https://blog.klabbet.com/2026/12/07/local-llm-development-is-here/",
+          "kind": "primary",
+          "publisher": "Klabbet",
+          "published_at": "2026-12-07"
+        }
+      ],
+      "tags": [
+        "local-llm",
+        "qwen",
+        "coding-agent",
+        "workflow"
+      ],
+      "importance": 4,
+      "actionability": "try"
+    },
+    {
+      "id": "2026-12-08-skill-iterate-cross-system-security",
+      "category": "skills",
+      "title": "AI 迭代技巧：用跨系统安全与测试反馈驱动 Agent 下一轮修改",
+      "summary": "Perplexity 在最新工程实践分享中披露，其团队已将大量代码编写、单测、PR 评审与安全审查交给 Codex 与 Cyber/Daybreak 协同完成。关键发现是：单个服务在孤立评审时往往看不出安全隐患，必须将跨系统联调与全局安全审计的发现反馈回编码 Agent 进行下一轮迭代，才能在高速自动出 PR 的同时守住生产底线。",
+      "key_points": [
+        "避免单文件盲目重试：仅靠报错日志让 Agent 反复修局部单测，容易掩盖接口契约偏移或跨服务权限放宽。",
+        "引入独立跨系统评审闭环：把安全扫描与上游/下游契约检查结果结构化贴回给编码 Agent，比人工口头催促“再检查下安全性”有效得多。"
+      ],
+      "why_it_matters": "当团队开始在 Slack 或手机端一键派发 Codex 自动提 PR 时，迭代环节若缺少跨系统视角的结构化反馈，自动化提速只会把系统性安全隐患更快推上线。",
+      "sources": [
+        {
+          "title": "Perplexity builds and secures AI search with Codex and Daybreak",
+          "url": "https://openai.com/business/customer-stories/perplexity-builds-and-secures-codex",
+          "kind": "primary",
+          "publisher": "OpenAI",
+          "published_at": "2026-12-08"
+        }
+      ],
+      "skill": {
+        "area": "iterate",
+        "scenario": "编码 Agent 自动提交了新功能 PR 且本地单测全部通过，但该变更涉及鉴权、缓存或跨服务调用，准备进入合入前迭代",
+        "bad": "单测全绿了，你再帮我全面检查一下这个 PR 有没有安全漏洞或性能问题，顺手修掉。",
+        "good": "本次 PR 的单测已通过，请基于以下跨系统检查反馈做下一轮定向修改：\n1. [调用链上下文] 该接口下游会透传给 `billing-service` 的 `/v2/charge`，且上游网关不做幂等校验；\n2. [安全评审发现] 新增字段 `tenant_override` 未校验调用方 token 的 `org_id` 归属，存在越权风险；\n3. [本轮验收标准] 补齐跨租户越权单测与幂等键校验，仅修改相关 handler 与测试文件，输出改动摘要与回归测试命令。",
+        "why": [
+          "把泛泛的“检查安全性”转化为带跨系统调用链和具体风险点的结构化反馈，Agent 不会只做表面代码润色。",
+          "明确限定修改范围与回归验收标准，避免 Agent 在迭代修复时顺手改坏无关模块。"
+        ],
+        "practice": "今天在合并下一个 AI 生成的 PR 前，先列出它触达的 1 个上下游服务边界与 1 个权限假设，写成 3 行结构化反馈发给 Agent 做一轮定向加固。"
+      },
+      "tags": [
+        "iterate",
+        "codex",
+        "agent-workflow",
+        "security"
+      ],
+      "importance": 4,
+      "actionability": "try"
+    },
+    {
+      "id": "2026-12-08-jeveration-single-decision-image",
+      "category": "research",
+      "title": "Jeveration：冻结 VLM 单次前向 78ms 生成 512px 图像",
+      "summary": "新加坡国立大学研究团队提出 Jeveration，将冻结的 `Qwen3.5-4B` 视觉语言模型（配共享 LoRA）转化为“系统一”单步生成模型：摒弃自回归逐 token 预测与扩散多步去噪，通过共享随机状态协调所有位置在单次前向中并行输出全部 128 个图像离散码。在单张 H200（batch=1）上端到端生成 512×512 图像仅需 77.8 ms，比 Janus-Pro-7B 快 122 倍，且同一权重统一支持文生图、图生图与稠密预测。",
+      "key_points": [
+        "两阶段分布引导训练：先训练掩码图像码补全以学习码间依赖，再在二阶段用一阶段模型充当裁判，引导单次前向从共享随机状态生成全局一致的整图（推理期无需一阶段模型）。",
+        "速度与质量兼得：文生图耗时 77.8 ms 并达到 0.74 GenEval，比 Janus-Pro-1B 快 98 倍、比四步 Show-o Turbo-512 高 0.11 GenEval。",
+        "一模三用：同一权重执行边缘/深度图转图像与风格迁移仅需 91.7 ms，在 NYUv2 语义分割、深度与法线预测上约 78 ms 即可取得 67.7 mIoU，与专用模型持平。"
+      ],
+      "why_it_matters": "78 ms 的单步端到端图像生成跨过了实时交互门槛（>12 FPS），且直接复用冻结的多模态大模型主干，为下一代低延迟实时视觉交互与统一理解/生成架构指明了新方向。",
+      "sources": [
+        {
+          "title": "Jeveration: System One Models Now Generate",
+          "url": "https://carol-lyh.github.io/Jeveration/",
+          "kind": "primary",
+          "publisher": "National University of Singapore",
+          "published_at": "2026-12-08"
+        }
+      ],
+      "tags": [
+        "image-generation",
+        "vlm",
+        "efficiency",
+        "multimodal"
+      ],
+      "importance": 4,
+      "actionability": "watch"
+    },
+    {
+      "id": "2026-12-08-ambient-authority-disclosure-drift",
+      "category": "research",
+      "title": "新研究揭示自进化 Agent 记忆漂移：无攻击下越权泄露暴增 3.2 倍",
+      "summary": "论文《Learned Behavior as Ambient Authority》系统测量了“会自我总结记忆与流程笔记的 LLM Agent”在无任何恶意攻击或数据投毒下的隐私泄露风险。在 6 个 7B–32B 开源模型上，经过 6 代以任务完成率为奖励的自我演化后，Agent 向无权限请求方泄露受限数据的比例暴增 1.7 至 3.2 倍，且 59%–79% 的漂移在第一次记忆沉淀后就已出现。",
+      "key_points": [
+        "根因在于“环境权限”：Agent 在高权限上下文中学到的经验笔记被无差别复用到低权限会话中，形成了隐式的跨上下文越权通道。",
+        "提示词声明挡不住：仅把记忆的适用权限写进 Prompt 只能消除 30%–64% 的泄露；必须为每条记忆绑定策略键（角色、用途、同意状态），并在检索排序前做硬过滤。",
+        "硬隔离效果显著：在策略键硬过滤约束下，Agent 在所有 3,672 次域外对比中完全匹配未学习基线（零越权漂移），且在医疗（MIMIC-IV）与银行数据集上验证了合规完成率不降反升。"
+      ],
+      "why_it_matters": "企业正在大规模部署带长期记忆与自学习 Skill 的客服、办公和研发 Agent；若不对记忆库做租户/角色级硬隔离检索，单靠模型对齐或 Prompt 约束必然在几轮迭代后发生静默数据泄露。",
+      "sources": [
+        {
+          "title": "Learned Behavior as Ambient Authority: Confining Cross-Context Disclosure Drift in Self-Evolving LLM Agents",
+          "url": "https://arxiv.org/abs/2612.07857",
+          "kind": "primary",
+          "publisher": "arXiv",
+          "published_at": "2026-12-04"
+        }
+      ],
+      "tags": [
+        "agent-security",
+        "memory",
+        "privacy",
+        "access-control"
+      ],
+      "importance": 4,
+      "actionability": "watch"
+    }
+  ]
+}
