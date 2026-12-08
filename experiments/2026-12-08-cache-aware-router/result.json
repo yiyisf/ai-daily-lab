@@ -1,0 +1,15 @@
+{
+  "id": "2026-12-08-cache-aware-router",
+  "ran_at": "2026-12-08T21:00:08+00:00",
+  "runner": "Linux x86_64",
+  "runtime": "python",
+  "entry": "python3 main.py",
+  "runtime_version": "Python 3.12.16",
+  "install_seconds": 0.5,
+  "packages": [],
+  "status": "passed",
+  "exit_code": 0,
+  "duration_seconds": 0.0,
+  "stdout": "{\n  \"sessions\": 200,\n  \"turns_per_session\": 20,\n  \"hard_turn_prob\": 0.3,\n  \"strategies\": {\n    \"frontier_only\": {\n      \"avg_cost_per_session_usd\": 0.3192,\n      \"cache_hit_rate_pct\": 93.45,\n      \"model_switch_rate_pct\": 0.0,\n      \"turn_pass_rate_pct\": 96.75\n    },\n    \"naive_per_turn_router\": {\n      \"avg_cost_per_session_usd\": 0.3592,\n      \"cache_hit_rate_pct\": 53.78,\n      \"model_switch_rate_pct\": 40.0,\n      \"turn_pass_rate_pct\": 93.5\n    },\n    \"fusion_cache_aware_cascade\": {\n      \"avg_cost_per_session_usd\": 0.1225,\n      \"cache_hit_rate_pct\": 90.37,\n      \"model_switch_rate_pct\": 0.0,\n      \"turn_pass_rate_pct\": 93.05\n    }\n  },\n  \"comparisons\": {\n    \"fusion_cost_saving_vs_frontier_pct\": 61.62,\n    \"fusion_cost_saving_vs_naive_pct\": 65.9\n  }\n}\n",
+  "stderr": ""
+}
