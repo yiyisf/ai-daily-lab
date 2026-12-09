@@ -1,0 +1,565 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-09",
+  "generated_at": "2026-12-10T05:58:00+08:00",
+  "editor_note": "今天开源与工程生态迎来三项硬核发布：Google 开源基于 Lean 4 的 Rust（含 unsafe）形式化验证器 Anneal，Weight Space Labs 开源直接学习 5 万个模型权重的 3B 基础模型 Theta，Hugging Face 推出编码 Agent 记忆基准 recall-eval 与本地记忆工具 funes 1.14（附离线检索实验）。行业侧，Citadel 与 Ramp 报告揭示企业 AI 用量暴增 89% 但总支出持平；密歇根大学密码学家撰文反击大模型密码学禁令，引发社区热议。",
+  "tldr": [
+    {
+      "text": "Google 开源 Anneal，用 Lean 4 将 Rust 编译期安全保证延伸至 unsafe 代码",
+      "item_id": "2026-12-09-google-anneal-rust-lean4"
+    },
+    {
+      "text": "Weight Space Labs 开源 Theta 3B，直接在神经网络权重空间编码、重构与加速优化",
+      "item_id": "2026-12-09-weight-space-labs-theta"
+    },
+    {
+      "text": "Citadel 与 Ramp 报告显示企业 AI 用量涨 89%，但单价腰斩使总支出持平",
+      "item_id": "2026-12-09-ai-jevons-paradox-cooling"
+    }
+  ],
+  "hands_on": [
+    {
+      "item_id": "2026-12-09-hf-recall-eval-funes",
+      "reason": "附带纯 Python 离线实验，1 秒验证分块配额与对话框定如何破解编码 Agent 记忆召回盲区",
+      "steps": [
+        "运行 python3 experiments/2026-12-09-agent-memory-recall/main.py 对比三种检索策略",
+        "按博客命令安装 funes 并执行 funes add claude 接入本地编码 Agent 记忆"
+      ]
+    },
+    {
+      "item_id": "2026-12-09-weight-space-labs-theta",
+      "reason": "MIT 开源且提供 PyPI 包，几行 PyTorch 代码即可体验把模型权重编码进潜空间再解码重构",
+      "steps": [
+        "执行 pip install wsl-theta 安装工具包并加载 weightspacelabs/theta-200M",
+        "运行仓库 notebooks/quickstart.ipynb 验证 ViT 权重编解码往返"
+      ]
+    },
+    {
+      "item_id": "2026-12-09-ibm-cuga-proactive-agents",
+      "reason": "仅用 3 个 YAML 文件即可把事件监听（CRON/Webhook/POLL）与 Discord/Slack 通道解耦接入 Agent",
+      "steps": [
+        "执行 pip install cuga 并参考 cuga-apps 中的 build/github_demo/README.md",
+        "尝试配置只读 GitHub Token 与 30 分钟零 LLM 预检 POLL 触发器"
+      ]
+    }
+  ],
+  "experiments": [
+    "2026-12-09-agent-memory-recall"
+  ],
+  "items": [
+    {
+      "id": "2026-12-09-google-anneal-rust-lean4",
+      "category": "opensource",
+      "title": "Google 开源 Anneal：基于 Lean 4 的 Rust 形式化验证器",
+      "summary": "Google 开源 Alpha 阶段 Rust 形式化验证器 Anneal，目标是将 Rust“编过即内存安全”的承诺从安全子集延伸至 `unsafe` 代码与自定义正确性契约。开发者通过 `cargo anneal verify` 联合校验程序、Lean 规范与证明，并输出可读的“验证收据”，明确列示已证明、仅假设与未通过项。",
+      "key_points": [
+        "极小可信计算基（TCB）：将“寻找证明”与“核验证明”彻底隔离，仅依赖 Lean 4 极小内核与 `trusted/` 下的四块核心组件（MIR 捕获、边界审计、收据完整性与 MIR 语义）。",
+        "锚定权威语义：在主干阻断式 CI 中对固定的 `lean-miri` 与 `MiniRust` 规范做内核级精化证明，并持续针对真实 `rustc` 与 Miri 做差分模糊测试。",
+        "持续 Agent 红队防线：内置 Agent 驱动的变异测试框架，主动篡改 `trusted/` 守卫与语义规则，确保异常与恶意输入默认“fail closed”而非静默放行。"
+      ],
+      "why_it_matters": "随着 AI 编码工具大量生成底层系统代码，仅靠类型检查和单测已难守住 `unsafe` Rust 边界；Anneal 将“AI 写证明 + 极小内核验证明”的范式直接工程化到 `cargo` 工作流中。",
+      "sources": [
+        {
+          "title": "google/anneal README",
+          "url": "https://github.com/google/anneal",
+          "kind": "primary",
+          "publisher": "Google",
+          "published_at": "2026-12-09"
+        }
+      ],
+      "repo": {
+        "url": "https://github.com/google/anneal",
+        "language": "Rust"
+      },
+      "tags": [
+        "rust",
+        "lean4",
+        "formal-verification",
+        "google"
+      ],
+      "importance": 5,
+      "actionability": "try"
+    },
+    {
+      "id": "2026-12-09-weight-space-labs-theta",
+      "category": "opensource",
+      "title": "Weight Space Labs 开源 Theta：直接学习模型权重的基础模型",
+      "summary": "Weight Space Labs 发布 MIT 开源的权重空间基础模型家族 Theta（含 200M、1B、3B 三个规格及 `pip install wsl-theta`）。不同于学习文本或图像，Theta 直接在从 Hugging Face 320 万个模型中精选出的 50,000 个开源权重上训练条件 VAE Transformer，可将 PyTorch 网络编码进紧凑可微潜空间，再解码重构或在潜空间加速优化。",
+      "key_points": [
+        "权重重构与精修能力：在 6 个测试网络（原始平均 Top-1 准确率 77.7%）上，Theta-200M 重构与 10 步精修平均准确率为 37.9% 与 44.6%，Theta-1B 为 47.7% 与 55.1%，Theta-3B 达 55.0% 与 65.3%。",
+        "潜空间优化提速：在 CIFAR-10 CNN、Tiny ViT 与 Higgs MLP 三个任务上，Theta-3B 潜空间优化较权重空间 Adam 几何平均提速 1.46 倍；带壳约束的 Theta-200M 训练 CIFAR-10 CNN 仅需 2,822 步（快 2.81 倍）。",
+        "开箱即用接口：支持 LAPE 层级编码与文本描述条件引导，直接兼容 4096 维 `Qwen3-Embedding-8B` 向量并自动归一化前 512 维。"
+      ],
+      "why_it_matters": "Theta 首次在 5 万个真实开源模型规模上验证了“把神经网络权重本身当作模态来建模”的可行性，为模型检索、权重压缩、无梯度微调和潜空间优化打开了全新基础设施层。",
+      "sources": [
+        {
+          "title": "weightspacelabs/theta README",
+          "url": "https://github.com/weightspacelabs/theta",
+          "kind": "primary",
+          "publisher": "Weight Space Labs",
+          "published_at": "2026-12-09"
+        }
+      ],
+      "repo": {
+        "url": "https://github.com/weightspacelabs/theta",
+        "license": "MIT",
+        "language": "Python"
+      },
+      "tags": [
+        "weight-space",
+        "foundation-model",
+        "open-weights",
+        "pytorch"
+      ],
+      "importance": 5,
+      "actionability": "try",
+      "figure": {
+        "type": "bars",
+        "title": "Theta 6 个网络重构平均 Top-1 准确率对比",
+        "caption": "数据来自 weightspacelabs/theta 官方 README（原始网络均值 77.7%）",
+        "series": [
+          "直接重构",
+          "10 步潜空间精修"
+        ],
+        "unit": "%",
+        "rows": [
+          {
+            "label": "Theta-200M",
+            "values": [
+              37.9,
+              44.6
+            ]
+          },
+          {
+            "label": "Theta-1B",
+            "values": [
+              47.7,
+              55.1
+            ]
+          },
+          {
+            "label": "Theta-3B",
+            "values": [
+              55.0,
+              65.3
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "2026-12-09-amphionlive-full-duplex-voice",
+      "category": "opensource",
+      "title": "AmphionLive 1.0 全双工开源语音 Agent 全栈发布",
+      "summary": "Amphion 团队正式发布全双工语音交互 Agent 开源栈 AmphionLive 1.0 及其技术报告，开源 0.6B/1.7B/4B/9B 四档模型、55.8k 小时十语种双通道对话数据集 EmiliaDuplex 与完整语音脚手架。模型以 80ms 帧边听边说，支持随时语音打断、原生工具调用，并可直接充当 Claude Code、Codex CLI、Pi 与 DeepSeek Harness 的语音前端。",
+      "key_points": [
+        "低门槛三阶段适配：基于 Qwen3 或 MiMo 等公开文本基座，经投影对齐、ASR 训练与 LoRA 微调三步即可获得全双工语音与打断能力。",
+        "边说边委派编码任务：后台编码 Agent 修改代码与跑测试时，语音模型持续播报进展摘要，用户可随时插话改需求或取消任务，代码与 diff 同步展示在屏幕上。",
+        "本地与云端双部署：支持通过批处理服务或 SGLang-Omni 在 NVIDIA GPU 上高并发部署，也支持在 Apple Silicon Mac 上完全离线运行。"
+      ],
+      "why_it_matters": "语音交互正从单向“语音转文字”演进为“边聊边指挥后台编码 Agent”的实时协作；全栈开源模型、数据与脚手架让团队能在内网和端侧快速落地可控的全双工语音入口。",
+      "sources": [
+        {
+          "title": "AmphionTeam/AmphionLive README",
+          "url": "https://github.com/AmphionTeam/AmphionLive",
+          "kind": "primary",
+          "publisher": "AmphionTeam",
+          "published_at": "2026-12-09"
+        }
+      ],
+      "repo": {
+        "url": "https://github.com/AmphionTeam/AmphionLive",
+        "language": "Python"
+      },
+      "tags": [
+        "voice-agent",
+        "full-duplex",
+        "open-weights",
+        "coding-agent"
+      ],
+      "importance": 4,
+      "actionability": "try"
+    },
+    {
+      "id": "2026-12-09-hf-recall-eval-funes",
+      "category": "tools",
+      "title": "HF 发布记忆基准 recall-eval 与 funes 1.14",
+      "summary": "Hugging Face 开源面向真实编码 Agent 会话的记忆评测基准 `recall-eval`（含中、英、葡三语 6 组共 676 道题，覆盖 Claude Code、Codex、OpenCode、Cursor、Gemini CLI 与 pi 轨迹）及零依赖评测脚本。评测发现传统单消息 BM25 的 Top-30 在编码会话中会直接漏掉 19%–33% 的答案，而本地记忆工具 `funes` 1.14 通过混合检索、对话轮次框定与分块配额池大幅突破该上限。",
+      "key_points": [
+        "防作弊评测设计：问题严格遵循“与答案消息不共享连续 4 个英文词或 6 个汉字”的规则，并在 `found@8`、`hit@1` 与 MRR 之外同时统计中位返回字符数，防止直接倾倒全文刷分。",
+        "编码轨迹的独特难题：与普通聊天不同，编码会话充斥大量 `tool_result` 日志，既挤占单一检索池，又把简短结论回复隔在十余条工具消息之外。",
+        "funes 1.14 三招破局：分块等额配额池（text/thinking/tool_use/tool_result）+ 对话轮次框定 + 本地重排，新增 Windows 支持与 funes add agy（见本仓库离线实验）。"
+      ],
+      "why_it_matters": "给编码 Agent 做跨会话长期记忆不能照搬聊天 RAG 方案；`recall-eval` 提供了带中英文真实轨迹的统一标尺，分块配额池与对话框定是立即可复用的检索架构改进。",
+      "sources": [
+        {
+          "title": "Can Your Agent's Memory Find the Answer? Introducing recall-eval",
+          "url": "https://huggingface.co/blog/recall-eval",
+          "kind": "primary",
+          "publisher": "Hugging Face",
+          "published_at": "2026-12-09"
+        }
+      ],
+      "experiment_id": "2026-12-09-agent-memory-recall",
+      "tags": [
+        "agent-memory",
+        "benchmark",
+        "retrieval",
+        "huggingface"
+      ],
+      "importance": 4,
+      "actionability": "try"
+    },
+    {
+      "id": "2026-12-09-ibm-cuga-proactive-agents",
+      "category": "practices",
+      "title": "IBM CUGA 主动唤醒架构：用事件与通道让 Agent 无提示自启动",
+      "summary": "IBM Research 为其开源通用 Agent 脚手架 CUGA（`pip install cuga`）新增解耦的 Events（事件运行时层）与 Channels（群聊通道层），示范了企业级“主动唤醒 Agent”的工程落法。以 GitHub Watcher 为例，Agent 可由定时 CRON、42 种内置/Webhook PUSH 事件或 30 分钟 POLL 触发，自动汇报到 Discord/Slack/Telegram/WhatsApp 对应线程，空闲期零模型调用。",
+      "key_points": [
+        "控制面与模型彻底分离：Events 服务不调大模型，专门负责事件验真、定时调度、去重记忆与密钥隔离，确保 GitHub Token 永不暴露给 Agent 上下文。",
+        "零 LLM 预检省成本：POLL 轮询先由代码执行 1.5 秒轻量检查，无变更直接静默跳过；3 个 YAML 文件配合 `gpt-oss-120b` 与只读 GitHub MCP（25 个工具）即可跑通完整团队巡检。",
+        "平滑过渡到企业治理：切换演示与生产环境无需改动 Agent 逻辑，仅替换 YAML 中的组织级 GitHub App 短期令牌、密钥管理器与 SSO 通道配置，所有自动化纳入 Git 评审。"
+      ],
+      "why_it_matters": "大量运维巡检、PR 风险提醒和 CVE 监控并不适合靠人去聊天框手动提问；CUGA 展示的“确定性事件运行时 + 极简只读子代理 + 聊天通道回写”是企业落地主动型 Agent 的稳健样板。",
+      "sources": [
+        {
+          "title": "Agents That Wake Up: How CUGA Listens, Acts and Reports Back",
+          "url": "https://huggingface.co/blog/ibm-research/cuga-agents-that-wake-up",
+          "kind": "primary",
+          "publisher": "IBM Research / Hugging Face",
+          "published_at": "2026-12-09"
+        }
+      ],
+      "tags": [
+        "cuga",
+        "proactive-agent",
+        "event-driven",
+        "enterprise"
+      ],
+      "importance": 4,
+      "actionability": "try"
+    },
+    {
+      "id": "2026-12-09-anthropic-claude-api-skill",
+      "category": "kits",
+      "title": "Anthropic claude-api Skill：防漂移与一键审计",
+      "summary": "Anthropic 官方技能库中的 `claude-api` Skill 是一套面向多语言 SDK（Python/TypeScript/Java/Go/Ruby/PHP/C#）的工程参考与运维工作流集合。它内置 2025–2026 年高频破坏性 API 漂移对照表（防止模型凭陈旧训练记忆写错参数），并提供 `migrate`、`prompt-audit`、`harness-audit`、`cost-optimize`、`latency-optimize` 与 `build-eval` 等 10 个斜杠子命令。",
+      "key_points": [
+        "精准拦截过时先验：明确提示 Claude 4.6+ 已用 `thinking: {type: \"adaptive\"}` 取代 `budget_tokens`（5.x 系列传旧参数直接报 400），且 Files/Skills API 已从 beta 迁至稳定命名空间。",
+        "多供应商防误改护栏：开始前自动扫描目标仓库中的 `openai`/`genai`/`ollama` 等标记，若发现非 Claude 项目立即停下来询问，杜绝擅自替换 SDK。",
+        "内置成本与脚手架体检：`/claude-api cost-optimize` 按免费优化（缓存、输入/循环瘦身、批处理）优先于质量权衡的顺序输出带金额估算的改动 Diff，且任何产生真实计费的回放均需人工确认。"
+      ],
+      "why_it_matters": "大模型 API 在一年内迭代极快，编码 Agent 极易写出报 400 的旧写法；把官方文档、漂移清单与审计流程封装为可触发 Skill，能显著降低维护与跨版本升级的返工率。",
+      "sources": [
+        {
+          "title": "anthropics/skills claude-api SKILL.md",
+          "url": "https://raw.githubusercontent.com/anthropics/skills/main/skills/claude-api/SKILL.md",
+          "kind": "primary",
+          "publisher": "Anthropic",
+          "published_at": "2026-12-09"
+        }
+      ],
+      "kit": {
+        "kind": "skill",
+        "name": "claude-api",
+        "compatible": [
+          "Claude Code",
+          "Agent Skills"
+        ],
+        "capabilities": [
+          "自动识别项目语言并强制选用对应官方 Anthropic SDK，避免混用裸 HTTP 或 OpenAI 兼容层",
+          "内置 2025–2026 API 破坏性变更表（adaptive thinking、稳定版 Files/Skills API、eager_input_streaming）",
+          "提供 migrate、prompt-audit、harness-audit、cost-optimize、latency-optimize、build-eval 等 10 个结构化审计子命令"
+        ],
+        "highlights": [
+          "先扫描非 Anthropic 依赖标记再动手，防止在多模型仓库中误改其他供应商代码",
+          "严格执行“计费前确认”原则，成本与延迟优化均先产出可审查 Diff 再按需验证"
+        ],
+        "install": "将 https://github.com/anthropics/skills 中的 skills/claude-api 目录放入 Agent 的 skills 目录后，通过 /claude-api <subcommand> 或提及 Claude SDK 时自动触发",
+        "repo": "https://github.com/anthropics/skills"
+      },
+      "tags": [
+        "claude-api",
+        "agent-skills",
+        "anthropic",
+        "sdk"
+      ],
+      "importance": 4,
+      "actionability": "try"
+    },
+    {
+      "id": "2026-12-09-ai-jevons-paradox-cooling",
+      "category": "news",
+      "title": "Citadel 与 Ramp 报告：AI 用量涨 89%，但企业总支出持平",
+      "summary": "Citadel Securities 与企业支出平台 Ramp 最新联合数据显示，支撑 AI 算力基建狂潮的“杰文斯悖论”正在显现裂痕：自今年 7 月底以来，企业 Token 消耗量暴增 89%，但由于模型厂商激烈价格战导致单 Token 平均价格下跌 47%，企业总体 AI 支出几乎持平，11 月全行业环比仅微增 0.6%。",
+      "key_points": [
+        "企业采购趋于理性：典型企业在采用 AI 的第一年支出月均增长 23.6%，但到第 18 个月尝鲜期过后，月增速骤降至 6.8%。",
+        "多供应商混用成常态：采用 AI 一年内，近 70% 的企业同时对接多家模型供应商，每月约 8% 的企业发生切换；11 月 OpenAI 企业支出下降 6.2%，Anthropic 上升 5.5%。",
+        "开源模型的隐形定价锚：尽管不含自托管的开源模型仅占企业直接付费支出的 1%，但 Ramp 首席经济学家指出，开源模型已为闭源巨头划定了远超其份额影响力的价格天花板。"
+      ],
+      "why_it_matters": "对技术采购与架构决策者而言，当前处于“多供应商可替代 + 开源兜底”的买方窗口期，设计中立的模型网关并定期复核单价，比绑定单一闭源厂商更具财务弹性。",
+      "sources": [
+        {
+          "title": "AI's Jevons paradox may be losing steam",
+          "url": "https://techcrunch.com/2026/12/09/ais-jevons-paradox-may-be-losing-steam/",
+          "kind": "primary",
+          "publisher": "TechCrunch",
+          "published_at": "2026-12-09"
+        }
+      ],
+      "tags": [
+        "ai-economics",
+        "enterprise",
+        "pricing",
+        "open-source"
+      ],
+      "importance": 4,
+      "actionability": "know"
+    },
+    {
+      "id": "2026-12-09-google-gemini-minis-workspace",
+      "category": "news",
+      "title": "Google 推 Workspace 子代理 Gemini Minis",
+      "summary": "Google 大幅升级企业版 Gemini Workspace，正式推出形态类似 OpenAI Dots 与 Meta Muse 的子代理“Gemini Minis”。每个 Mini 可拥有独立的企业邮箱与 Google Drive 账号，按个人专属或团队协作两种模式运行，并在用户授权范围内把复杂项目拆分为并行工作流。",
+      "key_points": [
+        "像真实同事一样协作：个人 Mini 继承当前用户的权限与访问边界，团队 Mini 则作为共享协作者处理跨系统交接，支持直接发邮件或共享云盘文档触发任务。",
+        "跨平台上下文打通：升级后的 Gemini Agent 不仅覆盖 Google Workspace，还可接入 Slack 等第三方应用，在遵循企业数据与合规策略的前提下从历史任务中持续学习。",
+        "内置多模型编排：企业用户可为任务的不同步骤手动指定最合适的模型，或开启自动模式交由 Gemini 动态选模，同时保持上下文、技能与治理策略统一不变。"
+      ],
+      "why_it_matters": "给子代理分配独立邮箱与 Drive 身份，标志着办公套件正把 AI Agent 纳入现有的企业 IAM 与审计体系；多模型编排也反映出大厂开始接受“单任务多模型分工”的行业现实。",
+      "sources": [
+        {
+          "title": "Google launches Gemini minis, cute assistants like Dots and Muse meant to help you with work",
+          "url": "https://techcrunch.com/2026/12/09/google-launches-gemini-minis-cute-assistants-like-dots-and-muse-meant-to-help-you-with-work/",
+          "kind": "primary",
+          "publisher": "TechCrunch",
+          "published_at": "2026-12-09"
+        }
+      ],
+      "tags": [
+        "google",
+        "gemini",
+        "workspace",
+        "agents"
+      ],
+      "importance": 4,
+      "actionability": "know"
+    },
+    {
+      "id": "2026-12-09-claude-explore-team-artifacts",
+      "category": "news",
+      "title": "Anthropic 上线 Claude Explore 共享企业作品",
+      "summary": "Anthropic 在 Web 与桌面端上线测试版 Claude Explore 页面，允许企业员工发现、复用并二次定制同事创建的 Claude Artifacts，同时提供面向所有用户的公开精选广场。不同于早年难以筛选的开放式 GPT 商店，Claude Explore 侧重企业内部的私有小应用目录，减少跨团队重复造轮子。",
+      "key_points": [
+        "可控的组织内共享：员工发布 Artifact 时勾选“Show on Explore”即可让组织内本就有权限的同事发现，管理员也可将高频工具置顶推荐。",
+        "支持二次改写：用户可直接基于同事搭好的任务看板或内部小工具，按本团队流程快速派生新版本。",
+        "上线范围：目前在 Web 端与桌面端开启 Beta 测试，向除欧盟与英国以外的全球用户开放。"
+      ],
+      "why_it_matters": "AI 生成的内部小工具正从“个人一次性脚本”走向“团队资产沉淀”；把发现与权限收敛在组织目录内，比大而全的公域应用商店更容易在企业中形成实际复用。",
+      "sources": [
+        {
+          "title": "Claude's new explore page will let you find artifacts created by your colleagues",
+          "url": "https://techcrunch.com/2026/12/09/claudes-new-explore-page-will-let-you-find-artifacts-created-by-your-colleagues/",
+          "kind": "primary",
+          "publisher": "TechCrunch",
+          "published_at": "2026-12-09"
+        }
+      ],
+      "tags": [
+        "anthropic",
+        "claude",
+        "artifacts",
+        "enterprise"
+      ],
+      "importance": 3,
+      "actionability": "try"
+    },
+    {
+      "id": "2026-12-09-paul-grubbs-crypto-llm-ban-essay",
+      "category": "ideas",
+      "title": "密歇根密码学家痛批大模型密码学禁令：NSA 或借安全之名赢下新加密战争",
+      "summary": "针对 Anthropic 12 月 8 日全面禁止 Claude 用于主流加密算法漏洞研究、以及微软总裁 Brad Smith 与 NSA 近期呼吁限制商用模型密码分析能力的动向，密歇根大学密码学教授 Paul Grubbs 发表长文警告：密码设计与密码分析本质上是同一件事，一刀切限制学术界使用前沿 LLM 将摧毁公开密码学研究生态。",
+      "key_points": [
+        "设计与攻击不可分割：现代“可证明安全”方法论的核心就是把对新方案的攻击归约到基础数学难题，禁用密码分析辅助等同于连正常协议设计与数学证明一并封锁。",
+        "相对生产力危机：即便不禁止人类用纸笔做密码学，只要其他学科借助前沿 LLM 提效数倍，被剥夺工具的密码学界将在论文产出、经费与青年人才竞争中系统性萎缩。",
+        "务实应对建议：呼吁大厂与学者合作制定窄边界策略、向独立研究者开放无需安全审查的科研通道，并建议有条件的课题组购置大内存本地算力（如 512GB 统一内存主机）自建开源模型科研栈。"
+      ],
+      "why_it_matters": "这不仅是密码学界的抗议，也是首个因“前沿 AI 成为关键科研仪器”而爆发的政企学三方博弈样本，预示着生物、材料与安全领域很快都将面临类似的模型访问权争议。",
+      "sources": [
+        {
+          "title": "Un cri de cœur chiffré: why restricting LLM usage for cryptography research is bad",
+          "url": "https://web.eecs.umich.edu/~paulgrub/essay.html",
+          "kind": "primary",
+          "publisher": "Paul Grubbs (University of Michigan)",
+          "published_at": "2026-12-08"
+        }
+      ],
+      "follow_up_of": "2026-12-08-anthropic-bans-crypto-vuln-research",
+      "longread": {
+        "author": "Paul Grubbs",
+        "author_intro": "密歇根大学 EECS 密码学研究者",
+        "reading_minutes": 14,
+        "thesis": "在前沿 LLM 成为现代数学与科研核心仪器的时代，全面限制商用模型用于密码学研究不仅会削弱互联网防御能力，还会借 AI 安全之名扼杀独立的公开密码学学术共同体。",
+        "outline": [
+          "梳理 12 月 2 日至 8 日的时间线：从 NSA 后量子迁移警告、OpenAI/Anthropic 联合声明，迅速滑向安全许可、国家实验室垄断与 Anthropic 全面封禁。",
+          "分析产业短期自伤：封禁恰好发生在最需要借助前沿模型排查受影响系统、验证替代方案与加速修复的窗口期，且大厂能谈豁免而中小安全团队将被挡在门外。",
+          "剖析学术界长期衰退机制：相对生产力落差会导致密码学在经费、教职与顶尖博士生竞争中边缘化，最终瓦解公开研究人才池。",
+          "反驳“只禁攻击不禁设计”的误区：可证明安全与侧信道/填充预言机等历史突破都离不开主动构造攻击，且现有模型护栏无法可靠区分科研证明与恶意利用。",
+          "提出双轨行动方案：对外争取独立学者无门槛白名单与透明规则，对内尽早投资本地大内存硬件与开源权重推理栈以保持学科独立性。"
+        ],
+        "counterpoints": [
+          "作者承认 AI 加速发现椭圆曲线等主流加密算法零日漏洞的安全风险是真实的，且短期内并未给出零风险的完美替代治理方案。",
+          "随着开源权重模型与本地推理栈的追赶，商业闭源模型禁令对学术界的长期封锁效力可能弱于文章最悲观情景的估计。"
+        ],
+        "quote": "The NSA could win the next Crypto War without firing a shot, all in the name of AI safety."
+      },
+      "tags": [
+        "cryptography",
+        "ai-policy",
+        "security",
+        "academia"
+      ],
+      "importance": 4,
+      "actionability": "know"
+    },
+    {
+      "id": "2026-12-09-skill-goal-vulnerability-triage",
+      "category": "skills",
+      "title": "目标设定技巧：让 AI 查漏洞时，先定义影响面与利用前提分级",
+      "summary": "OpenAI 与 Searchlight Cyber 公开了联合使用 Codex 与 Daybreak 排查 Windows .NET 严重漏洞 NemesIIS 的实战过程：同样基于共享组件的逻辑缺陷，在 Exchange Server 上可触发未认证远程代码执行（RCE），但在 SharePoint Server 上却需要具备站点编辑权限的账号。这一细节直接决定了防御团队的修复优先级与临时缓解策略。",
+      "key_points": [
+        "避免笼统下令“查一下受不受影响”：同一底层缺陷在不同产品、版本与默认配置下的可利用前提天差地别，不拆清前提就无法指导应急排序。",
+        "把验证边界与交付物写进目标：明确要求 Agent 分别输出各服务的触发条件、最小复现假设与补丁就绪前的临时缓解规则，而不是只给一句“存在高危风险”。"
+      ],
+      "why_it_matters": "AI 大幅缩短了漏洞发现周期，留给防御方的响应窗口越来越窄；在派发安全或线上排障任务时把“按利用前提分级”写进目标，才能让 Agent 产出可直接指导止损的决策清单。",
+      "sources": [
+        {
+          "title": "Scaling a coordinated response to critical vulnerabilities",
+          "url": "https://openai.com/index/vulnerability-response-with-ai",
+          "kind": "primary",
+          "publisher": "OpenAI",
+          "published_at": "2026-12-08"
+        }
+      ],
+      "skill": {
+        "area": "goal",
+        "scenario": "上游依赖爆出严重安全漏洞，需要让编码 Agent 快速排查公司多个内部服务并给出应急修复优先级",
+        "bad": "刚看到 .NET/上游库爆了个高危 RCE 漏洞，帮我扫描一下仓库里所有服务有没有受影响，赶紧写份排查报告。",
+        "good": "请针对漏洞 CVE-XXXX 排查本仓库的 `api-gateway`、`worker-mail` 与 `portal-web` 三个服务，按以下目标交付：\n1. [分级判定] 逐一确认是否调用受影响代码路径，并明确标注触发前提（未认证暴露 / 需普通登录态 / 需管理员权限 / 不可达）；\n2. [优先级排序] 仅将“未认证可达”标为 P0，其余给出降级依据；\n3. [临时止损] 为 P0 服务先产出可在网关或配置层生效的临时缓解方案与回归验证命令，再列官方升级清单。",
+        "why": [
+          "将模糊的“查影响”拆解为“代码路径 + 利用前提分级 + 临时缓解”三项可核验交付物，避免 Agent 堆砌无意义的依赖版本告警。",
+          "直接对齐真实安全响应的决策顺序，让团队在官方补丁或升级窗口到来前先止住最高危入口。"
+        ],
+        "practice": "下次遇到依赖升级告警或线上故障排查时，先在提示词顶部写清 3 档严重级别的定义标准，再让 Agent 按标准归类输出。"
+      },
+      "tags": [
+        "goal",
+        "security",
+        "codex",
+        "incident-response"
+      ],
+      "importance": 4,
+      "actionability": "try"
+    },
+    {
+      "id": "2026-12-09-niantic-spatial-vega",
+      "category": "research",
+      "title": "Niantic 发布物理 AI 空间模型 Vega：重建快 500 倍",
+      "summary": "Niantic Spatial 发布面向物理世界 AI 的多模态空间基础模型 Vega，采用混合专家（MoE）前馈架构，可从手机、360° 全景、无人机、LiDAR 与历史照片直接重建米级精度的 3D 高斯泼溅与几何网格，并支持无 GPS 环境下的视觉定位。常规场景重建提速 15 倍，城市级重建提速超 500 倍，单周末即可完成含 150 亿高斯的旧金山全城重建。",
+      "key_points": [
+        "算力随空间而非照片数扩展：传统方法随输入照片增多耗时暴涨，而 Vega 前馈推理成本仅随场景物理规模与细节增长，单卡重建 1,359 张水下遗址照片仅需 2 分 47 秒。",
+        "大场景速度与质量双杀：HorizonGS 单卡 RTX PRO 6000 单步仅 35 分钟（快 Spirula 16 倍、3DGS 11.8 倍），LPIPS 达 0.191，精修后降至 0.152。",
+        "显著优于逐场景优化基线：对比 Spirula（0.205，9.4 小时）、Scaffold-GS（0.284，5.5 小时）与 3DGS（0.322，6.9 小时），Vega 在质量与耗时上全面领先。",
+        "极紧凑神经地图：可将整条街道压缩为仅几 MB 的共享神经地图，供机器人实景转仿真（Real-to-Sim）训练、现场定位及语言/世界模型直接查询。"
+      ],
+      "why_it_matters": "具身智能与工业巡检长期受限于高成本 3D 建图与虚实迁移断层；Vega 将大规模米级 3D 重建与定位压缩至分钟级单步前馈，大幅降低了物理世界数字孪生门槛。",
+      "sources": [
+        {
+          "title": "Introducing Vega",
+          "url": "https://www.nianticspatial.com/blog/vega",
+          "kind": "primary",
+          "publisher": "Niantic Spatial",
+          "published_at": "2026-12-08"
+        }
+      ],
+      "tags": [
+        "spatial-ai",
+        "3dgs",
+        "embodied-ai",
+        "world-model"
+      ],
+      "importance": 4,
+      "actionability": "watch",
+      "figure": {
+        "type": "bars",
+        "title": "HorizonGS 大场景重建 LPIPS 对比（越低越好）",
+        "caption": "数据来自 Niantic Spatial Vega 博客（单卡 RTX PRO 6000，5 大场景均值）",
+        "series": [
+          "LPIPS 感知误差"
+        ],
+        "unit": "",
+        "rows": [
+          {
+            "label": "Vega + 精修",
+            "values": [
+              0.152
+            ]
+          },
+          {
+            "label": "Vega 单步 (35分)",
+            "values": [
+              0.191
+            ]
+          },
+          {
+            "label": "Spirula (9.4小时)",
+            "values": [
+              0.205
+            ]
+          },
+          {
+            "label": "Scaffold-GS (5.5小时)",
+            "values": [
+              0.284
+            ]
+          },
+          {
+            "label": "3DGS (6.9小时)",
+            "values": [
+              0.322
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "2026-12-09-quantization-scientist-qscientist",
+      "category": "research",
+      "title": "QScientist：Agent 协同设计量化与内核超 NVFP4",
+      "summary": "论文《Quantization Scientist》提出首个全自动 Agent 量化发现框架 QScientist：针对特定模型与目标 GPU 硬件组合，自主探索新颖量化格式并协同编写底层 GPU 算子内核，以压榨原生硬件指令红利，打破传统“人工设计单一通用量化方案适配所有硬件”的瓶颈。",
+      "key_points": [
+        "4 小时无人干预突破帕累托前沿：在保持同等下游任务精度的前提下，QScientist 在 RTX PRO 6000 上超越现有最优方案 MACaQ 达 1.26 倍。",
+        "实战 vLLM 推理加速：在 H200 上搭配 vLLM 推理服务时，QScientist 自动发现的部署专属量化方案比 NVIDIA 官方 NVFP4 再提速 1.23 倍。",
+        "递归自优化基础设施：作者指出该范式展示了自主 Agent 优化自身推理底层基础设施（如量化与内核协同设计）的现实路径。"
+      ],
+      "why_it_matters": "随着新架构 GPU（Blackwell、PRO 6000、MI355X）与新模型层出不穷，靠人工逐对调优量化与 CUDA 内核已跟不上节奏；Agent 驱动的“硬件-量化协同搜索”有望成为下一代推理编译器标配。",
+      "sources": [
+        {
+          "title": "Quantization Scientist: Agent-Driven Discovery of Optimized Quantization Recipes for LLM Serving",
+          "url": "https://arxiv.org/abs/2612.12957",
+          "kind": "primary",
+          "publisher": "arXiv",
+          "published_at": "2026-12-08"
+        }
+      ],
+      "tags": [
+        "quantization",
+        "llm-serving",
+        "gpu-kernels",
+        "agents"
+      ],
+      "importance": 4,
+      "actionability": "watch"
+    }
+  ]
+}
