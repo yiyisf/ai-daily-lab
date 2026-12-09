@@ -1,0 +1,11 @@
+{
+  "id": "2026-12-09-agent-memory-recall",
+  "title": "验证编码 Agent 记忆检索中分块配额与对话框定的召回增益",
+  "goal": "离线构造 150 组含大量 tool_result 噪声日志的编码 Agent 会话记录，对比单池 BM25、按块类型等额配额池（Equal Pool Shares）以及叠加对话轮次框定（Exchange Framing）三种检索策略的 found@8、hit@1 与 MRR。",
+  "runtime": "python",
+  "entry": "python3 main.py",
+  "timeout_seconds": 30,
+  "related_item": "2026-12-09-hf-recall-eval-funes",
+  "expected": "按块类型等额配额池与对话轮次框定联合策略能避免冗长 tool_result 挤占对话候选池，并找回未重复问题关键词的简短结论消息，将 found@8 较单池 BM25 提升 30 个百分点以上。",
+  "tags": ["agent-memory", "retrieval", "bm25", "recall-eval"]
+}
