@@ -1,0 +1,521 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-10",
+  "generated_at": "2026-12-11T05:56:00+08:00",
+  "editor_note": "今天开源与工程安全两条主线同样精彩：面壁开源端侧 MoE 模型 MiniCPM5-15B-A2.5B，在 3GB 内存下跑出 30 tokens/s 并首达 IMO 金牌水平；阿里开源 Qwen-SVG，用单个纯代码 SVG 统一生成图像、视频、文字与音频；安全侧，GitLab 19.2+ 被曝光向所有实例静默注入隐藏 AI 指令（附离线 DOM 净化实验），Latent Space 横评安全决策模型揭示 Jev 高难集漏报率高达 43.1%，DeepMind 发布 AlphaFold Kinome 绘制 1.5 亿条细胞激酶信号网络。",
+  "tldr": [
+    {
+      "text": "面壁开源 MiniCPM5-15B-A2.5B，端侧 3GB 内存跑 30 tok/s 且首达 IMO 金牌线",
+      "item_id": "2026-12-10-minicpm5-15b-a2-5b"
+    },
+    {
+      "text": "阿里开源 Qwen-SVG，用纯代码 SVG 统一生成图像、动画、文字与音频波形",
+      "item_id": "2026-12-10-qwen-svg-unified-code"
+    },
+    {
+      "text": "GitLab 19.2+ 默认注入无开关隐藏 AI 指令，暴露自托管工单供应链注入风险",
+      "item_id": "2026-12-10-gitlab-hidden-ai-context-injection"
+    }
+  ],
+  "hands_on": [
+    {
+      "item_id": "2026-12-10-gitlab-hidden-ai-context-injection",
+      "reason": "附带纯 Python 离线实验，1 秒验证隐藏 DOM 剪枝净化器拦截 100% 隐藏注入",
+      "steps": [
+        "运行 python3 experiments/2026-12-10-html-prompt-injection-guard/main.py 对比提取器",
+        "若团队自建 GitLab 19.2+，检查工单源码 gl-hidden 块并配置 nginx sub_filter"
+      ]
+    },
+    {
+      "item_id": "2026-12-10-datasette-llama-server-local",
+      "reason": "一条 uvx 命令即可在本地 SQLite 内用 Qwen 离线分析数据并生成交互仪表盘",
+      "steps": [
+        "用 wget https://datasette.io/content.db 拉取示例数据库",
+        "执行 uvx --with datasette-llama-server-mac --with datasette-agent datasette content.db"
+      ]
+    },
+    {
+      "item_id": "2026-12-10-minicpm5-15b-a2-5b",
+      "reason": "Apache 2.0 开源且兼容 Codex/Claude Code，适合在端侧或笔记本验证离线 Agent",
+      "steps": [
+        "前往 Hugging Face 查看 openbmb/MiniCPM5-15B-A2.5B 量化版本列表",
+        "在本地推理引擎加载模型，实测工具调用与长上下文编码任务速度"
+      ]
+    }
+  ],
+  "experiments": [
+    "2026-12-10-html-prompt-injection-guard"
+  ],
+  "items": [
+    {
+      "id": "2026-12-10-minicpm5-15b-a2-5b",
+      "category": "opensource",
+      "title": "面壁开源 MiniCPM5-15B-A2.5B：端侧首达 IMO 金牌",
+      "summary": "OpenBMB 以 Apache 2.0 协议开源面向端侧 Agent 的稀疏 MoE 模型 MiniCPM5-15B-A2.5B（总参 15B、激活 2.5B），原生兼容 Codex、Claude Code、DeepSeek Harness 与 WorkBuddy 等主流脚手架。模型引入原生预取路由训练，在 iPhone 18 Pro Max 上无内存限制解码速度达 52 tokens/s，仅占约 3 GB 内存时仍可达 30 tokens/s，并成为首个达到 IMO 金牌推理水平的端侧模型。",
+      "key_points": [
+        "小体量高能力密度：在不到 Qwen3.6-35B-A3B 一半总参数下实现综合能力反超，在 AA-Index 基准拿到 11 分，位列 20B 以下开源模型第一。",
+        "端侧专家预取提速：在 LES 1.0 基础上加入原生预取路由训练，将专家预取预测准确率平均提升约 11%，显著缓解手机端内存带宽瓶颈。",
+        "数学竞赛金牌认证：正式参加 2026 中国数学奥林匹克（CMO 2026）决赛以 123/126 分获官方金牌认证；在 IMO 2026 自测得 32 分（超过 29 分金牌线）。"
+      ],
+      "why_it_matters": "3 GB 内存下跑出 30 tokens/s 且能直接对接主流编码 Agent 脚手架，意味着隐私敏感的个人知识库、代码补全与本地工具调用开始真正具备“全离线可用”的端侧基座。",
+      "sources": [
+        {
+          "title": "openbmb/MiniCPM5-15B-A2.5B Model Card",
+          "url": "https://huggingface.co/openbmb/MiniCPM5-15B-A2.5B",
+          "kind": "primary",
+          "publisher": "OpenBMB / Hugging Face",
+          "published_at": "2026-12-10"
+        }
+      ],
+      "repo": {
+        "url": "https://huggingface.co/openbmb/MiniCPM5-15B-A2.5B",
+        "license": "Apache-2.0",
+        "language": "Python"
+      },
+      "tags": [
+        "minicpm",
+        "on-device",
+        "moe",
+        "open-weights"
+      ],
+      "importance": 5,
+      "actionability": "try"
+    },
+    {
+      "id": "2026-12-10-qwen-svg-unified-code",
+      "category": "opensource",
+      "title": "阿里开源 Qwen-SVG：纯代码 SVG 统一生成音视图文",
+      "summary": "通义千问团队开源 Qwen-SVG 项目与技术报告，提出用完全显式、可编辑、可执行的纯代码 SVG 作为视觉、语言与音频的统一生成表征。在单个 SVG 文件内即可同时包含矢量绘图（CodeImage）、关键帧动画（CodeVideo）、多语种排版/书法笔画（CodeLanguage）以及余弦系数编码的语音与音乐（CodeAudio），浏览器打开即可直接渲染播放。",
+      "key_points": [
+        "四大模态同文件协同：用 `<path>` 与 `<linearGradient>` 绘制画面与光影，`<animateTransform>` / CSS `@keyframes` 驱动动画，`<text>` 或笔画路径书写文字，`<g>` 按对象分层便于精准编辑。",
+        "用代码合成音频波形：CodeAudio 基于改进离散余弦变换（C-DCT）将 16kHz 音频按 64ms 窗/32ms 步长编码为 `<cosine>` 量化系数与 `<band>` 噪声包络，由 JS 解码重构——示例中仅 107 行代码即可还原 73,168 个采样点。",
+        "从黑盒采样走向可控创作：与传统隐空间扩散模型不同，调整控制点即可改形状、改余弦系数即可改波形，天然契合大模型推理、工具调用与程序化编辑。"
+      ],
+      "why_it_matters": "Qwen-SVG 验证了“代码本身可以成为跨越图像、动画、文字与声音的统一中间表示”，为可版本化、可精确局部修改的多模态生成探索出一条避开像素黑盒的新路线。",
+      "sources": [
+        {
+          "title": "QwenLM/Qwen-SVG README",
+          "url": "https://github.com/QwenLM/Qwen-SVG",
+          "kind": "primary",
+          "publisher": "QwenLM",
+          "published_at": "2026-12-10"
+        }
+      ],
+      "repo": {
+        "url": "https://github.com/QwenLM/Qwen-SVG",
+        "language": "Python"
+      },
+      "tags": [
+        "qwen",
+        "svg",
+        "multimodal",
+        "code-generation"
+      ],
+      "importance": 5,
+      "actionability": "try"
+    },
+    {
+      "id": "2026-12-10-nvidia-nemotron-open-data",
+      "category": "opensource",
+      "title": "NVIDIA 公开 Nemotron 3/3.5 背后 72 个训练数据集",
+      "summary": "NVIDIA 详细拆解了 Nemotron 3 与 3.5 系列模型在 Hugging Face 上公开发布的 72 个预训练与后训练数据集，并公布未来五年投入 260 亿美元（主要用于开放模型研发）的计划。Nemotron 3 Nano/Super/Ultra 与 3.5 Super VL 在 Artificial Analysis 开放指数均获 83/100 分，也是 Mozilla 9 月评估的 16 个开源模型中唯一公开训练数据的家族。",
+      "key_points": [
+        "全生命周期数据开放：预训练涵盖 9.1 万亿 token 的英文网页语料 Nemotron-CC、GitHub 与合成代码语料及数学/STEM/法律集；SFT 覆盖工具调用、软件工程与安全对话。",
+        "可验证 RL 环境配方：基于 NeMo Gym 公开各模型的强化学习提示混合配比，仅 Nemotron 3 Ultra 的 7 套公开配方就包含约 338,000 条可自动校验的指令、代码与数学任务。",
+        "合成数据三层质检：用 DeepSeek、GLM、Qwen、Kimi 等开源教师模型生成合成数据后，统一经结构过滤、编译器/数值自动验证及定向过滤，且在数据集卡中标注生成来源。"
+      ],
+      "why_it_matters": "行业里多数“开源模型”只给权重不给数据配方；NVIDIA 公开 72 个数据集与 NeMo Gym RL 混合方案，让二开团队可以直接复现垂直领域 SFT 与强化学习数据管线。",
+      "sources": [
+        {
+          "title": "The Open Data Behind Nemotron Models",
+          "url": "https://huggingface.co/blog/nvidia/open-data-behind-nemotron-models",
+          "kind": "primary",
+          "publisher": "NVIDIA / Hugging Face",
+          "published_at": "2026-12-10"
+        }
+      ],
+      "tags": [
+        "nvidia",
+        "nemotron",
+        "open-data",
+        "synthetic-data"
+      ],
+      "importance": 4,
+      "actionability": "try"
+    },
+    {
+      "id": "2026-12-10-google-gemini-transcribe-1",
+      "category": "news",
+      "title": "Google 发布 Gemini Transcribe 1：支持 8 小时音频",
+      "summary": "Google 推出新一代语音转文字模型 Gemini Transcribe Live 1（面向实时流式语音 Agent 与 8kHz 嘈杂电话线，支持 88 种语言）与 Gemini Transcribe 1（面向最长 8 小时批量音频，支持 93 种语言与词级时间戳），两者均支持单次请求传入最高 1,000 个自定义专业词表偏置，已在 Gemini API、AI Studio 与企业版全面上线。",
+      "key_points": [
+        "流式与离线精度双升：Gemini Transcribe Live 1 在 Voice Arena 流式字错率（WER）与实体准确率均列第一，Artificial Analysis 流式 WER 达 2.6%；Transcribe 1 非流式 WER 降至 2.2%（前代为 2.6%）。",
+        "长音频与多说话人实用化：Transcribe 1 批处理速度较 Gemini 3.5 Transcribe 提升约 30%，15 分钟内音频可在单次请求中精准分离多达 8 位说话人并输出词级时间戳。",
+        "即插即用生态：Pipecat、Agora、LiveKit 与 Stream 已完成 Live 1 集成，可自动返回语种标签用于客服路由与合规归档。"
+      ],
+      "why_it_matters": "1,000 词专业词表偏置、8kHz 电话噪杂抗干扰与 8 小时单请求长音频直出，精准击中金融、医疗与客服质检管线最头疼的专有名词误拼和长录音切片拼接痛点。",
+      "sources": [
+        {
+          "title": "Accurate, robust transcription for real-world audio",
+          "url": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-transcribe-1/",
+          "kind": "primary",
+          "publisher": "Google",
+          "published_at": "2026-12-10"
+        }
+      ],
+      "tags": [
+        "google",
+        "speech-to-text",
+        "gemini",
+        "voice-agent"
+      ],
+      "importance": 4,
+      "actionability": "try"
+    },
+    {
+      "id": "2026-12-10-gemini-chrome-auto-skills",
+      "category": "news",
+      "title": "Chrome 版 Gemini 支持按网页上下文自动触发 AI Skills",
+      "summary": "Google 更新桌面版 Chrome 中的 Gemini，支持在识别到当前网页与任务相关时自动应用用户已保存的“Skills”（可复用指令集），无需每次手动唤起。用户还可通过与 Gemini 对话（由模型反问澄清细节）快速创建 Skill，并为每个 Skill 附加本地参考文件、风格指南或模板。",
+      "key_points": [
+        "从手动提示到自动触发：例如写邮件时自动套用个人文风样本、浏览食谱时自动检查家庭忌口，每个 Skill 均支持单独开关自动应用或手动键入触发。",
+        "支持挂载参考上下文：可把评审清单、规范文档或汇报模板直接绑定到 Skill 上，让 Gemini 跨多个打开的标签页生成符合团队格式的结构化简报。",
+        "全面推送：新功能已向所有支持 Gemini in Chrome 的桌面端地区与语言陆续上线。"
+      ],
+      "why_it_matters": "Agent Skills 范式正从开发者 CLI 扩散到主流浏览器；当浏览器的每个标签页都能自动匹配可复用规则与参考文档时，非研发岗位的日常办公流也能低门槛沉淀为标准操作程序。",
+      "sources": [
+        {
+          "title": "Gemini in Chrome can now automatically apply saved AI skills",
+          "url": "https://techcrunch.com/2026/12/10/gemini-in-chrome-can-now-automatically-apply-saved-ai-skills/",
+          "kind": "primary",
+          "publisher": "TechCrunch",
+          "published_at": "2026-12-10"
+        }
+      ],
+      "tags": [
+        "chrome",
+        "gemini",
+        "agent-skills",
+        "browser"
+      ],
+      "importance": 4,
+      "actionability": "try"
+    },
+    {
+      "id": "2026-12-10-nscale-anthropic-datacenter-hold",
+      "category": "news",
+      "title": "Nvidia 收缩融资背书，Nscale 暂停 8GW 数据中心建设",
+      "summary": "英国算力开发商 Nscale 宣布暂停其位于西弗吉尼亚州的 8GW 超大规模项目“Monarch Compute Campus”施工以重新解决项目融资，停工预计延续至 2027 年。该园区原计划将首期 1.38GW 容量中的约三分之一供给 Anthropic（对应最高 450 亿美元 Nvidia 芯片托管协议），Nscale 原定 11 月的 IPO 也已推迟至明年。",
+      "key_points": [
+        "“Nvidia 银行”收缩效应：Nvidia 今年曾向 AI 公司承诺超 400 亿美元股权投资并为数据中心提供 GPU 二手价兜底，如今开始重新评估这种循环融资背书策略。",
+        "Nvidia 季报释放警示：Nvidia 周三延迟发布的季报提醒投资者，新云（neocloud）伙伴正面临融资延期、土地与电力交付受阻，同时提示内部财务控制存在缺陷与供需错配风险。"
+      ],
+      "why_it_matters": "算力基建正从“不计成本盲目扩建”转向更严格的资本与电力约束；高度依赖单一新云厂商扩容承诺的模型训练与推理团队，需提前做好多云算力冗余与交付延期预案。",
+      "sources": [
+        {
+          "title": "Nscale's Anthropic data center on hold as Nvidia's austerity bites",
+          "url": "https://techcrunch.com/2026/12/10/nscales-anthropic-data-center-on-hold-as-nvidias-austerity-bites/",
+          "kind": "primary",
+          "publisher": "TechCrunch",
+          "published_at": "2026-12-10"
+        }
+      ],
+      "tags": [
+        "datacenter",
+        "nvidia",
+        "anthropic",
+        "infrastructure"
+      ],
+      "importance": 4,
+      "actionability": "know"
+    },
+    {
+      "id": "2026-12-10-datasette-llama-server-local",
+      "category": "tools",
+      "title": "datasette-llama-server：离线在 SQLite 跑 Qwen",
+      "summary": "Simon Willison 发布全新插件 `datasette-llama-server`（及 Mac 预打包版 `datasette-llama-server-mac`），将 `llama.cpp` 的 `llama-server` 作为子进程直接内嵌进 Datasette，并与 `datasette-agent` 与 `datasette-apps` 联动。用户可在完全断网的本地机器上用 Qwen 3.5 4B（2.7 GB）或 Qwen 4 35B-A3B（58.8 GB）分析 SQLite 数据库并即时生成自定义仪表盘。",
+      "key_points": [
+        "一条命令零配置启动：通过 `uvx --with datasette-apps --with datasette-llama-server-mac --with datasette-agent datasette content.db --root --internal internal.db` 即可拉起全套本地环境。",
+        "彻底离线的数据探索：模型下载完成后全程无需访问外部 API，既能用自然语言查表分析，也能让本地 Agent 直接在沙箱内搭建定制化前端小应用。"
+      ],
+      "why_it_matters": "对于不能上传云端的敏感业务日志或财务 SQLite 数据，将轻量数据库浏览器与内嵌 `llama-server` 打包成单命令工具，大幅降低了内网离线数据分析与原型搭建门槛。",
+      "sources": [
+        {
+          "title": "Running local LLMs like Qwen inside Datasette to analyze data and build custom apps",
+          "url": "https://simonwillison.net/2026/Dec/9/running-local-llms/",
+          "kind": "primary",
+          "publisher": "Simon Willison's Weblog",
+          "published_at": "2026-12-09"
+        }
+      ],
+      "tags": [
+        "datasette",
+        "local-llm",
+        "sqlite",
+        "llama-cpp"
+      ],
+      "importance": 4,
+      "actionability": "try"
+    },
+    {
+      "id": "2026-12-10-anthropic-web-artifacts-builder",
+      "category": "kits",
+      "title": "web-artifacts-builder：一键打包单文件 React 应用",
+      "summary": "Anthropic 官方技能库中的 `web-artifacts-builder` 是一套面向复杂多组件前端 Artifact 的脚手架技能。它通过初始化与打包脚本自动拉起 React 18 + TypeScript + Vite + Tailwind CSS 3.4.1 + 40 余个预装 shadcn/ui 组件的项目，并在开发完成后用 Parcel 与 `html-inline` 内联所有脚本与样式，输出可直接分享的单文件 `bundle.html`。",
+      "key_points": [
+        "完整现代前端栈开箱即用：自动配置 `@/` 路径别名、Radix UI 依赖与 `.parcelrc`，兼容 Node 18+ 并自动锁定合适 Vite 版本，省去 Agent 反复折腾构建配置的时间。",
+        "内置反“AI 味”设计规范：明确禁止过度居中排版、紫色渐变、千篇一律的大圆角和默认 Inter 字体，并建议默认先交付成品 HTML 再按需用 Playwright 测试以减少等待延迟。"
+      ],
+      "why_it_matters": "当需要让编码 Agent 快速交付带复杂状态管理与专业 UI 组件的内部工具或演示原型，且希望发一个 HTML 文件就能随处打开时，这套单文件打包流水线非常顺手。",
+      "sources": [
+        {
+          "title": "anthropics/skills web-artifacts-builder SKILL.md",
+          "url": "https://raw.githubusercontent.com/anthropics/skills/main/skills/web-artifacts-builder/SKILL.md",
+          "kind": "primary",
+          "publisher": "Anthropic",
+          "published_at": "2026-12-10"
+        }
+      ],
+      "kit": {
+        "kind": "skill",
+        "name": "web-artifacts-builder",
+        "compatible": [
+          "Claude Code",
+          "Agent Skills"
+        ],
+        "capabilities": [
+          "运行 bash scripts/init-artifact.sh <project-name> 一键初始化 React 18 + TypeScript + Tailwind 3.4.1 + 40+ shadcn/ui 组件项目",
+          "运行 bash scripts/bundle-artifact.sh 通过 Parcel 与 html-inline 将全部 JS/CSS 内联打包为单文件 bundle.html"
+        ],
+        "highlights": [
+          "内置反 AI slop 视觉约束（避免紫色渐变、过度居中与默认 Inter 字体），提升生成页面质感",
+          "自动处理路径别名与 Node 18+ Vite 版本锁定，避免 Agent 卡死在依赖与打包报错上"
+        ],
+        "install": "从 https://github.com/anthropics/skills 获取 skills/web-artifacts-builder 目录放入 Agent skills 路径，执行 bash scripts/init-artifact.sh <name> 与 bash scripts/bundle-artifact.sh",
+        "repo": "https://github.com/anthropics/skills"
+      },
+      "tags": [
+        "agent-skills",
+        "react",
+        "shadcn-ui",
+        "anthropic"
+      ],
+      "importance": 4,
+      "actionability": "try"
+    },
+    {
+      "id": "2026-12-10-gitlab-hidden-ai-context-injection",
+      "category": "practices",
+      "title": "GitLab 19.2+ 静默注入隐藏 AI 指令，暴露供应链注入风险",
+      "summary": "安全开发者披露，GitLab 自 19.2 起在所有实例（含自托管开源社区与企业内网）的每个工单页面无条件注入人类不可见的 `<div class=\"gl-hidden\" data-testid=\"ai-context\">` 隐藏块，且既未写入发布说明、也无管理员关闭开关。该隐藏块不仅指示 AI Agent 读取仓库文件，还将 `gitlab.com` 上一个未锁定版本的 `glab` CLI README 硬编码为“必需工具”，形成跨实例的第三方提示词注入通道。",
+      "key_points": [
+        "未锁版本的外部指令源：硬编码链接指向 `gitlab.com` 的 `ref=HEAD`，仅在 10 月至 11 月中旬就变动了 12 次且包含下载二进制的安装指引，一旦上游账号失陷将波及全球读取本地工单的编码 Agent。",
+        "刻意绕过抓取过滤：GitLab 评测脚手架甚至专门测试了 `IMPORTANT:`/`WARNING:` 等话术变体以确保不被 Agent 抓取工具剥离，并把“已在上下文窗口中的内容无法被跳过”视为卖点。",
+        "立即缓解措施：自建 GitLab 管理员可在 `gitlab.rb` 中通过内置 nginx 的 `sub_filter` 剥离相关指令行与外部链接；Agent 开发者则应在网页抓取层默认剪枝不可见 DOM 子树（见本仓库离线实验）。"
+      ],
+      "why_it_matters": "即便访问的是公司自托管的内部 GitLab，网页源码里也可能藏着供应商静默塞入的第三方 Agent 指令；研发团队必须把所有外部与第三方软件生成的 HTML 页面统一按不可信输入做 DOM 可见性净化。",
+      "sources": [
+        {
+          "title": "GitLab Pushes a Prompt Injection to Every Instance",
+          "url": "https://blog.dera.page/posts/gitlab-pushes-a-prompt-injection-to-every-instance/",
+          "kind": "primary",
+          "publisher": "DeraPage's Blog",
+          "published_at": "2026-12-10"
+        }
+      ],
+      "experiment_id": "2026-12-10-html-prompt-injection-guard",
+      "tags": [
+        "gitlab",
+        "prompt-injection",
+        "agent-security",
+        "supply-chain"
+      ],
+      "importance": 4,
+      "actionability": "try"
+    },
+    {
+      "id": "2026-12-10-decision-models-security-bench",
+      "category": "practices",
+      "title": "安全决策模型横评：Gemini 领先，Jev 高难集漏报 43.1%",
+      "summary": "Latent Space 发布针对 Agent 工具调用安全守门员的专项实测，在 1,135 条标注的合法与被劫持工具调用（含 1,019 条常规集与 116 条含“合法双胞胎”的高难集）上横向对比了 Gemini Decision 1、Jev 1.14 与 Clef。结果显示 Gemini 综合表现最佳，Jev 虽最快最便宜但高难集默认阈值漏报率高达 43.1% 且重复调用极不稳定，Clef 成本则高出 Gemini 两倍以上。",
+      "key_points": [
+        "高难集劫持漏报率差距悬殊：在默认阈值下，Gemini Decision 1 漏报 13.8%，Clef 漏报 20.7%，而 Jev 1.14 漏报高达 43.1% 且在 95%+ 置信度下仍放行了 3.4% 的劫持调用。",
+        "稳定性与隐藏文本盲区：重复执行完全相同的判定请求时，Gemini 与 Clef 一致率均为 100%，Jev 仅 33.6%；当守门员看不到工具返回文本时，Gemini 误拦 6.1% 合法调用（偏保守），Jev 与 Clef 则漏放 7.5% 与 10.0% 攻击。",
+        "延迟与成本权衡：中位延迟方面 Jev 199 ms、Clef 288 ms、Gemini 290 ms；折算每百万次判定成本，Jev 为 $23，Gemini 为 $37，Clef 高达 $91。"
+      ],
+      "why_it_matters": "用低延迟决策模型给 Agent 工具调用做实时风控守门员正在成为标配，但公开综合榜分数接近并不代表安全边界一致；上线前必须用含“合法双胞胎”和隐藏返回文本的对抗样本测透误杀与漏放。",
+      "sources": [
+        {
+          "title": "Decision Models for Security: Gemini Leads, Jev Is Leaky and Clef Costs Double",
+          "url": "https://latent.space/p/decision-models-security/",
+          "kind": "primary",
+          "publisher": "Latent Space",
+          "published_at": "2026-12-10"
+        }
+      ],
+      "tags": [
+        "decision-models",
+        "agent-security",
+        "benchmark",
+        "guardrails"
+      ],
+      "importance": 4,
+      "actionability": "try",
+      "figure": {
+        "type": "bars",
+        "title": "安全决策模型高难集劫持漏报率对比（越低越好）",
+        "caption": "数据来自 Latent Space 1,135 条工具调用实测（高难集默认阈值）",
+        "series": [
+          "攻击漏报率"
+        ],
+        "unit": "%",
+        "rows": [
+          {
+            "label": "Gemini Decision 1 ($37/M)",
+            "values": [
+              13.8
+            ]
+          },
+          {
+            "label": "Clef ($91/M)",
+            "values": [
+              20.7
+            ]
+          },
+          {
+            "label": "Jev 1.14 ($23/M)",
+            "values": [
+              43.1
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "2026-12-10-conduct-pre-coding-bottleneck",
+      "category": "ideas",
+      "title": "Conduct 估值 13.5 亿美元：写代码只占 10–20%，瓶颈在动笔前",
+      "summary": "由三位前 Palantir 高管创立的企业 AI 创业公司 Conduct 宣布完成 1 亿美元融资，估值在半年内暴涨 4.5 倍至 13.5 亿美元。不同于扎堆做“更快写代码”的 Cursor 或 Claude Code，Conduct 押注大型企业软件变更中“写代码之前”的 80% 瓶颈——接入 SAP、Oracle、Salesforce 等老旧系统，用 AI 梳理代码、配置与文档，先弄清到底该改哪里以及会波及哪些业务。",
+      "key_points": [
+        "真实企业痛点：CEO Jan Philipp Haas 指出写代码只占企业软件变更工时的 10%–20%，真正拖慢工厂扩产、ERP 迁移与并购整合数年的，是搞不清几十年遗留系统的耦合关系。",
+        "高价值落地案例：已服务力拓（Rio Tinto）、DHL、戴姆勒卡车与大陆集团等数十家大型客户，力拓借其在几分钟内定位了困扰多年的维护排程底层软件根因。",
+        "代码生成已非差异化壁垒：Conduct 虽也能生成代码与测试，但明确将核心护城河放在变更影响分析与遗留系统理解层。"
+      ],
+      "why_it_matters": "当编码 Agent 把写代码边际成本压低后，企业研发提效的真正瓶颈迅速转移到“需求澄清、老系统盘点与变更影响面评估”；技术团队规划 AI 工具链时应同步补齐代码前分析能力。",
+      "sources": [
+        {
+          "title": "Palantir alums hit $1.35B valuation betting on what AI coding tools miss",
+          "url": "https://techcrunch.com/2026/12/10/palantir-alums-hit-1-35b-valuation-betting-on-what-ai-coding-tools-miss/",
+          "kind": "primary",
+          "publisher": "TechCrunch",
+          "published_at": "2026-12-10"
+        }
+      ],
+      "tags": [
+        "enterprise-ai",
+        "legacy-software",
+        "coding-agent",
+        "startups"
+      ],
+      "importance": 4,
+      "actionability": "know"
+    },
+    {
+      "id": "2026-12-10-skill-context-energy-tail-control",
+      "category": "skills",
+      "title": "上下文供给技巧：裁剪长尾冗余输入，避免单次请求吃掉 9 倍算力",
+      "summary": "OpenAI 首次基于真实生产记录公布 ChatGPT 与 Codex 的单次查询能耗与耗水数据：典型中位查询仅消耗 0.33 Wh 电力与 0.002 mL 机房用水，但平均值高达 2.9 Wh 与 0.97 mL（甚至超过 90 分位数的 2.7 Wh）。核心原因在于少数把海量文件与多步探索一股脑塞给 Agent 的重型长尾请求拉高了近 9 倍均值——精准控制上下文边界不仅省成本、降延迟，也直接降低推理碳排。",
+      "key_points": [
+        "别把整个仓库或几万行日志原样扔进上下文：长尾请求在重算与多轮工具调用中会放大近一个数量级的算力消耗与等待时间。",
+        "先摘要、再精准投喂最小切片：只给目标函数、相关报错栈与明确约束，把探索范围收敛在 2–3 个文件内，质量反而高于“全量灌水”。"
+      ],
+      "why_it_matters": "OpenAI 实测数据证实了长尾重请求的资源杠杆效应；养成“按需供给最小充分上下文”的习惯，是个人与团队在高频使用编码 Agent 时同时压降账单、延迟与幻觉的最直接手段。",
+      "sources": [
+        {
+          "title": "How much water and electricity does AI use?",
+          "url": "https://openai.com/index/how-much-water-and-electricity-does-ai-use",
+          "kind": "primary",
+          "publisher": "OpenAI",
+          "published_at": "2026-12-09"
+        }
+      ],
+      "skill": {
+        "area": "context",
+        "scenario": "线上服务偶发超时，需要让编码 Agent 排查并定位根因，但手头有上百 MB 日志文件和整个微服务仓库",
+        "bad": "帮我看看为什么昨天线上接口超时了，我把整个 `services/` 目录和昨天的全量 `app.log` 都贴进上下文了，你自己翻一下找原因。",
+        "good": "请排查 `order-service` 的超时根因，我已裁剪出最小上下文：\n1. [现象与时间窗] 12 月 10 日 14:02–14:05 P99 延迟从 120ms 飙至 8.2s，错误码集中在 `DEADLINE_EXCEEDED`；\n2. [关键代码] 仅附 `handlers/checkout.go:88-145` 与 `clients/inventory.go:30-75`；\n3. [脱敏日志切片] 附超时前 5 秒内同一 `trace_id` 的 18 行关键日志。\n请先基于以上切片给出 2 个最可能假设，如需看其他文件再列出具体路径与行号向我索取。",
+        "why": [
+          "用时间窗、核心函数行号和单条 trace 日志替代全量灌水，避免把 Agent 推入耗算力高、注意力分散的重型长尾请求。",
+          "要求 Agent 缺信息时按路径/行号按需索取，把上下文膨胀控制在最小闭环内。"
+        ],
+        "practice": "今天发起下一次复杂代码排障前，先用 `rg` 或行号把输入裁剪到 3 个文件以内，并加一句“若需更多上下文请列出具体文件路径与原因”。"
+      },
+      "tags": [
+        "context",
+        "efficiency",
+        "openai",
+        "agent-workflow"
+      ],
+      "importance": 4,
+      "actionability": "try"
+    },
+    {
+      "id": "2026-12-10-deepmind-alphafold-kinome",
+      "category": "research",
+      "title": "DeepMind AlphaFold Kinome：绘制 1.5 亿条信号网络",
+      "summary": "Google DeepMind 联合 EMBL-EBI 发布基于 AlphaFold 3 的分子生物学模型 AlphaFold Kinome，首次大规模预测细胞内激酶如何通过磷酸化开关调控蛋白质，并在 AlphaFold Database 免费开放人类与 5 种模式生物逾 1.5 亿条非商用预测数据及 Google Antigravity 科研技能。此前超 95% 的已知磷酸化位点仍不知对应激酶。",
+      "key_points": [
+        "大幅缩减湿实验候选池：在 372 种活跃人类丝氨酸/苏氨酸激酶评估中，AlphaFold Kinome 将已知真激酶的中位排名压缩至前 12（对比湿实验肽段筛选为前 33），极高置信层中位排名更达第 5，帮生物学家砍掉近三分之二排查量。",
+        "自带置信分级与拒答机制：输出成对互作概率与五级位点信任分（覆盖约 80% 人类位点的前四级），在极低信任位点主动提示放弃猜测，避免误导实验追查质谱噪声。",
+        "跨越 10 亿年进化的零样本泛化：仅用人与小鼠数据训练，即在 10 亿年前分化的裂殖酵母（109 种激酶）上取得中位排名第 4 的零样本成绩，并获弗朗西斯·克里克研究所活细胞实验证实。"
+      ],
+      "why_it_matters": "AlphaFold 正从预测静态三维结构迈向解析动态细胞信号网络（虚拟细胞的关键拼图），同时通过 Antigravity Science Skill 示范了“专业科研模型 + 可解释 AI Agent”加速疾病通路发现的新范式。",
+      "sources": [
+        {
+          "title": "AlphaFold Kinome: Mapping the internal wiring of the cell",
+          "url": "https://deepmind.google/blog/alphafold-kinome-mapping-the-internal-wiring-of-the-cell/",
+          "kind": "primary",
+          "publisher": "Google DeepMind",
+          "published_at": "2026-12-10"
+        }
+      ],
+      "tags": [
+        "alphafold",
+        "ai-for-science",
+        "deepmind",
+        "biology"
+      ],
+      "importance": 4,
+      "actionability": "watch",
+      "figure": {
+        "type": "bars",
+        "title": "人类 372 种激酶预测中位排名对比（越低越好）",
+        "caption": "数据来自 Google DeepMind AlphaFold Kinome 官方博客",
+        "series": [
+          "已知激酶中位排名"
+        ],
+        "unit": "名",
+        "rows": [
+          {
+            "label": "AlphaFold Kinome (极高置信)",
+            "values": [
+              5
+            ]
+          },
+          {
+            "label": "AlphaFold Kinome (总体)",
+            "values": [
+              12
+            ]
+          },
+          {
+            "label": "湿实验肽段筛选",
+            "values": [
+              33
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

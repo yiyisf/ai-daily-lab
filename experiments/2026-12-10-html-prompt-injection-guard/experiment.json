@@ -1,0 +1,11 @@
+{
+  "id": "2026-12-10-html-prompt-injection-guard",
+  "title": "验证 Agent 网页抓取链路对隐藏 DOM 提示词注入的剥离效果",
+  "goal": "离线构造 60 份企业工单与文档 HTML 页面（含类似 GitLab 19.2+ gl-hidden 隐藏块、display:none、HTML 注释与外部未锁版本指令链接），对比朴素文本提取器与可见性+外部指令净化器的注入拦截率与正文保留率。",
+  "runtime": "python",
+  "entry": "python3 main.py",
+  "timeout_seconds": 30,
+  "related_item": "2026-12-10-gitlab-hidden-ai-context-injection",
+  "expected": "朴素提取器会放行全部隐藏 DOM 注入，而基于 DOM 可见性剪枝与外链指令隔离的净化器可将隐藏注入漏放率压至 0%，同时保持 100% 可见正文完整与 0% 误杀。",
+  "tags": ["prompt-injection", "html-sanitizer", "agent-security", "gitlab"]
+}
