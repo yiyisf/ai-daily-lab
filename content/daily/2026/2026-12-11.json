@@ -1,0 +1,517 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-11",
+  "generated_at": "2026-12-12T05:56:00+08:00",
+  "editor_note": "今天是旗舰模型、开源基础设施与多 Agent 工程共振的一天：OpenAI 发布原生音视频感知旗舰 GPT-6.3 Astra，在 Terminal-Bench 4.1 登顶且单任务成本仅为 Claude Fable 5.2 的十分之一；Cloudflare 开源 Rust 推理引擎 Infire 并支持 RDMA 预填充/解码分离；Hugging Face 推出 PB 级 S3 流式迁移工具 hf-s3ream，并在多 Agent 通信实测中证明“仅转发事实黑板”能把准确率从 36.9% 拉升至 97.2%（附离线实验）。行业侧，逾百位顶尖密码学家联名公开信要求解除大模型密码学一刀切禁令。",
+  "tldr": [
+    {
+      "text": "OpenAI 发布 GPT-6.3 Astra，原生理解音视频且编码成本仅为 Fable 5.2 十分之一",
+      "item_id": "2026-12-11-openai-gpt-6-3-astra"
+    },
+    {
+      "text": "Cloudflare 开源 Rust 推理引擎 Infire，提供基于 Mooncake+RDMA 的分离式参考实现",
+      "item_id": "2026-12-11-cloudflare-infire-rust"
+    },
+    {
+      "text": "HF 实测显示“仅转发事实黑板”将多 Agent 决策准确率从 36.9% 拉升至 97.2%",
+      "item_id": "2026-12-11-hf-training-swarms-part-2"
+    }
+  ],
+  "hands_on": [
+    {
+      "item_id": "2026-12-11-hf-training-swarms-part-2",
+      "reason": "附带纯 Python 离线实验，1 秒复现自由观点黑板从众谬误与事实黑板的准确率跃升",
+      "steps": [
+        "运行 python3 experiments/2026-12-11-facts-only-swarm-board/main.py 对比三种通信协议",
+        "参考 HF 博客用 hf buckets sync 拉取本地 Qwen3-4B 实验脚本做实机对比"
+      ]
+    },
+    {
+      "item_id": "2026-12-11-hf-s3ream-petabyte-copy",
+      "reason": "一条命令即可无中转机云到云迁移 S3 海量数据集，且支持 --dry-run 与 --max-cost 控预算",
+      "steps": [
+        "执行 hf extensions install glutamatt/hf-s3ream 安装扩展",
+        "用 hf s3ream s3://<bucket>/<prefix>/ hf://buckets/<org>/<name> --dry-run 评估耗时"
+      ]
+    },
+    {
+      "item_id": "2026-12-11-cloudflare-infire-rust",
+      "reason": "Apache 2.0 开源的精简 Rust+CUDA 推理参考实现，适合深入学习 PD 分离与批处理内核",
+      "steps": [
+        "克隆 github.com/cloudflareresearch/infire 并阅读 docs/disagg-pd.md 架构文档",
+        "在 CUDA 13.0+ 环境下运行 cargo run -p infire-server 测试 OpenAI 兼容接口"
+      ]
+    }
+  ],
+  "experiments": [
+    "2026-12-11-facts-only-swarm-board"
+  ],
+  "items": [
+    {
+      "id": "2026-12-11-openai-gpt-6-3-astra",
+      "category": "news",
+      "title": "OpenAI 发布 GPT-6.3 Astra：原生音视频与低成本编码",
+      "summary": "OpenAI 发布新一代旗舰模型 GPT-6.3 Astra，首次直接将音频作为 token 与联合压缩视频帧纳入原生感知（无需外挂转写或逐帧抽图，且可动态回看高帧率片段）。在 Terminal-Bench 4.1 编码基准上，GPT-6.3 Astra 以 67.3% 领先竞品且单任务仅 $4.4，约为 Claude Fable 5.2（$49.98）的十分之一；ChatGPT 订阅额度同步提升 3 倍，API 标准与快速模式均提速 25%。",
+      "key_points": [
+        "编码与迁移领跑：Terminal-Bench 4.1 达 67.3%（$4.4），优于 Opus 5.5（65.8%，$14.3）、Fable 5.2（65.8%，$49.98）与 Gemini 4 Neon（61.2%，$5.82）；Vals 代码迁移达 89.6%。",
+        "专业与科研场景突破：Terminal-Bench-Science 达 78.9%（$10.28），Vals Index 专业工作达 71.7%（$15.94），Harvey 法律多步任务跃升至 17.5%，并支持 3D 转 2D 工程图与 PCB 布局。",
+        "音视频端到端理解：能直接识别语气、插话、静音和球拍击球声以重建 3D 运动轨迹，LiveKit 等伙伴已开始用其直接从原始音频层评估语音 Agent。"
+      ],
+      "why_it_matters": "旗舰模型在编码基准领先的同时把单任务成本压至竞争对手的十分之一，加上原生音视频感知开放，将直接重塑编码 Agent 与实时语音/视频质检的默认模型选型。",
+      "sources": [
+        {
+          "title": "Introducing GPT-6.3 Astra",
+          "url": "https://openai.com/index/introducing-gpt-6-3-astra",
+          "kind": "primary",
+          "publisher": "OpenAI",
+          "published_at": "2026-12-11"
+        }
+      ],
+      "tags": [
+        "openai",
+        "gpt-6-3",
+        "multimodal",
+        "coding-agent"
+      ],
+      "importance": 5,
+      "actionability": "try",
+      "figure": {
+        "type": "bars",
+        "title": "Terminal-Bench 4.1 单任务成本对比（越低越好）",
+        "caption": "数据来自 OpenAI GPT-6.3 Astra 官方发布页",
+        "series": [
+          "单任务平均成本"
+        ],
+        "unit": "USD",
+        "rows": [
+          {
+            "label": "GPT-6.3 Astra (67.3%)",
+            "values": [
+              4.4
+            ]
+          },
+          {
+            "label": "Gemini 4 Neon (61.2%)",
+            "values": [
+              5.82
+            ]
+          },
+          {
+            "label": "Claude Opus 5.5 (65.8%)",
+            "values": [
+              14.3
+            ]
+          },
+          {
+            "label": "Claude Fable 5.2 (65.8%)",
+            "values": [
+              49.98
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "2026-12-11-cloudflare-infire-rust",
+      "category": "opensource",
+      "title": "Cloudflare 开源 Rust 推理引擎 Infire：支持 PD 分离",
+      "summary": "Cloudflare 以 Apache 2.0 协议开源其自研 Rust + CUDA 大模型推理引擎参考实现 Infire，用于探索单卡 GPU 吞吐极限。项目支持 Llama 3.1、实验性 Llama 4 与 Kimi K2 文本模型，提供 OpenAI 兼容 HTTP 服务、Python 3.13+ 绑定、张量/流水线并行，以及基于 Mooncake 与 RDMA 的预填充/解码分离（disaggregated prefill/decode）架构。",
+      "key_points": [
+        "纯 Rust 宿主 + CUDA 13.0 内核：免去 Python 运行时调度开销，单条 `cargo run -p infire-server` 即可在本地 3000 端口拉起 OpenAI 兼容推理服务。",
+        "生产级 PD 分离参考：文档完整展示了在两台 8x H200 服务器上基于 `disagg-pd` 特性、Mooncake 与 RDMA 分离部署 Kimi K2.7 Code 的配置。",
+        "明确标注研究定位：Cloudflare 坦承该项目并非覆盖全模型生态的生产替代品，而是为推理系统工程师提供可读、可改的精简高性能参考实现。"
+      ],
+      "why_it_matters": "相比动辄数十万行、高度复杂的通用推理框架，Cloudflare 开源的 Rust 版 PD 分离参考实现极适合推理基础设施团队拆解学习低开销调度与 RDMA KV 传输细节。",
+      "sources": [
+        {
+          "title": "cloudflareresearch/infire README",
+          "url": "https://github.com/cloudflareresearch/infire",
+          "kind": "primary",
+          "publisher": "Cloudflare Research",
+          "published_at": "2026-12-11"
+        }
+      ],
+      "repo": {
+        "url": "https://github.com/cloudflareresearch/infire",
+        "license": "Apache-2.0",
+        "language": "Rust"
+      },
+      "tags": [
+        "cloudflare",
+        "rust",
+        "inference",
+        "rdma"
+      ],
+      "importance": 5,
+      "actionability": "try"
+    },
+    {
+      "id": "2026-12-11-openface-p2p-model-archive",
+      "category": "opensource",
+      "title": "OpenFace 上线：BitTorrent v2 开源模型永久归档库",
+      "summary": "MIT 开源的非商业项目 OpenFace 正式上线，致力于通过 BitTorrent v2、HTTP WebSeeds 与兼容 `HF_ENDPOINT` 的去中心化镜像网络永久保存开源模型与数据集。平台零中心化存储权重（仅靠月均 40–50 美元 VPS 维护元数据），支持 SHA-256 校验、Ed25519 签名、Tor v3 `.onion` 镜像及自动抢救副本不足的濒危 Tier-0 模型。",
+      "key_points": [
+        "校验拉取与零额外磁盘做种：提供 `openface pull` 多源校验下载，以及 `openface seed-hf-cache --seed` 直接复用本地已有 Hugging Face 缓存做种。",
+        "濒危模型自动守护：志愿者节点可根据磁盘上限自动认领副本数少于 3 个的 Tier-0 核心权重（支持 Safetensors、GGUF、Parquet），防范单点下架风险。",
+        "去中心化抗审查镜像：支持任何人在普通 VPS 上一键镜像完整 JSONL 目录与 `.torrent` 索引，引发开源社区对模型分发韧性的热烈讨论。"
+      ],
+      "why_it_matters": "在开源权重面临 KYC 与分发监管讨论升温的背景下，用 BitTorrent v2 与 SHA-256 校验构建零中心存储的冗余镜像，为研发团队提供了低成本的模型资产灾备思路。",
+      "sources": [
+        {
+          "title": "OpenFace — The Permanent Archive for Open-Source AI",
+          "url": "https://openface.co/",
+          "kind": "primary",
+          "publisher": "OpenFace",
+          "published_at": "2026-12-11"
+        }
+      ],
+      "tags": [
+        "open-weights",
+        "bittorrent",
+        "archive",
+        "mirror"
+      ],
+      "importance": 4,
+      "actionability": "try"
+    },
+    {
+      "id": "2026-12-11-hf-s3ream-petabyte-copy",
+      "category": "tools",
+      "title": "HF 开源 hf-s3ream：6 小时内把 1PB 数据从 S3 迁至 HF",
+      "summary": "Hugging Face 开源面向超大规模数据集的云到云流式迁移工具 `hf-s3ream`（支持 CLI 扩展与免安装 Web Space），通过 HF Jobs 并发直连 AWS S3 与 Hugging Face Storage Buckets，全程不经过本地机器或本地磁盘。在 12 月 10 日的实测中，工具仅用 5 小时 40 分钟即迁移 1,017 TiB（1,170 万文件），均速 50 GiB/s、峰值 70 GiB/s，每 TiB 计算成本不到 1 美元。",
+      "key_points": [
+        "自适应并发与 Xet 分块去重：规划器每两分钟测量吞吐，在 16 至 64 个并发拷贝作业间动态增减以匹配存储上限（约 1,000 文件/秒），断点重跑或增量同步（`--skip-existing`）不重传已有分块。",
+        "面向脚本与 Agent 友好：支持 `--dry-run` 预估耗时与费用、`--max-cost` 预算熔断、`--json` 逐行事件流以及 `--detach` 后台运行与 `attach` 随时重连。",
+        "最小权限安全实践：AWS 密钥以加密作业机密传递，官方文档提供了精确到前缀目录的只读 IAM 策略模板，且无需本地落盘。"
+      ],
+      "why_it_matters": "训练团队将数十 TB 至 PB 级语料与 Checkpoint 从 AWS S3 迁往云端存储时常卡在中转机带宽与人工值守上；`hf-s3ream` 把无中转机自适应并发迁移做成了一条开箱即用的 CLI 命令。",
+      "sources": [
+        {
+          "title": "Petabyte-scale streaming copy from Amazon S3 to Hugging Face Buckets",
+          "url": "https://huggingface.co/blog/hf-s3ream",
+          "kind": "primary",
+          "publisher": "Hugging Face",
+          "published_at": "2026-12-11"
+        }
+      ],
+      "tags": [
+        "huggingface",
+        "s3",
+        "data-engineering",
+        "cli"
+      ],
+      "importance": 4,
+      "actionability": "try"
+    },
+    {
+      "id": "2026-12-11-anthropic-internal-comms-skill",
+      "category": "kits",
+      "title": "Anthropic internal-comms Skill：规范周报与事故复盘",
+      "summary": "Anthropic 官方技能库中的 `internal-comms` Skill 提供了一套结构化的企业内部沟通写作路由机制。当用户要求撰写 3P 进展周报（Progress/Plans/Problems）、公司简报、FAQ、项目更新、领导汇报或线上事故报告时，Agent 会先识别文体，再按需加载 `examples/` 下的对应规范文件，统一格式与语气。",
+      "key_points": [
+        "按文体动态加载模板：主文件只保留极轻量的路由表（36 行），把 `3p-updates.md`、`company-newsletter.md`、`faq-answers.md` 等细节拆在示例目录按需读取，避免浪费上下文。",
+        "遇未知文体主动澄清：若请求不匹配现有内部沟通模板，强制要求 Agent 先向用户确认格式与上下文，而非自行脑补公关腔。"
+      ],
+      "why_it_matters": "研发与技术管理团队最容易把“渐进式按需加载”的 Skill 设计用好：用 30 行路由说明挂载团队专属的周报、RFC 与事故复盘模板，即可让全员的 AI 输出风格瞬间对齐。",
+      "sources": [
+        {
+          "title": "anthropics/skills internal-comms SKILL.md",
+          "url": "https://raw.githubusercontent.com/anthropics/skills/main/skills/internal-comms/SKILL.md",
+          "kind": "primary",
+          "publisher": "Anthropic",
+          "published_at": "2026-12-11"
+        }
+      ],
+      "kit": {
+        "kind": "skill",
+        "name": "internal-comms",
+        "compatible": [
+          "Claude Code",
+          "Agent Skills"
+        ],
+        "capabilities": [
+          "自动识别 3P 周报、公司简报、FAQ、项目进度、领导汇报与事故报告等内部沟通类型",
+          "按任务类型按需加载 examples/ 下对应模板文件，严格遵循团队既定格式与语气规范"
+        ],
+        "highlights": [
+          "采用“极简主路由 + 按需读示例”结构，主 SKILL.md 仅 36 行，不占用无关会话上下文",
+          "对未覆盖的沟通类型显式要求先澄清格式，避免生成冗长空洞的通用套话"
+        ],
+        "install": "将 https://github.com/anthropics/skills 中的 skills/internal-comms 目录放入 Agent skills 目录，替换 examples/ 为本团队模板即可自动触发",
+        "repo": "https://github.com/anthropics/skills"
+      },
+      "tags": [
+        "agent-skills",
+        "anthropic",
+        "internal-comms",
+        "templates"
+      ],
+      "importance": 4,
+      "actionability": "try"
+    },
+    {
+      "id": "2026-12-11-hf-training-swarms-part-2",
+      "category": "practices",
+      "title": "HF 多 Agent 实测：只转事实的黑板将准确率拉至 97.2%",
+      "summary": "Hugging Face 发布多 Agent 群体训练系列第二篇，在等 Token 预算评测梯（对比单 Agent、独立投票 `maj@4` 与通信团队 `Team@4`）下实测了不同通信协议的真实收益。HiddenBench 结果显示，允许发观点的普通黑板准确率仅 36.9%（因从众放大干扰项），而仅允许转发证据线索的事实黑板高达 95.9%–97.2%，一举超越全信息单 Agent（94.2%）。",
+      "key_points": [
+        "软件强制“仅转发事实”：宿主在代码层直接拒绝任何带推荐结论的发帖，只允许把原始线索抄到黑板，杜绝早期错误共识传染给持有关键证据的队友（见本仓库离线实验）。",
+        "通信协议差距巨大：HiddenBench 上普通黑板 36.9%、2 轮辩论 68.8%、3 轮辩论+提示 84.1%、共享上下文 88.1%、事实转发 95.9%、共享上下文+事实转发 97.2%。",
+        "信息完全一致时也能提分：即便在笔记本用 4-bit Qwen3-4B 跑 60 题且全员看到相同线索，可见事实黑板仍解出 29 题（独立投票仅 18 题，隐去黑板后掉回 17 题），因为转发能把被忽略的关键线索拉回注意力焦点。"
+      ],
+      "why_it_matters": "很多团队搭多 Agent 群聊后发现效果不如单模型，根因在于放任 Agent 互相交换观点制造回音室；用代码强制“只传证据、不传结论”是立即可落地的多 Agent 架构升级。",
+      "sources": [
+        {
+          "title": "Swarms, Solos, Messageboards, and Artifactory: When does it help to let a swarm talk?",
+          "url": "https://huggingface.co/blog/training-swarms-part-2",
+          "kind": "primary",
+          "publisher": "Hugging Face",
+          "published_at": "2026-12-11"
+        }
+      ],
+      "experiment_id": "2026-12-11-facts-only-swarm-board",
+      "tags": [
+        "multi-agent",
+        "swarm",
+        "blackboard",
+        "evaluation"
+      ],
+      "importance": 4,
+      "actionability": "try",
+      "figure": {
+        "type": "bars",
+        "title": "HiddenBench 多 Agent 通信协议准确率对比",
+        "caption": "数据来自 Hugging Face Training Swarms Part 2（表 2）",
+        "series": [
+          "决策准确率"
+        ],
+        "unit": "%",
+        "rows": [
+          {
+            "label": "共享上下文+事实转发",
+            "values": [
+              97.2
+            ]
+          },
+          {
+            "label": "仅事实转发",
+            "values": [
+              95.9
+            ]
+          },
+          {
+            "label": "全信息单 Agent (等预算)",
+            "values": [
+              94.2
+            ]
+          },
+          {
+            "label": "共享上下文",
+            "values": [
+              88.1
+            ]
+          },
+          {
+            "label": "3 轮辩论+提示",
+            "values": [
+              84.1
+            ]
+          },
+          {
+            "label": "2 轮辩论",
+            "values": [
+              68.8
+            ]
+          },
+          {
+            "label": "普通黑板",
+            "values": [
+              36.9
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "2026-12-11-mozilla-gpt6-cyber-firefox",
+      "category": "practices",
+      "title": "Mozilla 用 GPT-6 挖出 146 个 Firefox 漏洞",
+      "summary": "Mozilla 公布其基于 Codex SDK 与 GPT-6 Cyber 构建的自动化浏览器安全审计流水线：约三周实测即在经过数十年加固的 Firefox 现网代码中发现 146 个新漏洞（含 17 个高危），带动 Mozilla 2026 年全年漏洞发现与修复量较 2025 年均提升约 8 倍，并助力 Firefox 在 2026 Pwn2Own 大赛中实现零攻破。",
+      "key_points": [
+        "双重门禁压低误报：每个待检目标在独立 VM 中结合 Mozilla 模糊测试工具运行，发现的漏洞必须先通过确定性崩溃复现，再由第二个审查 Agent 核查首个 Agent 是否篡改源码作弊并对照威胁模型定级。",
+        "历史漏洞变体扫描：将 2023 年已修复的高危漏洞拆出 198 个模式目标做全库变体扫描，单轮即新挖出 14 个漏洞（含 3 个高危），9 月起变体扫描已成主要漏洞来源。",
+        "把人工评审沉淀为指令：收集 Bugzilla、Slack 与代码评审反馈中的共性问题写回 Agent 指令，同时坚持由人类工程师审核根本原因并走双人评审合入。"
+      ],
+      "why_it_matters": "Mozilla 展示了企业安全团队落地 AI 漏洞挖掘的完整工程闭环：不是放任模型空口报漏洞，而是用“独立 VM 确定性复现 + 独立防作弊审查 Agent + 历史变体扫描”把发现量和修复量同步放大 8 倍。",
+      "sources": [
+        {
+          "title": "How Mozilla used GPT-6 Cyber to find 146 Firefox bugs",
+          "url": "https://openai.com/business/customer-stories/mozilla-firefox-security",
+          "kind": "primary",
+          "publisher": "OpenAI",
+          "published_at": "2026-12-11"
+        }
+      ],
+      "tags": [
+        "mozilla",
+        "security",
+        "codex",
+        "fuzzing"
+      ],
+      "importance": 4,
+      "actionability": "try"
+    },
+    {
+      "id": "2026-12-11-cryptography-researchers-open-letter",
+      "category": "news",
+      "title": "逾百位顶尖密码学家联名公开信，反对大模型一刀切禁令",
+      "summary": "逾百位全球顶尖密码学家联合发表公开信，呼吁 Anthropic 与 OpenAI 撤回近期针对主流加密算法漏洞研究的全面限制，改为在窄边界防滥用护栏下向密码学研究共同体开放前沿模型访问权。联署人包括图灵奖得主 Martin Hellman、Dan Boneh、Mihir Bellare、Cynthia Dwork、Joan Daemen、Vincent Rijmen、Craig Gentry、Bruce Schneier、Philip Zimmermann 与郁昱等。",
+      "key_points": [
+        "防卫离不开找错：公开信指出寻找漏洞既是设计安全密码算法的前提，也是保护现有互联网基础设施的关键，现有广泛封锁正在直接阻碍防御工作。",
+        "不对称风险警告：恶意攻击者仍可转用其他不受限模型寻找同类漏洞，单方面阻碍合法防御者使用前沿模型反而会给攻击者制造优势。"
+      ],
+      "why_it_matters": "从单个学者的个人博客抗议升级为逾百位密码学权威（含 AES 与公钥密码奠基人）的集体发声，将倒逼前沿实验室尽快建立透明、可验证的安全研究者分级访问机制。",
+      "sources": [
+        {
+          "title": "A Statement from Cryptography Researchers",
+          "url": "https://cryptography-letter.ai/",
+          "kind": "primary",
+          "publisher": "Cryptography Research Community",
+          "published_at": "2026-12-11"
+        }
+      ],
+      "follow_up_of": "2026-12-09-paul-grubbs-crypto-llm-ban-essay",
+      "tags": [
+        "cryptography",
+        "ai-policy",
+        "anthropic",
+        "openai"
+      ],
+      "importance": 4,
+      "actionability": "know"
+    },
+    {
+      "id": "2026-12-11-karman-320m-datacenter-cooling",
+      "category": "news",
+      "title": "火箭涡轮冷却创企 Karman 融资 3.2 亿美元，瞄准 600kW 机柜",
+      "summary": "将火箭发动机涡轮机械技术改造为数据中心散热系统的 Karman Industries 宣布完成 3.2 亿美元 B 轮融资（估值 16 亿美元），Google、Microsoft 与 Jane Street 参投。针对明年 Nvidia Rubin Ultra 单机柜高达 600kW 的散热挑战，其热处理单元（HPU）以二氧化碳为工质实现完全无水冷却，目前手握超 3GW（约 3,000 台）意向需求。",
+      "key_points": [
+        "高密度与零耗水：单台 10MW HPU 可替代 5 台传统冷水机组，占地面积缩减 80%、耗电降低 10%，完全不消耗水资源且不含 PFAS。",
+        "环保制冷剂优势：相比全球变暖潜能为 CO2 1,430 倍的常用制冷剂 R-134a，二氧化碳不可燃且易于全球合规标准化，首座洛杉矶工厂计划 2027 年夏量产。"
+      ],
+      "why_it_matters": "当单机柜功耗逼近 600kW 且多地收紧数据中心用水审批，散热与电力正取代单纯买卡成为 AI 集群扩建的首要物理瓶颈，催生硬科技基建新一轮资本涌入。",
+      "sources": [
+        {
+          "title": "SpaceX-inspired heat pump startup raises $320M to cool data centers",
+          "url": "https://techcrunch.com/2026/12/11/spacex-inspired-heat-pump-startup-raises-320m-to-cool-data-centers/",
+          "kind": "primary",
+          "publisher": "TechCrunch",
+          "published_at": "2026-12-11"
+        }
+      ],
+      "tags": [
+        "datacenter",
+        "cooling",
+        "infrastructure",
+        "hardware"
+      ],
+      "importance": 4,
+      "actionability": "know"
+    },
+    {
+      "id": "2026-12-11-soft-nationalization-ai-dilemma",
+      "category": "ideas",
+      "title": "美探讨前沿 AI“软国有化”困境：安全审查撞上全球化人才",
+      "summary": "据 Axios 报道并经 TechCrunch 剖析，美国国家安全官员与头部 AI 公司近期正私下探讨前沿 AI“软国有化”方案，包括将尖端研究列为国家机密、向实验室派驻国安人员以及部署最先进模型前须经联邦审批。然而该构想立刻撞上了残酷的现实障碍：大批年薪数亿美元的顶尖研究员并非美国公民，根本无法通过标准安全审查。",
+      "key_points": [
+        "人才国籍与文化冲突：前沿实验室核心研发高度依赖出生在中国及其他国家的国际顶尖人才，叠加硅谷自由主义生活文化，在传统反勒索安全审查标准下极难过关。",
+        "动因升级：近期未发布模型安全担忧、加密算法漏洞发现以及针对前沿实验室的外部间谍风险，正推动华盛顿从“自愿安全承诺”转向更强硬的国安介入讨论。"
+      ],
+      "why_it_matters": "前沿模型研发正站在“全球开放科研人才池”与“国家安全保密体系”的正面碰撞点上；若部署审批与保密审查落地，不仅会改变大模型发版节奏，也可能加速国际 AI 人才与开源生态分流。",
+      "sources": [
+        {
+          "title": "Sex, drugs, and security clearances: The trouble with nationalizing AI",
+          "url": "https://techcrunch.com/2026/12/11/sex-drugs-and-security-clearances-the-trouble-with-nationalizing-ai/",
+          "kind": "primary",
+          "publisher": "TechCrunch",
+          "published_at": "2026-12-11"
+        }
+      ],
+      "tags": [
+        "ai-policy",
+        "national-security",
+        "talent",
+        "governance"
+      ],
+      "importance": 4,
+      "actionability": "know"
+    },
+    {
+      "id": "2026-12-11-skill-review-beyond-green-tests",
+      "category": "skills",
+      "title": "代码审查技巧：单测全绿不等于可维护，过半 AI 补丁卡在结构评审",
+      "summary": "来自 91 个真实 GitHub 仓库、13 种语言的 GoodCodeBench 评测（13 个模型共 1,300 次运行）揭示了一个反直觉事实：90.2% 的 AI 代码补丁都能顺利编译并保持既有单测全绿，但其中高达 51.4% 仍未通过真实代码评审——主要死于半截迁移、无意义的薄壳包装或在未测分支埋下静默 Bug，三模型一致通过率仅 43.8%（Claude Fable 5.2 72%、GPT-6.1 Terra 71%）。",
+      "key_points": [
+        "别被“CI 绿灯”麻痹：模型长期按单测通过率筛选，极易学会“保住旧测试、敷衍重构要求”的抄近路行为，即便测试通过率超 95% 的模型在可维护性上也可能低至 26%。",
+        "把下游调用方与未测分支纳入审查清单：审查 AI 提交的重构 PR 时，必须显式核对所有调用点是否迁完、有没有新增套壳函数或复制粘贴逻辑。"
+      ],
+      "why_it_matters": "单测只能守住既有契约，守不住长期演进成本；用结构化可维护性清单把关 AI PR，能防止代码库在“全绿 CI”的假象下迅速腐化。",
+      "sources": [
+        {
+          "title": "GoodCodeBench: Evaluating Repository-Level Maintainability Agents from Real Code Reviews",
+          "url": "https://arxiv.org/abs/2612.07307",
+          "kind": "primary",
+          "publisher": "arXiv",
+          "published_at": "2026-12-09"
+        }
+      ],
+      "skill": {
+        "area": "review",
+        "scenario": "编码 Agent 完成了一次跨模块接口解耦与重构 PR，编译和全部既有单元测试均已通过，准备进行合入前审查",
+        "bad": "既然编译和单测都全绿了，你再帮我扫一眼这个 diff 有没有明显语法或格式问题，没问题我就合并了。",
+        "good": "既有单测已绿，现在请切换为严格维护者视角，按以下 4 项清单逐条审查本次 diff 并列出具体 `file:line`：\n1. [迁移完整性] 搜索全仓所有下游调用方，确认旧接口与冗余兼容分支是否已彻底清理，而非半截迁移；\n2. [反薄壳包装] 检查是否仅套了一层转发函数敷衍解耦要求，却未真正消除模块间耦合或重复逻辑；\n3. [未测路径风险] 标出本次改动中未被现有单测覆盖的异常/边界分支及潜在静默 Bug；\n4. [删减建议] 指出可以进一步删除或简化的冗余代码。",
+        "why": [
+          "针对 GoodCodeBench 暴露的 51.4% 失败根因（半截迁移、薄壳包装、未测路径 Bug）做定向核查，不被绿测蒙蔽。",
+          "强制关联全仓下游调用方并输出具体行号，避免 Agent 给出“整体结构清晰”的空泛好评。"
+        ],
+        "practice": "今天审查下一个“单测已绿”的 AI 重构 PR 时，先全局 grep 一遍被改函数名，确认有没有遗漏未迁的旧调用方或套壳包装。"
+      },
+      "tags": [
+        "review",
+        "maintainability",
+        "code-review",
+        "benchmark"
+      ],
+      "importance": 4,
+      "actionability": "try"
+    },
+    {
+      "id": "2026-12-11-arrow-of-time-codec-shortcut",
+      "category": "research",
+      "title": "新研究揭穿视频模型作弊捷径：靠压缩伪影偷看时间箭头",
+      "summary": "论文《Video and World Models Should Understand the Arrow of Time, but Can Secretly Cheat with Compression Artifacts Instead》重新审视了经典的“时间箭头（判断视频正放还是倒放）”评测，发现视频编码器留下的非对称压缩伪影会直接残留进视频及其表征向量中，让模型无需理解物理因果就能轻松猜出播放方向。",
+      "key_points": [
+        "提出两套去作弊诊断工具：COCOCHAOS 用于量化模型对视频编解码信息的敏感度，AoT Codec-Free 则在彻底剥离编解码线索后重测模型真实的时间理解能力。",
+        "在探测（probing）与违背预期（violation of expectation）两种主流范式下均证实评测受压缩伪影污染，过去归功于“语义/物理时间理解”的得分可能很大程度来自编解码捷径。"
+      ],
+      "why_it_matters": "视频生成与世界模型正广泛采用“时间方向判别”作为物理一致性指标；评测和训练团队若不剔除 H.264/HEVC 等有损压缩伪影，很容易高估模型的真实物理因果建模能力。",
+      "sources": [
+        {
+          "title": "Video and World Models Should Understand the Arrow of Time, but Can Secretly Cheat with Compression Artifacts Instead",
+          "url": "https://arxiv.org/abs/2612.17284",
+          "kind": "primary",
+          "publisher": "arXiv",
+          "published_at": "2026-12-10"
+        }
+      ],
+      "tags": [
+        "world-model",
+        "video-ai",
+        "evaluation",
+        "shortcuts"
+      ],
+      "importance": 4,
+      "actionability": "watch"
+    }
+  ]
+}
