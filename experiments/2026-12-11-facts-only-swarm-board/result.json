@@ -1,0 +1,15 @@
+{
+  "id": "2026-12-11-facts-only-swarm-board",
+  "ran_at": "2026-12-11T20:56:41+00:00",
+  "runner": "Linux x86_64",
+  "runtime": "python",
+  "entry": "python3 main.py",
+  "runtime_version": "Python 3.12.16",
+  "install_seconds": 0.4,
+  "packages": [],
+  "status": "passed",
+  "exit_code": 0,
+  "duration_seconds": 0.0,
+  "stdout": "{\n  \"tasks\": 400,\n  \"agents_per_team\": 4,\n  \"baselines\": {\n    \"solo_pass_at_1_pct\": 9.5,\n    \"independent_vote_maj4_pct\": 0.0,\n    \"independent_oracle_pass4_pct\": 34.25\n  },\n  \"communication_protocols\": {\n    \"opinion_blackboard_pct\": 0.0,\n    \"facts_only_blackboard_pct\": 100.0\n  },\n  \"diagnostics\": {\n    \"herding_flips_in_opinion_board\": 136,\n    \"opinion_posts_blocked_by_host\": 1600,\n    \"facts_board_margin_over_pass4_pct\": 65.75\n  }\n}\n",
+  "stderr": ""
+}
