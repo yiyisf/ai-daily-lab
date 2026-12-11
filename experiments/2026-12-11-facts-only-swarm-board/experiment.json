@@ -1,0 +1,11 @@
+{
+  "id": "2026-12-11-facts-only-swarm-board",
+  "title": "验证多 Agent 通信中“仅转发事实黑板”对群体从众谬误的抑制效果",
+  "goal": "离线模拟 400 组信息分散且含共享干扰项的四 Agent 协同决策任务（仿 HiddenBench），对比独立投票（maj@4）、自由发言意见黑板与软件强制的“仅转发事实黑板”（Facts-Only Blackboard）的准确率与从众错误率。",
+  "runtime": "python",
+  "entry": "python3 main.py",
+  "timeout_seconds": 30,
+  "related_item": "2026-12-11-hf-training-swarms-part-2",
+  "expected": "允许发结论的自由黑板会因群体从众放大干扰项导致准确率低迷，而软件拦截观点、仅转发原始事实线索的黑板能将准确率提升至 90% 以上，大幅超越独立投票与自由黑板。",
+  "tags": ["multi-agent", "swarm", "blackboard", "hiddenbench"]
+}
