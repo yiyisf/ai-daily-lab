@@ -1,0 +1,11 @@
+{
+  "id": "2026-12-12-mcp-loopback-rebinding-guard",
+  "title": "验证本地 MCP 服务的 DNS 重绑定 Host/Origin 守卫与路径匹配防回溯",
+  "goal": "离线复现 FastMCP v4.2.9 的两项核心安全修复：1）本地回环服务对异源 Host/Origin 返回 421 的 DNS 重绑定拦截及白名单放行；2）多变量资源模板匹配（如 {name}.{ext}）对尾分隔符与超长失配 URI 的线性时间防回溯校验。",
+  "runtime": "python",
+  "entry": "python3 main.py",
+  "timeout_seconds": 30,
+  "related_item": "2026-12-12-fastmcp-v4-2-9-security",
+  "expected": "无守卫回环服务会放行全部 DNS 重绑定跨站请求，而启用 Host/Origin 校验后可 100% 拦截恶意重绑定请求（返回 421）且保持合法本地与白名单隧道请求 100% 放行，同时在毫秒内拒绝超长失配资源 URI。",
+  "tags": ["mcp", "dns-rebinding", "security", "fastmcp"]
+}

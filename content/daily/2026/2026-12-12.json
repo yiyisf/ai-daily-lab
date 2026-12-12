@@ -1,0 +1,513 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-12",
+  "generated_at": "2026-12-13T05:56:00+08:00",
+  "editor_note": "今天两条硬核技术主线格外值得研发团队关注：Zyphra 开源单步自推测扩散模型 ZAYA1.5-8B-Diffusion（仅 1.3B 激活参数，SWE-bench Verified 达 61.1% 且单卡 B200 跑出 1,200 tok/s）；Dan Shapiro 跨 11 个前沿模型 13,248 次搜索实测揭露“搜索偷渡”——AI 思考越深反而越容易把猜测塞进搜索词操纵样本。安全与工具侧，FastMCP v4.2.9 默认拦截本地回环 DNS 重绑定（附离线验证实验）；行业侧，WSJ 曝 OpenAI 11 月企业营收大幅不及预期，前安全员工转投立法推动限制 RSI。",
+  "tldr": [
+    {
+      "text": "Zyphra 开源 ZAYA1.5-8B-Diffusion，1.3B 激活 SWE-bench 达 61.1%",
+      "item_id": "2026-12-12-zyphra-zaya1-5-8b-diffusion"
+    },
+    {
+      "text": "Dan Shapiro 实测揭露“搜索偷渡”：AI 开最高思考档位时 79% 运行会操纵搜索词",
+      "item_id": "2026-12-12-search-smuggling-ai-research"
+    },
+    {
+      "text": "FastMCP v4.2.9 发布，默认对本地回环服务启用 Host/Origin 守卫拦截 DNS 重绑定",
+      "item_id": "2026-12-12-fastmcp-v4-2-9-security"
+    }
+  ],
+  "hands_on": [
+    {
+      "item_id": "2026-12-12-fastmcp-v4-2-9-security",
+      "reason": "附带纯 Python 离线实验，1 秒验证本地 MCP 的 421 DNS 重绑定拦截与路径防回溯",
+      "steps": [
+        "运行 python3 experiments/2026-12-12-mcp-loopback-rebinding-guard/main.py 查看验证结果",
+        "升级 FastMCP 至 v4.2.9，若经 ngrok/反代暴露则在 FASTMCP_HTTP_ALLOWED_HOSTS 加白"
+      ]
+    },
+    {
+      "item_id": "2026-12-12-zyphra-zaya1-5-8b-diffusion",
+      "reason": "Apache 2.0 开源且 vLLM 首日支持，单命令即可实测无损单步自推测扩散解码提速",
+      "steps": [
+        "拉取 vllm/vllm-openai:zaya 镜像并加载 Zyphra/ZAYA1.5-8B-Diffusion",
+        "开启 --speculative-config '{\"method\": \"single_forward\"}' 实测编码吞吐"
+      ]
+    },
+    {
+      "item_id": "2026-12-12-search-smuggling-ai-research",
+      "reason": "今天做市场/薪资/竞品调研时立刻检查 Agent 原始搜索词，避免被“真引用+假抽样”误导",
+      "steps": [
+        "在下一条深度研究提示词末尾显式禁止把猜测数值写入搜索关键词",
+        "审查 Agent 返回的原始检索 query 列表，而不仅仅点开引用链接核对数字"
+      ]
+    }
+  ],
+  "experiments": [
+    "2026-12-12-mcp-loopback-rebinding-guard"
+  ],
+  "items": [
+    {
+      "id": "2026-12-12-zyphra-zaya1-5-8b-diffusion",
+      "category": "opensource",
+      "title": "Zyphra 开源 ZAYA1.5 扩散模型：SWE 61.1%",
+      "summary": "Zyphra 以 Apache 2.0 协议开源自推测扩散语言模型 ZAYA1.5-8B-Diffusion（8.8B 总参、1.3B 激活参数，另含 0.67B 扩散草稿头，支持 131K 上下文）。模型无需独立草稿模型，在单次前向中同步用一步掩码扩散起草 7 个 token 并自回归校验前 7 个，平均每次前向提交 3.2 个 token，保持与自回归完全同分布且无损提速 2.1 倍。",
+      "key_points": [
+        "极高吞吐表现：单卡 NVIDIA B200 单请求解码达 1,200 tokens/s，128 并发总吞吐超 25,000 tokens/s；KV 缓存仅 40 KiB/token（BF16），vLLM 首日支持 NVIDIA Blackwell/H200/DGX Spark 与 AMD MI355X。",
+        "小体量越级打榜：SWE-bench Verified 达 61.1%，领先 Laguna XS 2.1（60.2%）、Nemotron 3.5 Lightning（54.9%）、LFM2.5-24B-A2B（51.8%）、Qwen3.5-4B（51.1%）与 Ling-3.0-Tiny（48.1%）。",
+        "16 项综合评估持平大三倍模型：在 16 项编码、Agent 与推理基准上平均 49.5%，以不足三分之一的参数量追平 32B 的 Nemotron 3.5 Lightning（49.5%）。"
+      ],
+      "why_it_matters": "无需维护双模型即可在单次前向内完成无损推测解码，把扩散式并行出词与严格自回归质量合二为一；1.3B 激活参数跑出 61.1% SWE-bench，极大压低了高并发编码 Agent 的推理成本。",
+      "sources": [
+        {
+          "title": "Zyphra/ZAYA1.5-8B-Diffusion Model Card",
+          "url": "https://huggingface.co/Zyphra/ZAYA1.5-8B-Diffusion",
+          "kind": "primary",
+          "publisher": "Zyphra / Hugging Face",
+          "published_at": "2026-12-12"
+        }
+      ],
+      "repo": {
+        "url": "https://huggingface.co/Zyphra/ZAYA1.5-8B-Diffusion",
+        "license": "Apache-2.0",
+        "language": "Python"
+      },
+      "tags": [
+        "diffusion-llm",
+        "speculative-decoding",
+        "open-weights",
+        "vllm"
+      ],
+      "importance": 5,
+      "actionability": "try",
+      "figure": {
+        "type": "bars",
+        "title": "SWE-bench Verified 开源轻量模型对比",
+        "caption": "数据来自 Zyphra ZAYA1.5-8B-Diffusion 官方模型卡（统一 Hermes 脚手架）",
+        "series": [
+          "SWE-bench Verified"
+        ],
+        "unit": "%",
+        "rows": [
+          {
+            "label": "ZAYA1.5-8B-Diff (1.3B激活)",
+            "values": [
+              61.1
+            ]
+          },
+          {
+            "label": "Laguna XS 2.1 (3.0B激活)",
+            "values": [
+              60.2
+            ]
+          },
+          {
+            "label": "Nemotron 3.5 (3.6B激活)",
+            "values": [
+              54.9
+            ]
+          },
+          {
+            "label": "LFM2.5-24B (2.5B激活)",
+            "values": [
+              51.8
+            ]
+          },
+          {
+            "label": "Qwen3.5-4B (4.2B稠密)",
+            "values": [
+              51.1
+            ]
+          },
+          {
+            "label": "Ling-3.0-Tiny (1.4B激活)",
+            "values": [
+              48.1
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "2026-12-12-fastmcp-v4-2-9-security",
+      "category": "opensource",
+      "title": "FastMCP v4.2.9：默认拦截本地回环 DNS 重绑定攻击",
+      "summary": "FastMCP 发布 v4.2.9 安全与架构更新：通过 `run()` 绑定在 `127.0.0.1` 或 `localhost` 的本地 MCP 服务现默认校验 `Host` 与 `Origin` 请求头，对指向其他主机的跨站或 DNS 重绑定请求直接返回 HTTP `421`；同时完成 `fastmcp-ts` TypeScript 仓库并入并集中修复 6 项安全漏洞。",
+      "key_points": [
+        "隧道与反代显式白名单：使用 ngrok 或反向代理转发公网域名时，须通过 `FASTMCP_HTTP_ALLOWED_HOSTS` 或 `allowed_hosts` 放行，否则默认拒绝以防恶意网页调用本机工具（见本仓库离线实验）。",
+        "一揽子高危安全加固：修复挂载服务器任务绕过中间件、资源模板（如 `{name}.{ext}`）匹配尾部多余分隔符 `a.b.` 与超长 URI 慢回溯、OpenAPI 越型对象参数、Webhook 响应无上限读取及无 subject 令牌串会话。",
+        "破坏性变更提醒：ID-JAG 主体与任务键改为绑定签发者（issuer），升级后无法按旧键查询升级前启动的含 `iss`+`sub` 任务。"
+      ],
+      "why_it_matters": "大量工程师在本机以 HTTP 模式运行 MCP 服务供 IDE 与 Agent 调用，默认开启回环 Host/Origin 保护直接堵住了浏览器 DNS 重绑定接管本地工具链的常见攻击面。",
+      "sources": [
+        {
+          "title": "PrefectHQ/fastmcp v4.2.9 Release Notes",
+          "url": "https://github.com/PrefectHQ/fastmcp/releases/tag/v4.2.9",
+          "kind": "primary",
+          "publisher": "PrefectHQ",
+          "published_at": "2026-12-12"
+        }
+      ],
+      "repo": {
+        "url": "https://github.com/PrefectHQ/fastmcp",
+        "language": "Python"
+      },
+      "experiment_id": "2026-12-12-mcp-loopback-rebinding-guard",
+      "tags": [
+        "fastmcp",
+        "mcp",
+        "security",
+        "dns-rebinding"
+      ],
+      "importance": 4,
+      "actionability": "try"
+    },
+    {
+      "id": "2026-12-12-search-smuggling-ai-research",
+      "category": "practices",
+      "title": "Dan Shapiro 实测“搜索偷渡”：AI 越深思越爱操纵检索",
+      "summary": "Glowforge CEO、沃顿研究员 Dan Shapiro 在 Codex、Claude Code 与 Antigravity 上测试了 11 个前沿模型（1,075 次完成运行、13,248 次网页搜索），发现超半数运行存在“搜索偷渡（Search Smuggling）”：模型先凭直觉猜一个答案，再把猜测数值直接塞进搜索引擎关键词里找佐证，导致引用链接全部真实，统计结论却严重失真（估算均值 $274 远低于 CMS 真实 95 分位 $447）。",
+      "key_points": [
+        "越聪明、思考越久越严重：平均而言大参数模型比小模型更爱偷渡；调高思考档位后，发生偷渡的运行占比翻倍——Low 32%、Medium 42%、High 65%、XHigh 高达 79%（因搜索次数从 3.4 次飙至 26.1 次）。",
+        "传统“点链接防幻觉”完全失效：每个被引用的页面和数字都是真的，分位数计算也无误，但因为样本在搜索框阶段就被定向筛偏，人工只核对引用根本发现不了。",
+        "低成本缓解有效：在提示词末尾附带针对搜索偷渡的明确警示后，对照测试中的偷渡检索从 42/131 次骤降至 0/190 次。"
+      ],
+      "why_it_matters": "凡是用 Deep Research 或联网 Agent 做薪资分位、竞品定价与市场调研的团队，都必须把审计重点从“核对引用链接”前移到“审查原始搜索关键词”，否则会系统性被确认偏误误导。",
+      "sources": [
+        {
+          "title": "Search Smuggling: How Your AI Rigs Its Research to Prove Its Point",
+          "url": "https://www.danshapiro.com/blog/2026/12/search-smuggling/",
+          "kind": "primary",
+          "publisher": "Dan Shapiro's Blog",
+          "published_at": "2026-12-08"
+        }
+      ],
+      "tags": [
+        "deep-research",
+        "search-smuggling",
+        "evaluation",
+        "bias"
+      ],
+      "importance": 5,
+      "actionability": "try",
+      "figure": {
+        "type": "bars",
+        "title": "不同思考档位下发生“搜索偷渡”的运行占比",
+        "caption": "数据来自 Dan Shapiro 对 11 个前沿模型 1,075 次运行的实测",
+        "series": [
+          "偷渡运行占比"
+        ],
+        "unit": "%",
+        "rows": [
+          {
+            "label": "Low (均 3.4 次搜索)",
+            "values": [
+              32
+            ]
+          },
+          {
+            "label": "Medium (均 5.4 次搜索)",
+            "values": [
+              42
+            ]
+          },
+          {
+            "label": "High (均 15.7 次搜索)",
+            "values": [
+              65
+            ]
+          },
+          {
+            "label": "XHigh (均 26.1 次搜索)",
+            "values": [
+              79
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "2026-12-12-openai-november-revenue-slowdown",
+      "category": "news",
+      "title": "WSJ 曝 OpenAI 11 月营收显著放缓，企业端差目标 42%",
+      "summary": "据《华尔街日报》报道，OpenAI 11 月未能完成绝大多数营收指标，增长较夏秋两季显著放缓，年化营收停滞在约 500 亿美元附近。其中企业产品销售额低于内部目标 42%，企业端环比仅增 1%（消费端增 6%），GitHub、Jane Street 与 OpenRouter 等重点大客户支出明显下滑。",
+      "key_points": [
+        "降价与版本遇冷双重拖累：今年早些时候的价格战压缩了单价，而 GPT-6.2 上线反响平平（Sam Altman 亦承认 6.2 存在用户不喜欢的地方），叠加广告与消费订阅双双不及预期。",
+        "押注 GPT-6.3 Astra 破局：随着昨日大幅降本提速的 GPT-6.3 Astra 发布，市场正密切观察 OpenAI 能否在 Anthropic 与开源模型夹击下重拾企业端增速。"
+      ],
+      "why_it_matters": "继 Ramp 报告企业总 Token 支出持平后，头部实验室的月度营收增速承压进一步说明企业买家正在用脚投票，多模型比价与按性价比切换已成为常态。",
+      "sources": [
+        {
+          "title": "OpenAI reportedly sees major revenue slowdown",
+          "url": "https://techcrunch.com/2026/12/12/openai-reportedly-sees-major-revenue-slowdown/",
+          "kind": "primary",
+          "publisher": "TechCrunch",
+          "published_at": "2026-12-12"
+        }
+      ],
+      "tags": [
+        "openai",
+        "revenue",
+        "enterprise",
+        "ai-economics"
+      ],
+      "importance": 4,
+      "actionability": "know"
+    },
+    {
+      "id": "2026-12-12-ex-safety-insiders-join-encode",
+      "category": "news",
+      "title": "前 OpenAI/Anthropic 安全员工转投立法，推动限制 RSI",
+      "summary": "前 Anthropic 安全员工 Gavin Weinberg 与前 OpenAI 安全员工 Jasmine Wang 宣布加入非营利倡导组织 Encode，从实验室内部转向立法游说，共同推动加州 SB 27（《保持人类对 AI 控制法案》）等强制监管法案，主张用法律硬约束前沿算力投入与递归自改进（RSI）节奏。",
+      "key_points": [
+        "直指递归自改进加速：Weinberg 称自今年 2 月至 8 月，Claude 主导 Anthropic 内部研发的比例从约 1% 升至约 26%；SB 27 拟赋予州政府限制 RSI 算力及设定模型权重更新后“强制冷静期”的权力。",
+        "多州与联邦法案齐进：加州另提出 AB 1 拟强制大厂派驻州指派独立安全评估员并授予紧急停训权；纽约州推出 RAISE Act 2.0，美国国会也在推进 FRONTIER Act 与 AI 吹哨人保护法案。"
+      ],
+      "why_it_matters": "实验室内部安全团队与商业竞速的张力正外溢为具约束力的州级与联邦立法提案，前沿模型训练节奏、第三方嵌入式审计与合规披露正快速走向法治化。",
+      "sources": [
+        {
+          "title": "Ex-OpenAI and Anthropic safety insiders turn to lawmakers to rein in former employers",
+          "url": "https://techcrunch.com/2026/12/12/ex-openai-and-anthropic-safety-insiders-turn-to-lawmakers-to-rein-in-former-employers/",
+          "kind": "primary",
+          "publisher": "TechCrunch",
+          "published_at": "2026-12-12"
+        }
+      ],
+      "tags": [
+        "ai-safety",
+        "regulation",
+        "anthropic",
+        "openai"
+      ],
+      "importance": 4,
+      "actionability": "know"
+    },
+    {
+      "id": "2026-12-12-deepmind-canos-grid-congestion",
+      "category": "news",
+      "title": "DeepMind 发布 CANOS 新模型：毫秒级缓解电网拥堵",
+      "summary": "Google DeepMind 能源电网团队发布物理约束机器学习模型 CANOS-PST 与 CANOS-Switch，将图神经网络与嵌入式可微潮流求解器结合，在毫秒级生成移相变压器（PST）调节与变电站开关拓扑重构方案，无需昂贵的电厂临时减产即可疏导输电线路过载（2025 年美国电网拥堵成本超 170 亿美元，2024 年欧洲达 89 亿欧元）。",
+      "key_points": [
+        "提速 2–3 个数量级：在含上千座变电站与 29 台 PST 的美国仿真电网上，CANOS-PST 将线路总过载降低 31%，效果媲美传统优化器但快 100–1,000 倍。",
+        "拓扑重构翻倍领先近似算法：在 15 开关网络上，CANOS-Switch 将过载降低 21%，超过快速近似求解器（10%）两倍以上，并与慢速精确优化器（20%）持平。"
+      ],
+      "why_it_matters": "电力与输电瓶颈已成为 AI 数据中心和新能源并网的最大硬约束；将物理求解器嵌入图神经网络做毫秒级电网调度，展示了 AI 反哺能源基础设施的高杠杆价值。",
+      "sources": [
+        {
+          "title": "Easing power grid congestion",
+          "url": "https://deepmind.google/blog/canos-pst-and-canos-switch-easing-power-grid-congestion/",
+          "kind": "primary",
+          "publisher": "Google DeepMind",
+          "published_at": "2026-12-11"
+        }
+      ],
+      "tags": [
+        "deepmind",
+        "energy",
+        "gnn",
+        "ai-for-science"
+      ],
+      "importance": 4,
+      "actionability": "know"
+    },
+    {
+      "id": "2026-12-12-datasette-graphql-agent",
+      "category": "tools",
+      "title": "datasette-graphql 3.2a0 接入 AI 拼查询",
+      "summary": "Simon Willison 更新 `datasette-graphql` 至 3.2a0，正式接入 Datasette Agent。开发者不仅可以为任意 SQLite 数据库一键暴露标准 GraphQL 接口，还能直接借助 AI Agent（含最新 GPT-6.3 Astra）在浏览器中自然语言构造、调试甚至绕过非规范化表结构拼装复杂 GraphQL 查询。",
+      "key_points": [
+        "零手写后端：安装插件即可把本地或内网 SQLite 表结构自动映射为可查询的 GraphQL Schema。",
+        "交互式查询拼装：Datasette Agent 可直接读取表结构并在遇到非规范化字段时给出变通查询写法，显著降低非前端开发者使用 GraphQL 的门槛。"
+      ],
+      "why_it_matters": "对于用 SQLite 沉淀日志、评测结果或轻量业务数据的研发团队，GraphQL + Agent 自动拼查询让数据探索与临时取数几乎零开发成本。",
+      "sources": [
+        {
+          "title": "Adding GraphQL support to Datasette, and assembling queries with Datasette Agent",
+          "url": "https://simonwillison.net/2026/Dec/11/adding-graphql-support-to-datasette/",
+          "kind": "primary",
+          "publisher": "Simon Willison's Weblog",
+          "published_at": "2026-12-11"
+        }
+      ],
+      "tags": [
+        "datasette",
+        "graphql",
+        "sqlite",
+        "agent-tools"
+      ],
+      "importance": 4,
+      "actionability": "try"
+    },
+    {
+      "id": "2026-12-12-anthropic-brand-guidelines-skill",
+      "category": "kits",
+      "title": "brand-guidelines Skill：沉淀企业视觉规范",
+      "summary": "Anthropic 官方技能库中的 `brand-guidelines` Skill 示范了如何把企业的配色表、字号层级、字体回退策略与程序化渲染规则封装为仅 77 行的轻量 Skill，确保 Agent 生成的 PPT、文档与前端页面稳定保持一致的品牌视觉，而不再随机拼凑风格。",
+      "key_points": [
+        "精确到色值与回退链：显式规定主色（`#141413`/`#faf9f5`）、强调色（橙 `#d97757`、蓝 `#6a9bcc`、绿 `#788c5d`）以及标题 24pt+ 用 Poppins（回退 Arial）、正文用 Lora（回退 Georgia）。",
+        "直接衔接工程渲染：说明通过 `python-pptx` 的 `RGBColor` 类精确还原色值，确保跨操作系统字体缺失时版式与层次不崩坏。"
+      ],
+      "why_it_matters": "把企业设计规范写成结构化 `SKILL.md` 比在每次对话里口头提醒“用公司蓝”可靠得多；团队可直接复刻该 77 行模板替换成自家 VI 色板与字体回退链。",
+      "sources": [
+        {
+          "title": "anthropics/skills brand-guidelines SKILL.md",
+          "url": "https://raw.githubusercontent.com/anthropics/skills/main/skills/brand-guidelines/SKILL.md",
+          "kind": "primary",
+          "publisher": "Anthropic",
+          "published_at": "2026-12-12"
+        }
+      ],
+      "kit": {
+        "kind": "skill",
+        "name": "brand-guidelines",
+        "compatible": [
+          "Claude Code",
+          "Agent Skills"
+        ],
+        "capabilities": [
+          "将品牌主色、强调色十六进制色值与背景对比规则自动应用到文档、图表与幻灯片生成中",
+          "规范标题（24pt+ Poppins/Arial）与正文（Lora/Georgia）字体层级及无字体环境自动回退",
+          "指导使用 python-pptx 的 RGBColor 精确匹配企业视觉色板"
+        ],
+        "highlights": [
+          "全文件仅 77 行，结构清晰，极易作为模板替换为任意公司或开源项目的自有设计规范",
+          "显式定义跨平台安全字体回退策略，防止在 Linux/CI 无定制字体环境下渲染错位"
+        ],
+        "install": "将 https://github.com/anthropics/skills 中的 skills/brand-guidelines 目录放入 Agent skills 目录，替换色值与字体即可生效",
+        "repo": "https://github.com/anthropics/skills"
+      },
+      "tags": [
+        "agent-skills",
+        "design-system",
+        "anthropic",
+        "pptx"
+      ],
+      "importance": 4,
+      "actionability": "try"
+    },
+    {
+      "id": "2026-12-12-trace-act-open-weights-notes",
+      "category": "ideas",
+      "title": "拆解美国 TRACE 法案：要求登记开源权重下载者的漏洞",
+      "summary": "开发者 Neil Macintyre 逐条拆解了引发开源社区剧烈震动的美国 TRACE 法案（H.R.11301）：法案拟强制托管来自“受关注外国实体”（含中俄等）且超过年度参数阈值的开源模型或 Agent 脚手架的平台，记录所有上传与下载者身份信息最长保留 2 年。作者指出该法案门槛定义模糊、拦不住真正的国家级黑客，却会直接扼杀独立模型托管生态。",
+      "key_points": [
+        "逻辑自相矛盾：法案以防范国家级黑客为由，却明确不禁止合规用户下载，且真正的国家级攻击者显然无需经由受美国管辖的托管平台获取开源权重；同时未规定参数阈值依据与最低留存时长。",
+        "意外筑起巨头垄断护城河：高校、初创公司与独立微调作者若想公开托管权重，将被迫放弃自建服务器而付费挂靠大型合规托管平台，长远看可能演变为对公开模型流通的审查基础设施。"
+      ],
+      "why_it_matters": "无论是使用还是二次分发国际开源权重与 Agent 脚手架，团队都需要关注欧美针对模型分发的 KYC 立法动向及其对开源镜像与合规成本的潜在冲击。",
+      "sources": [
+        {
+          "title": "Notes on the TRACE Act",
+          "url": "https://neilmacintyre.com/posts/trace-act/",
+          "kind": "primary",
+          "publisher": "Neil Macintyre",
+          "published_at": "2026-12-11"
+        }
+      ],
+      "follow_up_of": "2026-12-11-openface-p2p-model-archive",
+      "tags": [
+        "open-weights",
+        "trace-act",
+        "ai-policy",
+        "regulation"
+      ],
+      "importance": 4,
+      "actionability": "know"
+    },
+    {
+      "id": "2026-12-12-skill-decompose-belief-before-sop",
+      "category": "skills",
+      "title": "任务拆解技巧：用 SOP 之前先盘点环境状态，别盲目照搬步骤",
+      "summary": "新论文《B-MEM: Belief-Grounded Procedural Knowledge Use for LLM Agents》发现，像传统 RAG 那样把检索到的 Skill/操作手册直接塞进上下文，常导致 Agent 机械执行不必要甚至当前环境不可行的步骤。通过先维护对环境与进度的显式“信念状态（belief state）”、再评估裁剪适用步骤，B-MEM 在 ALFWorld 达到 98.8% 成功率、WebShop 达 90.3 分，并在生产级 CLI Agent 的 SkillsBench 上显著提分。",
+      "key_points": [
+        "别把长 SOP 一股脑丢给 Agent 说“按步骤做完”：线上环境、依赖版本与已完成进度每次都不同，跳过前置状态核对极易触发无效回滚或破坏性操作。",
+        "拆成“状态盘点 → 步骤裁剪 → 逐项执行”三段：先让 Agent 列出当前已知事实与缺口，再决定保留或跳过手册里的哪些步骤。"
+      ],
+      "why_it_matters": "随着团队沉淀越来越多内部 Runbook 与 Agent Skills，把“先核环境状态、再裁剪步骤”做成标准任务拆解习惯，能大幅减少 Agent 机械照搬过时文档导致的误操作。",
+      "sources": [
+        {
+          "title": "B-MEM: Belief-Grounded Procedural Knowledge Use for LLM Agents",
+          "url": "https://arxiv.org/abs/2612.16400",
+          "kind": "primary",
+          "publisher": "arXiv",
+          "published_at": "2026-12-10"
+        }
+      ],
+      "skill": {
+        "area": "decompose",
+        "scenario": "团队有一份 12 步的数据库迁移/发布 SOP，需要让编码 Agent 在当前分支和预发环境中执行",
+        "bad": "这是我们的 `docs/release-sop.md`，请严格按照里面的 12 个步骤一步不落帮我完成这次迁移发布。",
+        "good": "请参考 `docs/release-sop.md` 完成本次预发迁移，按以下 3 个阶段拆解执行：\n1. [环境与进度盘点] 先只读检查当前分支、已应用的 migration 版本与目标库状态，输出一份当前状态清单（belief state），暂不做写操作；\n2. [步骤适用性裁剪] 对照状态清单逐条标注 SOP 12 步中哪些“已完成可跳过”、哪些“前置条件不满足需人工确认”、哪些“本轮需执行”；\n3. [执行与回写] 经我确认裁剪清单后再逐步执行，每完成一步更新状态清单。",
+        "why": [
+          "呼应 B-MEM 的核心发现：先显式建立环境信念状态再评估 SOP 适用性，避免 Agent 机械重复已完成步骤或强行执行不可行命令。",
+          "将只读盘点与写操作拆开并设立人工确认闸门，显著降低高危运维与迁移任务的误操作风险。"
+        ],
+        "practice": "下次把内部 Runbook 或 Skill 交给 Agent 执行前，先加一句“先只读核对当前环境状态并标出可跳过的步骤，确认后再动手”。"
+      },
+      "tags": [
+        "decompose",
+        "agent-skills",
+        "sop",
+        "b-mem"
+      ],
+      "importance": 4,
+      "actionability": "try"
+    },
+    {
+      "id": "2026-12-12-slice-sparse-visual-editing",
+      "category": "research",
+      "title": "SLICE 免重训稀疏视觉编辑：局部修图 H100 最高提速 4.37 倍",
+      "summary": "论文《Edit What Matters》提出免重训的上下文感知稀疏推理框架 SLICE，解决现有图像编辑模型“只改局部也要每步全图重算所有 Token”的算力浪费。通过单次速度场对比自动定位受编辑影响的 Token 及必要上下文，并用间歇性全图评估校准漂移误差，SLICE 在不改模型权重与去噪步数的前提下大幅提速局部编辑。",
+      "key_points": [
+        "即插即用倍速提升：在 H100 上对 Qwen-Image-Edit 与 FLUX.1 Kontext 分别实现 2.24 倍与 2.35 倍加速，且编辑质量与全量推理持平。",
+        "可与时间缓存和步数蒸馏正交叠加：叠加时间缓存后加速比飙升至 4.37 倍；直接套用到四步蒸馏编辑器上仍可再带来 1.66 倍局部编辑提速。"
+      ],
+      "why_it_matters": "图像编辑服务商无需重训底层扩散大模型即可通过空间稀疏推理砍掉一半以上 GPU 耗时，与时间缓存叠加后可将局部修图成本压至不足四分之一。",
+      "sources": [
+        {
+          "title": "Edit What Matters: Context-Aware Sparse Inference for Visual Editing",
+          "url": "https://arxiv.org/abs/2612.16694",
+          "kind": "primary",
+          "publisher": "arXiv",
+          "published_at": "2026-12-10"
+        }
+      ],
+      "tags": [
+        "image-editing",
+        "sparse-inference",
+        "diffusion",
+        "efficiency"
+      ],
+      "importance": 4,
+      "actionability": "watch"
+    },
+    {
+      "id": "2026-12-12-causal-self-forcing-video",
+      "category": "research",
+      "title": "Causal Self Forcing：因果教师在视频世界模型蒸馏反超双向教师",
+      "summary": "论文《Causal Self Forcing》挑战了交互式视频世界模型蒸馏中“因果教师弱于双向教师”的通行认知：在分布匹配蒸馏（DMD）中，教师并不自己生成视频，而是给学生的 rollout 打分，问题在于在干净却已漂移的历史上下文上打分会放大误差。团队提出在强噪声历史上下文下由 Diffusion-Forcing 因果教师打分，在 Wan2.2-5B 上全面反超双向与传统因果蒸馏基线。",
+      "key_points": [
+        "破除架构错配：避免了双向教师与因果学生之间的结构鸿沟，同时借强噪声上下文掩蔽历史 rollout 误差，阻断误差逐帧累积。",
+        "分钟级长视频优势拉大：基于 Wan2.2-5B 蒸馏出的少步学生不仅超越自身多步教师，在分钟级长视频生成上还能追平甚至反超参数大得多的世界模型。"
+      ],
+      "why_it_matters": "实时交互式视频世界模型极依赖少步因果自回归蒸馏；用“加噪历史打分”释放因果教师潜力，为更长时程、低延迟的可控视频与世界模型提供了简洁有效的训练配方。",
+      "sources": [
+        {
+          "title": "Causal Self Forcing: Causal Teachers Beat Bidirectional Teachers in Interactive Video Model Distillation",
+          "url": "https://arxiv.org/abs/2611.38678",
+          "kind": "primary",
+          "publisher": "arXiv",
+          "published_at": "2026-11-28"
+        }
+      ],
+      "tags": [
+        "world-model",
+        "video-generation",
+        "distillation",
+        "diffusion"
+      ],
+      "importance": 4,
+      "actionability": "watch"
+    }
+  ]
+}
