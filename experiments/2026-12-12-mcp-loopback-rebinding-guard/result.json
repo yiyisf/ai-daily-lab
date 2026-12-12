@@ -1,0 +1,15 @@
+{
+  "id": "2026-12-12-mcp-loopback-rebinding-guard",
+  "ran_at": "2026-12-12T20:55:57+00:00",
+  "runner": "Linux x86_64",
+  "runtime": "python",
+  "entry": "python3 main.py",
+  "runtime_version": "Python 3.12.16",
+  "install_seconds": 0.5,
+  "packages": [],
+  "status": "passed",
+  "exit_code": 0,
+  "duration_seconds": 0.0,
+  "stdout": "{\n  \"loopback_guard\": {\n    \"total_legit\": 6,\n    \"total_attacks\": 6,\n    \"unguarded_attack_block_pct\": 0.0,\n    \"guarded_attack_block_pct\": 100.0,\n    \"guarded_legit_allow_pct\": 100.0\n  },\n  \"bounded_template_match\": {\n    \"valid_report_v2_json\": [\n      \"report.v2\",\n      \"json\"\n    ],\n    \"trailing_delimiter_a_b_dot_rejected\": true,\n    \"long_50k_nonmatch_rejected\": true,\n    \"long_50k_reject_ms\": 0.0007\n  }\n}\n",
+  "stderr": ""
+}
