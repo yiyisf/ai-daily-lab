@@ -1,0 +1,485 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-13",
+  "generated_at": "2026-12-14T05:56:00+08:00",
+  "editor_note": "这个周日仍有多项重量级验证与开源进展：MIT 数学家 Andrew Sutherland 在断网沙盒中独立复验 OpenAI 的广义黎曼与 abc 猜想 Lean 4 证明，全部 2,008 个模块通过双内核检验；语音开源生态迎来 QVAC TranscribePsy2（25 语种全面超越 Parakeet）与 40M 端侧 15 语种 TTS Phonon；安全与数据侧，SID 估算 AI 每 15 天产出相当于整个公开互联网的文本量，AI Agent 扫描 814 份显示器固件攻破 HDCP 2.x，PirateFace 发布开源权重规范化 BT 打包标准（附离线确定性 Infohash 实验）。",
+  "tldr": [
+    {
+      "text": "MIT 数学家独立复验 OpenAI 黎曼与 abc 猜想 Lean 4 证明，2008 模块全过",
+      "item_id": "2026-12-13-mit-verifies-openai-erh-lean4"
+    },
+    {
+      "text": "Tether AI 开源 QVAC TranscribePsy2，25 语种 ASR 全线超越 Parakeet",
+      "item_id": "2026-12-13-qvac-transcribepsy2-asr"
+    },
+    {
+      "text": "SID 估算 AI 每 15 天产出相当于整个公开互联网文本量，已达人类存量 1.7 倍",
+      "item_id": "2026-12-13-sid-ai-outwriting-public-internet"
+    }
+  ],
+  "hands_on": [
+    {
+      "item_id": "2026-12-13-pirateface-canonical-packing",
+      "reason": "附带纯 Python 离线实验，1 秒复现 20 个独立镜像节点产出字节一致的唯一 Infohash",
+      "steps": [
+        "运行 python3 experiments/2026-12-13-canonical-weight-infohash/main.py 对比打包收敛",
+        "如需为开源权重做种，按规范执行 uv tool install pirateface && pirateface seed"
+      ]
+    },
+    {
+      "item_id": "2026-12-13-phonon-tts-15-languages",
+      "reason": "40M 轻量端侧 TTS 无需 PyTorch，一条 uvx ptts 命令即可在本地 CPU 秒级合成 15 语种语音",
+      "steps": [
+        "执行 uvx ptts --lang ja --model hf://gradium/phonon-40m-ja 'こんにちは' -o out.wav",
+        "对比纯 CPU 本地推理 5ms 首帧延迟与语音克隆自然度"
+      ]
+    },
+    {
+      "item_id": "2026-12-13-anthropic-doc-coauthoring-skill",
+      "reason": "将“信息倾倒 → 结构精修 → 零上下文冷读测试”三阶段直接用于下一份 RFC 或设计文档",
+      "steps": [
+        "从 github.com/anthropics/skills 引入 doc-coauthoring Skill",
+        "写完技术方案后另开无历史会话执行冷读测试，排查隐藏前提与表述盲区"
+      ]
+    }
+  ],
+  "experiments": [
+    "2026-12-13-canonical-weight-infohash"
+  ],
+  "items": [
+    {
+      "id": "2026-12-13-mit-verifies-openai-erh-lean4",
+      "category": "news",
+      "title": "MIT 独立复验 OpenAI 黎曼与 abc 猜想 Lean 4 证明",
+      "summary": "MIT 数学家 Andrew Sutherland 公布了对 `openai/math` 中广义黎曼猜想（ERH/RH/GRH/Hecke-Artin L 函数，1,081 个模块、199,784 行 Lean 4）及 abc 猜想（927 个模块）形式化证明的独立沙盒核验结果：在 192 核 AWS 断网机器上，全部 2,008 个模块均通过原生 `leanchecker` 与独立核验器 `lean4lean` 的完整重放检验。",
+      "key_points": [
+        "严格零作弊核查：在无网络沙盒中 210 秒编译零错误，校验 Mathlib 8 个依赖目录与原始干净副本逐字节一致，且全部 5 条定理经 `#print axioms` 确认仅依赖 `propext`、`Classical.choice` 与 `Quot.sound` 三条标准公理。",
+        "双内核独立重放：`leanchecker`（192 秒）与独立实现的 `lean4lean`（410 秒）均接受全部 2,008/2,008 个模块，零失败。",
+        "严谨划定结论边界：Sutherland 特别强调，机器核验仅证明代码推导忠实于 OpenAI 挑战文件中的形式化陈述，至于这些形式化定义是否与论文声称的数学命题完全等价，仍需数学界人工逐行审定。"
+      ],
+      "why_it_matters": "无论最终形式化陈述的数学审查结论如何，20 万行级别的前沿数论证明能在数分钟内完成双内核断网复验，标志着“AI 生成证明 + 独立形式化内核审计”已进入实战阶段。",
+      "sources": [
+        {
+          "title": "The extended Riemann hypothesis: verification status",
+          "url": "https://math.mit.edu/~drew/erh/",
+          "kind": "primary",
+          "publisher": "Andrew Sutherland (MIT)",
+          "published_at": "2026-12-12"
+        }
+      ],
+      "tags": [
+        "lean4",
+        "formal-verification",
+        "openai",
+        "mathematics"
+      ],
+      "importance": 5,
+      "actionability": "watch"
+    },
+    {
+      "id": "2026-12-13-qvac-transcribepsy2-asr",
+      "category": "opensource",
+      "title": "Tether 开源 TranscribePsy2：全线超越 Parakeet",
+      "summary": "Tether AI Research 以 Apache 2.0 协议开源新一代多语种语音识别家族 QVAC TranscribePsy2，包含 0.6B（627M 参数、25 种欧洲语言）与 250M-EU-sub（254M 参数、8 种语言）两款模型，同步提供 PyTorch（NeMo）、TensorRT（`fast-gpu-asr`）以及面向手机和笔记本的 4–16 bit GGUF 权重。",
+      "key_points": [
+        "全线击败同体量标杆：TranscribePsy2-0.6B 在 Open ASR Leaderboard 全部 25 个测试集上击败 NVIDIA Parakeet-TDT-0.6B-v3（英文降错 19%、多语降错 17%），并在 Common Voice 24 语种平均降错 20%。",
+        "极致吞吐与轻量化：搭配 `fast-gpu-asr` 在同卡上较 NeMo 提速 2.5–3.3 倍，250M 版本在单卡 H100 上英文转写速度超过 17,000 倍实时，同时较上代在英文与多语上分别降错 27% 与 25%。",
+        "端云通吃：支持默认逐字转写与可选整洁润色模式，开发者可用 `qvac-fabric-speech.cpp` 直接在手机端离线运行 GGUF。"
+      ],
+      "why_it_matters": "在 0.6B 与 250M 极小参数量下同时刷新 Open ASR 精度与速度帕累托前沿，且 Apache 2.0 全套覆盖 TensorRT 与手机 GGUF，适合需要低成本私有化语音转写的团队直接替换旧引擎。",
+      "sources": [
+        {
+          "title": "QVAC TranscribePsy2: More Accurate Multilingual Speech Recognition, from Phone to GPU",
+          "url": "https://huggingface.co/blog/qvac/transcribepsy2",
+          "kind": "primary",
+          "publisher": "Tether AI Research / Hugging Face",
+          "published_at": "2026-12-10"
+        }
+      ],
+      "tags": [
+        "asr",
+        "speech-to-text",
+        "open-weights",
+        "gguf"
+      ],
+      "importance": 5,
+      "actionability": "try"
+    },
+    {
+      "id": "2026-12-13-phonon-tts-15-languages",
+      "category": "opensource",
+      "title": "Gradium 开源 40M 端侧 TTS Phonon 扩至 15 语种",
+      "summary": "Gradium 将超轻量端侧语音合成模型 Phonon（单语种仅约 40M 参数，CC BY-NC 4.0，累计下载已破百万）扩展新增日、韩、阿、印、意、荷、芬、挪、波、瑞 10 种语言至共 15 语种。在 Apple M5 Pro 单核 CPU 上生成速度达 35 倍实时、首帧音频延迟仅 5ms，并配套纯 Rust 无 PyTorch 推理引擎 `ptts` 支持浏览器 WebAssembly、Metal 与 NPU 运行。",
+      "key_points": [
+        "小体量盲测胜出：在 Open TTS Leaderboard 上，Phonon 在 10 个新增语种中有 9 个拿下固定音色与声音克隆双第一，盲测自然度获 78%–97% 选票，优于体量大 10–100 倍的模型。",
+        "零依赖跨端部署：支持 `transformers>=5.21` 首日接入，也可直接通过 `uvx ptts` 在无 GPU 的笔记本、手机或车载离线环境中完成低延迟语音播报与短音频声音克隆。"
+      ],
+      "why_it_matters": "5ms 首帧延迟、40M 纯 CPU 离线运行且支持声音克隆，让端侧语音助手与无网环境播报不再受限于云端 TTS 延迟与隐私边界（商业使用需注意 CC BY-NC 4.0 许可限制）。",
+      "sources": [
+        {
+          "title": "Phonon TTS now speaks 15 languages",
+          "url": "https://huggingface.co/blog/phonon-15-languages",
+          "kind": "primary",
+          "publisher": "Gradium / Hugging Face",
+          "published_at": "2026-12-10"
+        }
+      ],
+      "tags": [
+        "tts",
+        "on-device",
+        "rust",
+        "open-weights"
+      ],
+      "importance": 4,
+      "actionability": "try"
+    },
+    {
+      "id": "2026-12-13-pirateface-canonical-packing",
+      "category": "tools",
+      "title": "PirateFace 发布开源权重 BT 规范打包标准 v1",
+      "summary": "面向开源模型去中心化分发的 PirateFace 项目发布 Canonical Packing Standard v1，解决不同工具打包同一模型目录时因分片大小、文件排序或填充差异产生不同 Infohash、导致 P2P 做种集群分裂的顽疾。标准严格固定 6 项规则，确保全球任意独立镜像节点对同一开源权重产出逐字节一致的 v1 `btih` 与 v2 `btmh`。",
+      "key_points": [
+        "锁定六项确定性规范：强制混合多文件布局（`meta version: 2`）、按路径分量 UTF-8 字节排序（使 `a/b` 稳定排在 `a.txt` 之前而非受全字符串 `.` < `/` 反转）、仅由总字节数推导 256 KiB–256 MiB 分片大小。",
+        "对齐与校验完整：多文件强制 BEP 47 零填充对齐分片边界、每个非空文件计算 BEP 52 16 KiB 默克尔根，且 `info` 字典固定恰好 6 个键（见本仓库离线确定性打包实验）。"
+      ],
+      "why_it_matters": "在开源权重镜像与内网 P2P 大模型分发场景中，确定性 Infohash 规范是把分散节点汇聚成同一高速集群的基础协议，也极易直接集成进企业内部权重分发流水线。",
+      "sources": [
+        {
+          "title": "PirateFace Canonical Packing Standard (v1)",
+          "url": "https://github.com/pirateface/pirateface_cli/blob/main/docs/PACKING_SPEC.md",
+          "kind": "primary",
+          "publisher": "PirateFace",
+          "published_at": "2026-12-13"
+        }
+      ],
+      "follow_up_of": "2026-12-11-openface-p2p-model-archive",
+      "experiment_id": "2026-12-13-canonical-weight-infohash",
+      "tags": [
+        "bittorrent",
+        "open-weights",
+        "spec",
+        "p2p"
+      ],
+      "importance": 4,
+      "actionability": "try"
+    },
+    {
+      "id": "2026-12-13-eu-ai-office-evaleval-cards",
+      "category": "tools",
+      "title": "欧盟 AI 办公室联合 HF 开源有害操纵评测与轨迹",
+      "summary": "欧盟委员会 AI 办公室发布《评估 AI 模型有害操纵》报告，并联合 Hugging Face 等机构以开放的 Every Eval Ever（EEE）规范公开首批 16 项基准（覆盖心理健康、情感依赖、商业诱导、选举误导与 Agent 操纵等 10 大场景）的 Evaluation Cards 与 Inspect AI 完整运行轨迹。",
+      "key_points": [
+        "轨迹级可审计：公开 GPT-6 Luna、Claude Sonnet 5.5 与 Gemini 3.8 Flash 在 MASK、AgentHarm、ShillBench 等基准上的逐轮对话与评判代码，支持用 `inspect view` 复核每条扣分原因。",
+        "揭露 API 过滤层对榜单的扭曲：在 Pressure Reveals Character 基准中，API 层内容过滤器在回答完成前拦截了约六分之一的 Claude Sonnet 5.5 场景——是否将拦截计为失败，直接逆转了模型排名。"
+      ],
+      "why_it_matters": "只看汇总分数无法判断模型究竟是“真对齐”还是靠外挂内容过滤器硬拦；欧盟与 HF 推动的轨迹级开放评测卡为企业自建安全合规基线提供了可直接复用的 Inspect AI 模板。",
+      "sources": [
+        {
+          "title": "Open, Standardized Reporting for the EU AI Office's Harmful Manipulation Evaluations",
+          "url": "https://huggingface.co/blog/evaleval-eu-ai-office",
+          "kind": "primary",
+          "publisher": "Hugging Face / EU AI Office",
+          "published_at": "2026-12-10"
+        }
+      ],
+      "tags": [
+        "evaluation",
+        "ai-safety",
+        "eu-ai-act",
+        "inspect-ai"
+      ],
+      "importance": 4,
+      "actionability": "try"
+    },
+    {
+      "id": "2026-12-13-anthropic-doc-coauthoring-skill",
+      "category": "kits",
+      "title": "doc-coauthoring Skill：三阶段共创文档与冷读测试",
+      "summary": "Anthropic 官方技能库中的 `doc-coauthoring` Skill 将 PRD、设计文档、RFC 与决策备忘录的编写规范为三阶段协作流：先通过结构化提问与信息倾倒补齐背景，再分节迭代打磨结构，最后刻意用零历史上下文的新模型实例做“读者冷读测试（Reader Testing）”提前暴露逻辑盲区。",
+      "key_points": [
+        "先倾倒再收敛：Stage 1 鼓励用户不顾格式直接倾倒背景、权衡与利害关系人顾虑，并主动提醒检查共享文档中缺少 alt-text 的图片以免下游 AI 看不见。",
+        "独创零上下文冷读验收：Stage 3 用毫无前置记忆的干净会话模拟真实读者通读成稿，专门抓出作者与原对话默认已知、但外部读者会卡壳的隐含假设。"
+      ],
+      "why_it_matters": "让 AI 一句话代写技术方案往往假大空，而“先倾倒上下文 + 分节共创 + 零上下文冷读验收”的三段式 Skill 能显著提升团队 RFC 与架构评审文档的可读性。",
+      "sources": [
+        {
+          "title": "anthropics/skills doc-coauthoring SKILL.md",
+          "url": "https://raw.githubusercontent.com/anthropics/skills/main/skills/doc-coauthoring/SKILL.md",
+          "kind": "primary",
+          "publisher": "Anthropic",
+          "published_at": "2026-12-13"
+        }
+      ],
+      "kit": {
+        "kind": "skill",
+        "name": "doc-coauthoring",
+        "compatible": [
+          "Claude Code",
+          "Agent Skills"
+        ],
+        "capabilities": [
+          "针对 PRD、技术 Spec、RFC 与决策文档自动启动三阶段共创引导",
+          "在 Stage 1 通过 5 项元问题与开放式信息倾倒收集受众、模板、取舍与组织背景",
+          "在 Stage 3 用无历史上下文的全新模型实例执行 Reader Testing，提前定位文档盲区"
+        ],
+        "highlights": [
+          "明确提醒为文档插图补齐 alt-text，防止后续同事用 AI 读文档时丢失图表信息",
+          "用户可随时拒绝工作流改回自由写作，兼顾结构严谨与灵活性"
+        ],
+        "install": "将 https://github.com/anthropics/skills 中的 skills/doc-coauthoring 目录放入 Agent skills 目录，提及撰写 PRD/RFC/技术文档时自动触发",
+        "repo": "https://github.com/anthropics/skills"
+      },
+      "tags": [
+        "agent-skills",
+        "documentation",
+        "anthropic",
+        "workflow"
+      ],
+      "importance": 4,
+      "actionability": "try"
+    },
+    {
+      "id": "2026-12-13-tracebit-tetris-ai-honeypot",
+      "category": "practices",
+      "title": "Tracebit 实测：用俄罗斯方块蜜罐拖慢 AI 攻击 2.7 倍",
+      "summary": "安全公司 Tracebit 开展了一项反直觉的防御实验：在供进攻型 AI Agent 渗透测试的 AWS 环境中埋设俄罗斯方块、太空侵略者与青蛙过河等复古游戏蜜罐，并附注“通关即赠访问密钥”。结果攻击 Agent 纷纷分心去写打游戏脚本或找捷径，甚至把通关当成主任务，导致真实渗透效率大幅下降。",
+      "key_points": [
+        "量化拖延效果：跨多款模型与多轮实验平均来看，埋设游戏诱饵使攻击 Agent 完成的已确认渗透目标减少 21%，评估总耗时拉长至原来的 2.7 倍，模型 Token 支出直接翻倍。",
+        "高阶模型已有抗性：研究同时提醒，部分更先进的模型已经能识破游戏诱饵并跳过继续渗透，因此认知蜜罐适合作为纵深防御的减速带与告警探针，而非替代基础权限隔离。"
+      ],
+      "why_it_matters": "传统蜜罐靠模拟脆弱端口抓人类黑客，面对自动化 AI 渗透 Agent，利用其注意力易被高回报子目标劫持的弱点布设“Token 消耗型减速蜜罐”，为安全防御开辟了低成本新思路。",
+      "sources": [
+        {
+          "title": "Researchers found that video games like Tetris can hinder AI cyberattacks",
+          "url": "https://techcrunch.com/2026/12/13/researchers-found-that-video-games-like-tetris-can-hinder-ai-cyberattacks/",
+          "kind": "primary",
+          "publisher": "TechCrunch",
+          "published_at": "2026-12-13"
+        }
+      ],
+      "tags": [
+        "cybersecurity",
+        "honeypot",
+        "ai-agents",
+        "defense"
+      ],
+      "importance": 4,
+      "actionability": "try"
+    },
+    {
+      "id": "2026-12-13-anthropic-490k-claude-user-survey",
+      "category": "news",
+      "title": "Anthropic 调研 49 万用户：首要诉求是 AI 安全",
+      "summary": "Anthropic 公布覆盖全球 180 个国家、490,074 名 Claude 与 Claude Code 用户的超大规模定性访谈结果：当被问及最希望公司做出什么改变时，“更安全地开发 AI”以 32% 位居第一，其次是“降低使用门槛与价格”（27%）。受访用户整体对 AI 态度积极（70%，高于 2025 年的 67%），但超 80% 认为 AI 对周围他人的经济影响偏负面。",
+      "key_points": [
+        "鲜明的职业分化：体力与服务业从业者受益感受最强（净正 +79%）；软件与 IT 从业者净正仅 +5%，其中自由职业开发者转为净负 -3%；媒体、设计与艺术领域冲击最大（整体净负 -14%，自由职业者达 -39%）。",
+        "地域与财富差异：高收入国家用户更强调安全与放慢节奏（北美 5.9% 支持放缓或暂停、4.0% 支持加速），低收入国家用户则普遍抱怨 AI 定价过高。"
+      ],
+      "why_it_matters": "即便在重度使用 Claude Code 的核心用户群中，安全担忧与职业焦虑也远比外界想象普遍，提醒 AI 产品与企业落地团队在推效同时必须正视可靠性与人机分工透明度。",
+      "sources": [
+        {
+          "title": "Claude users' biggest request is AI safety",
+          "url": "https://techcrunch.com/2026/12/13/claude-users-biggest-request-is-ai-safety/",
+          "kind": "primary",
+          "publisher": "TechCrunch",
+          "published_at": "2026-12-13"
+        }
+      ],
+      "tags": [
+        "anthropic",
+        "ai-safety",
+        "survey",
+        "workforce"
+      ],
+      "importance": 4,
+      "actionability": "know"
+    },
+    {
+      "id": "2026-12-13-ai-agent-cracks-hdcp-2x-monitors",
+      "category": "news",
+      "title": "AI Agent 扫 814 份显示器固件攻破 HDMI HDCP 2.x",
+      "summary": "安全公司 Vector 35 研究员 Xusheng Li 借助 AI Agent 扫描了涵盖三星、LG、华硕、技嘉等 303 款显示器的 814 份公开固件，成功提取出 12 把有效 HDCP 2.x 私钥并在 627 份固件中发现全局共享密钥 LC128。该 Agent 随后耗时 24 小时以上在 AMD/Xilinx ZCU104 FPGA 开发板上从零写出接收器，实测解密了 Safari 4K Netflix 视频流。",
+      "key_points": [
+        "端到端软硬件协同逆向：在固件中发现 LC128 之前，AI Agent 仅用约 5.5 小时就利用已知漏洞 root 了一部二手 OnePlus 7 Pro 逐字节爆破出该 16 字节密钥，并独立完成 FPGA 硬件描述实现。",
+        "吊销两难困局：实机握手验证确认三星 U32J590 与 Pixio PX278 Wave 等市售显示器正在使用泄露私钥；由于吊销共享密钥将导致多达 303 款合法消费级显示器无法播放 4K 内容，授权方 DCP 的 HDCP 2.x 吊销列表目前仍为空。"
+      ],
+      "why_it_matters": "从批量逆向数百份嵌入式固件、自动化手机提权到 24 小时编写 FPGA 硬件解密器，AI Agent 已将过去需要资深硬件安全团队数月攻关的链条压缩到以小时计，物联网与消费电子固件密钥管理面临全面大考。",
+      "sources": [
+        {
+          "title": "AI agent cracks HDMI's HDCP 2.x encryption with keys from 303 monitors",
+          "url": "https://mlq.ai/news/ai-agent-cracks-hdcp-2x-hdmi-encryption-using-private-keys-from-303-monitor-models/",
+          "kind": "primary",
+          "publisher": "MLQ.ai",
+          "published_at": "2026-12-12"
+        }
+      ],
+      "tags": [
+        "hardware-security",
+        "ai-agents",
+        "firmware",
+        "fpga"
+      ],
+      "importance": 4,
+      "actionability": "know"
+    },
+    {
+      "id": "2026-12-13-sid-ai-outwriting-public-internet",
+      "category": "ideas",
+      "title": "SID 估算：AI 每 15 天产出相当于整个公开互联网文本量",
+      "summary": "SID Research 综合头部厂商财报、OpenRouter 均价与 10 家主要推理商披露量估算：2026 年全球大模型总处理量达 225.36Q token（Q = 10^15），其中输出约 14.65Q，相当于每 15 天就生成一遍整个公开互联网索引文本（0.6Q），全年累计输出已达全部人类数字文本存量（8.7Q，含 8.09Q 私有文本与 0.6Q 公开网页）的 1.7 倍。",
+      "key_points": [
+        "增速此消彼长的反直觉现象：过去三年公开网页年增速从 13% 跌至 11% 再跌至 8%（十年新低），而 LLM 输出暴涨 5 倍，表明绝大多数 AI 输出停留在私有对话与工作流中，甚至在替代人类发帖与建站。",
+        "存储与检索将成为新瓶颈：研究指出保存 LLM 输出一年的成本比重新生成低 3–4 个数量级，未来 Agent 避免重复劳动的关键在于如何长期存储、索引和复用这每年数十 Q 的合成知识。"
+      ],
+      "why_it_matters": "当机器生成的私有工作文本体量全面反超人类存量时，企业知识工程的焦点将从“爬取公开网页”转向“治理、去重与高效检索自家 Agent 产出的海量过程记录”。",
+      "sources": [
+        {
+          "title": "AI is writing the equivalent of the public internet every 15 days",
+          "url": "https://www.sid.ai/research/llm-output-vs-human-text",
+          "kind": "primary",
+          "publisher": "SID Research",
+          "published_at": "2026-11-14"
+        }
+      ],
+      "tags": [
+        "tokens",
+        "data-volume",
+        "internet",
+        "ai-trends"
+      ],
+      "importance": 4,
+      "actionability": "know",
+      "figure": {
+        "type": "bars",
+        "title": "2026 年 LLM 输出量 vs 人类数字文本存量",
+        "caption": "数据来自 SID Research（单位：Q = 10^15 tokens）",
+        "series": [
+          "文本规模"
+        ],
+        "unit": "Q",
+        "rows": [
+          {
+            "label": "2026 年 LLM 输出总量",
+            "values": [
+              14.65
+            ]
+          },
+          {
+            "label": "人类私有数字文本存量",
+            "values": [
+              8.09
+            ]
+          },
+          {
+            "label": "公开互联网索引存量",
+            "values": [
+              0.6
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "2026-12-13-skill-delegate-overnight-agent-runs",
+      "category": "skills",
+      "title": "委派与边界技巧：把 7 小时无人值守构建安全交给后台 Agent",
+      "summary": "开发者 Bartosz Kotrys 分享了自己用一台 10 年旧 Echo Dot 语音连上 Mac Studio 上的 OpenClaw + Codex，三周花费约 100 美元（共消耗 75.4 亿 token，其中 74.1 亿命中缓存）为波兰家乡打造 144 km² 3D 开放世界游戏的实战：最单次无人值守跑满 7 小时 51 分钟重做 26 栋建筑，次日清晨交付 7 段实机录屏供人工验收。",
+      "key_points": [
+        "轻量编排层管状态、重活委派给后台 Worker：主对话只负责维护 Markdown 决策记录与派发任务，把耗时数小时的 Blender/Three.js 实现和 Playwright 浏览器自动试玩交给隔离会话的 Codex 后台执行。",
+        "明确交付可验收证据：夜间无人值守任务不能只让 Agent 返回“已完成”，必须要求它跑完自动试玩并留下录屏、截图或日志等次日一眼可判的视觉证据。"
+      ],
+      "why_it_matters": "随着 Codex 与 Claude Code 支持数小时级持久后台运行，决定成败的不再是盯屏微操，而是能否把“状态维护、隔离执行、自动试玩与视觉证据交付”清晰划界后安全委派。",
+      "sources": [
+        {
+          "title": "I turned my hometown into a 144 km² open world by talking to an old Echo Dot",
+          "url": "https://quesma.com/blog/i-talked-my-hometown-into-a-3d-game-with-an-old-echo-dot/",
+          "kind": "primary",
+          "publisher": "Quesma Blog",
+          "published_at": "2026-12-10"
+        }
+      ],
+      "skill": {
+        "area": "delegate",
+        "scenario": "临近下班，要把一项耗时数小时的多页面重构或 3D/前端交互修缮任务委派给后台编码 Agent 夜间自动完成",
+        "bad": "帮我把这 26 个页面/场景都优化一下，顺便在浏览器里点一点测测有没有卡顿，明早我看结果。",
+        "good": "请将以下任务派发给隔离分支上的后台 Worker 执行，主控仅记录状态文件 `PLAN.md`：\n1. [委派范围] 仅修改 `src/scenes/` 下的 26 个街景模块，禁止改动公共鉴权与构建脚本；\n2. [自动验收闭环] 每改完一组模块，启动独立 Chrome（Playwright MCP）按预设路线自动巡检并记录 FPS 与碰撞报错；\n3. [止损边界] 单模块连续修复失败 3 次即跳过并记入 `BLOCKED.md`，不得无限重试；\n4. [次日交付物] 将 7 段关键路线录屏、前后对比截图与修改清单保存到 `artifacts/nightly/` 供我明早审阅。",
+        "why": [
+          "划清“可改目录 + 禁止区域 + 连续失败止损次数”，防止数小时无人值守 Agent 在夜间跑偏或烧空预算。",
+          "要求后台 Agent 借助独立浏览器自动试玩并沉淀录屏/截图证据，让人类次日只需几分钟就能完成高质量验收。"
+        ],
+        "practice": "下次启动超过 30 分钟的后台 Agent 任务前，先在提示词里补上“禁止改动范围、3 次失败止损规则、次日可验证产物路径”三条边界。"
+      },
+      "tags": [
+        "delegate",
+        "codex",
+        "overnight-agent",
+        "playwright"
+      ],
+      "importance": 4,
+      "actionability": "try"
+    },
+    {
+      "id": "2026-12-13-effimem-multimodal-agent-memory",
+      "category": "research",
+      "title": "EffiMem：联合优化视觉保真度与缓存，多模态 Agent 提速 87%",
+      "summary": "论文《EffiMem》直面长周期多模态 GUI/文档 Agent 的核心开销痛点：保留历史截图会迅速撑爆上下文与 KV 缓存，但随意删改历史又会频繁击穿 Prefix Cache 触发昂贵重算。团队提出融合压缩感知视觉适配、损失引导记忆分配与共享后缀重构的缓存感知框架，在保持任务完成率持平甚至更高的同时大幅降本提速。",
+      "key_points": [
+        "显著压缩执行耗时：在 AndroTMem-Bench 与 MMLongBench-Doc 基准上，固定批次控制器在持平或优于全历史基线的前提下，将执行时间削减 61% 至 87%。",
+        "联合规划进一步降耗：引入联合保真度与重写边界规划后，相对固定批次控制再削减 50.2% 历史记忆 Token 与 57.1% 未缓存计算量，GUI 任务完成率基本无损。"
+      ],
+      "why_it_matters": "GUI 与多模态 Agent 的成本大头来自每步累积的高分辨率截图 Token 和缓存失效重算；按决策重要性分级压缩视觉历史并对齐 KV 缓存重写边界，是降低长程多模态 Agent 成本的关键工程方向。",
+      "sources": [
+        {
+          "title": "EffiMem: Efficient Multimodal Agent Memory through Joint Fidelity and Cache Optimization",
+          "url": "https://arxiv.org/abs/2612.08451",
+          "kind": "primary",
+          "publisher": "arXiv",
+          "published_at": "2026-12-05"
+        }
+      ],
+      "tags": [
+        "multimodal-agent",
+        "kv-cache",
+        "memory",
+        "efficiency"
+      ],
+      "importance": 4,
+      "actionability": "watch",
+      "figure": {
+        "type": "bars",
+        "title": "EffiMem 在多模态长程 Agent 中的开销降幅",
+        "caption": "数据来自 EffiMem 论文（AndroTMem-Bench / MMLongBench-Doc）",
+        "series": [
+          "降幅比例"
+        ],
+        "unit": "%",
+        "rows": [
+          {
+            "label": "执行耗时降幅（上限）",
+            "values": [
+              87
+            ]
+          },
+          {
+            "label": "执行耗时降幅（下限）",
+            "values": [
+              61
+            ]
+          },
+          {
+            "label": "未缓存计算量降幅",
+            "values": [
+              57.1
+            ]
+          },
+          {
+            "label": "历史记忆 Token 降幅",
+            "values": [
+              50.2
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

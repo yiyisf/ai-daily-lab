@@ -1,0 +1,11 @@
+{
+  "id": "2026-12-13-canonical-weight-infohash",
+  "title": "验证开源权重 P2P 规范化打包（Canonical Packing）的确定性 Infohash",
+  "goal": "离线实现 PirateFace Canonical Packing Standard v1 的核心规则（分片大小公式、按路径分量 UTF-8 字节排序、BEP 47 零填充、BEP 52 16KiB 默克尔根与规范 Bencode），在 20 个随机遍历顺序的独立镜像节点上验证确定性 Infohash 收敛。",
+  "runtime": "python",
+  "entry": "python3 main.py",
+  "timeout_seconds": 30,
+  "related_item": "2026-12-13-pirateface-canonical-packing",
+  "expected": "朴素打包方式因文件遍历顺序与全字符串排序差异会产生多个分裂的 Infohash，而规范化打包在 20 个独立节点上 100% 产出字节一致的唯一 v1 btih 与 v2 btmh。",
+  "tags": ["bittorrent", "open-weights", "hashing", "deterministic"]
+}

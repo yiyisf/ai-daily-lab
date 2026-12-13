@@ -1,0 +1,15 @@
+{
+  "id": "2026-12-13-canonical-weight-infohash",
+  "ran_at": "2026-12-13T20:56:07+00:00",
+  "runner": "Linux x86_64",
+  "runtime": "python",
+  "entry": "python3 main.py",
+  "runtime_version": "Python 3.12.16",
+  "install_seconds": 0.6,
+  "packages": [],
+  "status": "passed",
+  "exit_code": 0,
+  "duration_seconds": 0.1,
+  "stdout": "{\n  \"mirror_nodes_simulated\": 20,\n  \"canonical_piece_length_bytes\": 262144,\n  \"sort_order_check\": {\n    \"component_sort_a_slash_b_before_a_dot_txt\": true,\n    \"whole_string_sort_reverses_them\": true\n  },\n  \"swarm_convergence\": {\n    \"naive_unique_infohashes\": 20,\n    \"canonical_unique_v1_btih\": 1,\n    \"canonical_unique_v2_btmh\": 1,\n    \"canonical_btih\": \"9a2ed21381e0988468b6c4b27b4930c91da987a0\",\n    \"canonical_btmh\": \"b1d7fd4bc2d1587d6d82818dc80100e74bf3a6c256632a5c1e085ec7090f742c\"\n  }\n}\n",
+  "stderr": ""
+}
