@@ -1,0 +1,551 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-14",
+  "generated_at": "2026-12-15T05:55:00+08:00",
+  "editor_note": "桌面级 Computer Use 今天迎来速度与性价比双突破：DeepSeek-V4.1-Flash-1214 联合昇腾 950DT 与英伟达 GPU 训练并加量不加价，OpenAI 则用实时视频音频流把 Skydive 桌面操控提速最高 26 倍。工程侧同样值得关注：开源后训练栈 Grad 降低小模型蒸馏门槛，而 Antigravity CLI 的后台日志写放大故障提醒团队，Agent 编排层的基础 I/O 卫生同样决定稳定性。",
+  "tldr": [
+    {
+      "text": "DeepSeek-V4.1-Flash-1214 发布，原价支持并行工具调用与强 CUA",
+      "item_id": "2026-12-14-deepseek-v4-1-flash-1214"
+    },
+    {
+      "text": "OpenAI 发布桌面实时代理 Skydive，OSWorld 2.1 耗时缩至约 2 分钟",
+      "item_id": "2026-12-14-openai-skydive-computer-use"
+    },
+    {
+      "text": "后台日志全量重写可致 25 MB 日志写盘 287 GB，附离线复现实验",
+      "item_id": "2026-12-14-agent-harness-log-write-amplification"
+    }
+  ],
+  "hands_on": [
+    {
+      "item_id": "2026-12-14-deepseek-v4-1-flash-1214",
+      "reason": "不改接口与费率即可验证高并发工具调用与桌面操控的延迟收益。",
+      "steps": [
+        "继续使用现有 API 模型名 deepseek-flash，无需更改接口或费率",
+        "在 DeepSeek Harness、Codex 或 Claude Code 中开启并行工具调用",
+        "用多文件仓库重构或桌面 CUA 任务对比端到端响应延迟变化"
+      ]
+    },
+    {
+      "item_id": "2026-12-14-grad-open-post-training-stack",
+      "reason": "把线上高频路由与审核 trace 蒸馏为专用小模型，直接压低推理成本。",
+      "steps": [
+        "执行 brew install gradiated/tap/grad 并运行 grad local up 启动本地环境",
+        "导入 Langfuse、Braintrust 或 Hugging Face 中的生产对话 trace",
+        "运行 --plan 预估 Qwen3.5-0.8B SFT 成本并配置 --max-cost-usd 上限"
+      ]
+    },
+    {
+      "item_id": "2026-12-14-agent-harness-log-write-amplification",
+      "reason": "离线复现 O(N^2) 日志写放大，排查自研 Agent 编排器的磁盘损耗隐患。",
+      "steps": [
+        "运行 python3 experiments/2026-12-14-agent-log-write-amp/main.py",
+        "对比全量截断重写与增量追加写入的写放大倍数与 25 MB 推演结果",
+        "检查自研 Agent 后台任务日志是否采用追加模式并在回合结束时回收孤儿任务"
+      ]
+    }
+  ],
+  "items": [
+    {
+      "id": "2026-12-14-deepseek-v4-1-flash-1214",
+      "category": "news",
+      "title": "DeepSeek-V4.1-Flash-1214 发布，双算力联训不涨价",
+      "summary": "DeepSeek 上线新版 DeepSeek-V4.1-Flash-1214，沿用 API 模型名 deepseek-flash 且价格不变。该模型由英伟达 GPU 与华为昇腾 950DT 联合训练，大幅强化软件工程、并行工具调用、Computer Use 与从零构建项目能力。",
+      "key_points": [
+        "核心评测：OSWorld V2.1 离线 82 题子集达 83.3，THU-ResearchMath 65.7，Terminal Bench 4.1 61.1，Terminal Bench Science 0.1 46.5，SWE-sweep 13.1。",
+        "多工具并发执行显著压低端到端延迟，桌面操控可在 DeepSeek Harness、Codex、Claude Code 与 OpenCode 中配合 DSH CUA、Trycua 或 Codex CUA 使用。",
+        "从零搭建 3D 建模、动态视频场景等完整工程的能力明显增强，且已支持用于自训练的算子与基础设施编码。"
+      ],
+      "why_it_matters": "高并发工具调用与 83.3 分级桌面操控下放到 Flash 价位，使团队能把原本昂贵的重型 Agent 流水线切换到低成本默认底座。",
+      "actionability": "try",
+      "importance": 5,
+      "sources": [
+        {
+          "title": "DeepSeek API 更新日志：DeepSeek-V4.1-Flash-1214",
+          "url": "https://api-docs.deepseek.com/zh-cn/updates/",
+          "kind": "primary",
+          "publisher": "DeepSeek",
+          "published_at": "2026-12-14"
+        }
+      ],
+      "tags": [
+        "deepseek",
+        "computer-use",
+        "ascend-950dt",
+        "coding-agent"
+      ],
+      "figure": {
+        "type": "bars",
+        "title": "DeepSeek-V4.1-Flash-1214 公开基准得分",
+        "caption": "数据来源：DeepSeek 官方更新日志（OSWorld V2.1 为离线 82 题子集）。",
+        "unit": "分",
+        "series": [
+          "V4.1-Flash-1214"
+        ],
+        "rows": [
+          {
+            "label": "OSWorld V2.1*",
+            "values": [
+              83.3
+            ]
+          },
+          {
+            "label": "THU-ResearchMath",
+            "values": [
+              65.7
+            ]
+          },
+          {
+            "label": "Terminal Bench 4.1",
+            "values": [
+              61.1
+            ]
+          },
+          {
+            "label": "Terminal Bench Science",
+            "values": [
+              46.5
+            ]
+          },
+          {
+            "label": "SWE-sweep",
+            "values": [
+              13.1
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "2026-12-14-openai-skydive-computer-use",
+      "category": "news",
+      "title": "OpenAI 发布 Skydive：实时音视频流驱动桌面代理",
+      "summary": "OpenAI 在 ChatGPT macOS 桌面端推出实时语音与文本桌面代理 Skydive，面向非欧英瑞地区的 Pro 用户及全球 Business Premium 用户开放。它放弃传统截屏轮询循环，直接流式消费桌面画面与语音 token，并可在屏幕叠层标注交互。",
+      "key_points": [
+        "响应速度比上代 ChatGPT computer use（GPT-6.1 Terra Fast）在默认模式快 17 倍、Fastest 模式快 26 倍。",
+        "在 OSWorld 2.1 上单任务平均耗时缩至约 2 分钟，此前需 11 分钟（人类中位数为 96 分钟即 1.6 小时）。",
+        "不留存桌面画面与音频流，内置实时安全拦截并允许用户随时抢回鼠标控制权；每周额度按 Pro 100（5 小时）至 Pro 500（默认 25 小时 / Fastest 2.7 小时）分级。"
+      ],
+      "why_it_matters": "从「截屏—思考—点击」的慢速轮询切向实时音视频流交互，桌面 Agent 首次接近人类同屏协作的节奏，也给出了清晰的隐私与接管交互范式。",
+      "actionability": "try",
+      "importance": 5,
+      "sources": [
+        {
+          "title": "Meet Skydive",
+          "url": "https://openai.com/index/meet-skydive",
+          "kind": "primary",
+          "publisher": "OpenAI",
+          "published_at": "2026-12-14"
+        }
+      ],
+      "tags": [
+        "openai",
+        "skydive",
+        "computer-use",
+        "macos"
+      ],
+      "figure": {
+        "type": "bars",
+        "title": "OSWorld 2.1 单任务平均耗时（越低越快）",
+        "caption": "数据来源：OpenAI Skydive 官方发布页（人类中位数 1.6 小时折算为 96 分钟）。",
+        "unit": "分钟",
+        "series": [
+          "平均耗时"
+        ],
+        "rows": [
+          {
+            "label": "OpenAI Skydive",
+            "values": [
+              2
+            ]
+          },
+          {
+            "label": "旧版 Computer Use",
+            "values": [
+              11
+            ]
+          },
+          {
+            "label": "人类中位数",
+            "values": [
+              96
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "2026-12-14-google-gemini-agent-personal",
+      "category": "news",
+      "title": "Google 推出 Gemini Agent：跨端单线程个人持续代理",
+      "summary": "Google 在美、加、澳、韩上线独立 Agent 标签页 Gemini Agent，覆盖 Android、iOS、Web、macOS 与 Windows。用户在同一条连续会话线程中授权连接 Gmail、日历、Drive、Docs、Sheets 与美版 Android 短信，让代理在后台持续办事。",
+      "key_points": [
+        "支持通过通用商务协议（UCP）代客下单，并可直接致电商家询问库存、报价与预约时段。",
+        "锁屏后仍可在后台推进多步骤任务，并在关键节点主动回传结果，无需用户守在对话框前。",
+        "整合 Gemini Live 实时视频流识别，可在 70 多种语言中边看画面边更新清单或选购商品。"
+      ],
+      "why_it_matters": "主流消费级助手正从「一问一答」转向「跨应用长驻单线程 + 协议化交易 + 语音外呼」，企业集成也需要提前适配 UCP 等开放商务协议。",
+      "actionability": "try",
+      "importance": 4,
+      "sources": [
+        {
+          "title": "Google's new Gemini Agent takes on Muse and Instinct",
+          "url": "https://techcrunch.com/2026/12/14/googles-new-gemini-agent-takes-on-muse-and-instinct/",
+          "kind": "primary",
+          "publisher": "TechCrunch",
+          "published_at": "2026-12-14"
+        }
+      ],
+      "tags": [
+        "google",
+        "gemini-agent",
+        "ucp",
+        "personal-agent"
+      ]
+    },
+    {
+      "id": "2026-12-14-perplexity-35b-enterprise-agents",
+      "category": "news",
+      "title": "Perplexity 估值达 350 亿美元，74% token 来自代理",
+      "summary": "Perplexity 在英伟达重点参与的新一轮融资中估值达到 350 亿美元（较 2025 年 9 月的 200 亿美元大幅抬升）。官方披露企业客户已贡献 48% 营收，并覆盖 52 家《财富》100 强公司。",
+      "key_points": [
+        "今年迄今累计处理超过 1000 万亿（1 quadrillion）token，其中 74% 消耗在 Computer 与 Teammates 的代理工作流中。",
+        "商业重心已从 C 端问答搜索转向高客单价企业协作与多步骤任务执行，直接印证代理工作负载的 token 消耗放大效应。"
+      ],
+      "why_it_matters": "当四分之三的算力消耗都流向后台代理而非单轮问答时，企业采购与内部平台架构必须按 Agent 长链路 token 预算重新测算 ROI。",
+      "actionability": "know",
+      "importance": 4,
+      "sources": [
+        {
+          "title": "Perplexity raises at $35 billion valuation with participation from Nvidia",
+          "url": "https://techcrunch.com/2026/12/14/perplexity-raises-at-35-billion-valuation-with-participation-from-nvidia/",
+          "kind": "primary",
+          "publisher": "TechCrunch",
+          "published_at": "2026-12-14"
+        }
+      ],
+      "tags": [
+        "perplexity",
+        "nvidia",
+        "enterprise-agent",
+        "funding"
+      ]
+    },
+    {
+      "id": "2026-12-14-grad-open-post-training-stack",
+      "category": "opensource",
+      "title": "Grad 开源：把生产 trace 蒸馏成 100M–27B 专用小模型",
+      "summary": "Grad（MIT 协议）是一套开源后训练工程栈，直接从 Langfuse、Braintrust、PostHog 或 Hugging Face 拉取线上真实 trace，通过单条命令训练路由、安全分类、决策与向量等 100M–27B 专用小模型，将推理成本压低 100–1000 倍。",
+      "key_points": [
+        "支持 grad local up 本地启动与 Kubernetes 自托管（依赖 Postgres、S3 与 Redis），适合内网数据不出域场景。",
+        "内置 --plan 费用预估（例如 Qwen3.5-0.8B SFT 预估约 0.01 美元）与 --max-cost-usd 硬性预算熔断。",
+        "训练完成后可直接导出标准 LoRA 权重并部署到 vLLM 或 SGLang 推理集群，避免厂商锁定。"
+      ],
+      "why_it_matters": "线上 Agent 系统中大量路由与审核调用并不需要前沿大模型；把既有可观测 trace 自动化沉淀为可控预算的专用小模型，是工程降本最直接的杠杆。",
+      "actionability": "try",
+      "importance": 4,
+      "repo": {
+        "url": "https://github.com/gradiated/grad",
+        "license": "MIT",
+        "language": "Python"
+      },
+      "sources": [
+        {
+          "title": "gradiated/grad: Open-source post-training stack",
+          "url": "https://github.com/gradiated/grad",
+          "kind": "primary",
+          "publisher": "GitHub",
+          "published_at": "2026-12-14"
+        }
+      ],
+      "tags": [
+        "open-source",
+        "post-training",
+        "distillation",
+        "lora"
+      ]
+    },
+    {
+      "id": "2026-12-14-claude-code-v2-1-347-eval-builder",
+      "category": "tools",
+      "title": "Claude Code v2.1.347 新增 /eval-builder",
+      "summary": "Claude Code 发布 v2.1.347，核心新增 /eval-builder（付费计划 Beta），可直接拿历史 PR 回归验证 REVIEW.md 规则改动是否真能提升 /code-review 质量，并补齐多项本地与企业安全护栏。",
+      "key_points": [
+        "macOS、Linux 与 WSL 新增系统级防护，即使在脚本中也会拒绝 rm 删除主目录、整块磁盘或顶层系统目录。",
+        "破坏性收紧 Bash(rm *)、Bash(sed *) 等放行规则，不再覆盖经由 xargs 间接执行的命令；终端遇到 auto mode 拦截可按 ctrl+x y 永久放行或 ctrl+x o 单次放行。",
+        "支持在分叉会话与子代理中运行长耗时 MCP 任务，并开放 /desktop 与 claude --desktop 将 API Key 会话复制到桌面端。"
+      ],
+      "why_it_matters": "提示词与审查规范（REVIEW.md）往往改完凭感觉上线；用 /eval-builder 对历史 PR 做离线回归，把规范迭代拉回了可度量的工程闭环。",
+      "actionability": "try",
+      "importance": 4,
+      "sources": [
+        {
+          "title": "Claude Code v2.1.347 Release Notes",
+          "url": "https://github.com/anthropics/claude-code/releases/tag/v2.1.347",
+          "kind": "primary",
+          "publisher": "Anthropic",
+          "published_at": "2026-12-14"
+        }
+      ],
+      "tags": [
+        "claude-code",
+        "evals",
+        "code-review",
+        "safety"
+      ]
+    },
+    {
+      "id": "2026-12-14-shot-scraper-video-agents",
+      "category": "opensource",
+      "title": "shot-scraper video：让代理用 YAML 录制网页演示",
+      "summary": "Simon Willison 介绍其开源命令行工具 shot-scraper 的 video 子命令：通过简洁 YAML 描述点击、输入与等待步骤，自动在无头浏览器中录制网页交互视频，专为编程代理阅读 --help 后自主编写而设计。",
+      "key_points": [
+        "代理无需编写复杂 Playwright 脚本，只需读一次 shot-scraper video --help 即可生成声明式 YAML 并导出可回放视频。",
+        "适合前端改动、数据应用演示与 PR 视觉验收，把「我改好了」变成一段可离线抽查的录制证据。"
+      ],
+      "why_it_matters": "当编码代理自主修改 UI 时，人工拉分支启动环境逐页点检成本极高；让代理在交付 PR 时顺手产出 YAML 录制视频，能大幅缩短验收闭环。",
+      "actionability": "try",
+      "importance": 4,
+      "sources": [
+        {
+          "title": "shot-scraper video, to help agents make videos of their work",
+          "url": "https://simonwillison.net/2026/Dec/13/shot-scraper-video/",
+          "kind": "primary",
+          "publisher": "Simon Willison",
+          "published_at": "2026-12-13"
+        }
+      ],
+      "tags": [
+        "shot-scraper",
+        "browser-automation",
+        "cli",
+        "verification"
+      ]
+    },
+    {
+      "id": "2026-12-14-anthropic-mcp-builder-skill",
+      "category": "kits",
+      "title": "Anthropic 官方 mcp-builder 技能：四阶段构建评测 MCP",
+      "summary": "Anthropic 开源官方 mcp-builder 技能（SKILL.md），系统覆盖调研规划、TypeScript SDK v2 / Python FastMCP 实现、MCP Inspector 联调以及 10 题只读 XML 评测集构建四个阶段，可直接装入编码代理复用于内部 API 封装。",
+      "key_points": [
+        "明确区分 TypeScript SDK v2（@modelcontextprotocol/server）与仅维护安全的 v1，并推荐远程服务采用无状态 JSON 的 Streamable HTTP。",
+        "规范工具设计细节：统一动作前缀命名、Zod/Pydantic 校验、结构化 outputSchema、分页过滤及 readOnlyHint/destructiveHint 等四类注解。",
+        "Phase 4 要求围绕真实复杂查询设计 10 道独立、只读、答案稳定且可字符串核对的 XML 评测题，验证模型能否真正用好该 MCP 服务。"
+      ],
+      "why_it_matters": "不少团队把 REST 接口原样透传成 MCP 工具后发现代理频频调错；这套官方技能把工具设计约束和端到端评测脚本打包成了可复用的标准模板。",
+      "actionability": "try",
+      "importance": 4,
+      "kit": {
+        "kind": "skill",
+        "name": "mcp-builder",
+        "compatible": [
+          "Claude Code",
+          "Cursor",
+          "Codex"
+        ],
+        "capabilities": [
+          "引导代理按 TypeScript SDK v2 或 Python FastMCP 规范编写 MCP Server",
+          "自动拉取 MCP 协议 Markdown 规范与 SDK 参考文档，避免混用 v1/v2 接口",
+          "在 Phase 4 生成 10 道只读、可字符串比对的 XML 评测题验证工具可用性"
+        ],
+        "highlights": [
+          "明确区分远程无状态 Streamable HTTP 与本地 stdio 选型，并强制补齐四类工具注解",
+          "把「开发完就交付」升级为「写完服务必须自带 10 题真实多步评测集」的闭环规范"
+        ],
+        "install": "参考仓库 https://github.com/anthropics/skills 中的 skills/mcp-builder/SKILL.md，将整个 mcp-builder 目录复制到本地 Agent 技能目录即可启用",
+        "repo": "https://github.com/anthropics/skills"
+      },
+      "sources": [
+        {
+          "title": "anthropics/skills: skills/mcp-builder/SKILL.md",
+          "url": "https://github.com/anthropics/skills/blob/main/skills/mcp-builder/SKILL.md",
+          "kind": "primary",
+          "publisher": "Anthropic",
+          "published_at": "2026-12-14"
+        }
+      ],
+      "tags": [
+        "mcp",
+        "agent-skill",
+        "anthropic",
+        "typescript"
+      ]
+    },
+    {
+      "id": "2026-12-14-agent-harness-log-write-amplification",
+      "category": "practices",
+      "title": "后台日志全量重写致 287 GB 写盘：Agent 编排 I/O 复盘",
+      "summary": "Antigravity CLI 1.5.11 在 Linux 上暴露一例典型编排层写放大故障：后台测试进程每秒刷新状态行，会话结束后任务未被回收，主进程每秒截断并全量重写任务日志，使一份 25 MB 日志在约 3.5 小时内产生 287 GB 磁盘写入。",
+      "key_points": [
+        "实测每 5 ms 采样显示同一 inode 在 6 秒内 7 次归零并按 1 MB 步长重写至 25 MB，/proc/<pid>/io 10 秒即暴涨 252 MB。",
+        "关联论坛案例在高频 \\r 进度条输出下甚至为 38.9 MB 日志写出 573 GB；根本修复是将全量覆盖改为增量追加，并在回合结束时告警或清理孤儿后台任务。",
+        "今日附带离线实验（2026-12-14-agent-log-write-amp）在真实临时磁盘上实测：400 次 1 KB 刷新写放大达 200.5 倍，推演至 25 MB 日志理论写盘 312.51 GB（放大 12800.5 倍），改为追加模式后降至 1.0 倍。"
+      ],
+      "why_it_matters": "长跑 Coding Agent 往往同时挂着构建、测试与日志监控进程；一条看似无害的全量落盘逻辑在高频刷新下会悄悄耗尽 SSD 寿命并拖垮宿主机 I/O。",
+      "actionability": "try",
+      "importance": 4,
+      "experiment_id": "2026-12-14-agent-log-write-amp",
+      "sources": [
+        {
+          "title": "Antigravity CLI Issue #1641: Background task output file rewritten in full every second",
+          "url": "https://github.com/google-antigravity/antigravity-cli/issues/1641",
+          "kind": "primary",
+          "publisher": "GitHub",
+          "published_at": "2026-12-14"
+        }
+      ],
+      "tags": [
+        "agent-harness",
+        "write-amplification",
+        "disk-io",
+        "postmortem"
+      ]
+    },
+    {
+      "id": "2026-12-14-force-people-to-form-mental-models",
+      "category": "ideas",
+      "title": "先逼自己建立心智模型：工科助教谈 AI 依赖与 5 分钟法则",
+      "summary": "一位工科课程助教结合助教观察与个人使用 Claude 的体验指出：如果你从未自己先搭出问题的心智模型，就根本无从「更新」它；习惯直接交给 AI 解题会削弱拆解故障与排错的肌肉记忆。",
+      "key_points": [
+        "最有效的教学法不是直接灌输完整结论，而是先给原理再追问「情境 Y 会发生什么」，让一半人答错并在讨论中修正模型。",
+        "许多高年级理工科学生并非不会代数或电路，而是遇到阻塞时直接靠模糊模式匹配蒙答案，缺乏逐层回溯排查的信心。",
+        "作者给出的个人防退化做法很朴素：遇到难题先设一个 5 分钟倒计时，假定自己 100% 能解出并全力独立推演，时间到再请 AI 介入。"
+      ],
+      "why_it_matters": "对高强度使用编程代理的工程师而言，「先立假设再验证」决定你是在驾驭 AI 还是被 AI 牵着走，5 分钟独立思考计时器是零成本的防退化习惯。",
+      "actionability": "know",
+      "importance": 4,
+      "longread": {
+        "author": "bugs in astroturf",
+        "author_intro": "高校电子工程课程助教、数学课学生与 Substack 专栏作者",
+        "reading_minutes": 6,
+        "thesis": "心智模型必须先亲手搭建才能被反馈修正；动辄让 AI 代劳解题会阻断「建立假设—碰壁—更新认知」的回路，需要用短时独立推演守住解题信心。",
+        "outline": [
+          "对比高校教师试讲发现，先抛原理再逼听众预测情境结果的课堂最能触发模型更新。",
+          "复盘带课观察：不少高年级理工生并非缺少知识，而是因过往受挫放弃拆解，只靠模糊模式匹配应付报错。",
+          "反思自身用 Claude 解数学题的诱惑，提出遇到难题先定 5 分钟计时器全力独立推演的自我约束法。"
+        ],
+        "counterpoints": [
+          "评论区读者也指出，当面对空白页面产生强烈畏难情绪时，先让 AI 生成一版粗糙草稿再「挑刺改写」，有时比硬憋更容易跨过启动门槛。"
+        ],
+        "quote": "You can’t update a model if you don’t form one in the first place."
+      },
+      "sources": [
+        {
+          "title": "Force people to form models (and other things I learned TAing)",
+          "url": "https://bugsingrass.substack.com/p/some-things-i-noticed-taing",
+          "kind": "primary",
+          "publisher": "Substack",
+          "published_at": "2026-11-27"
+        }
+      ],
+      "tags": [
+        "mental-models",
+        "ai-dependency",
+        "debugging",
+        "learning"
+      ]
+    },
+    {
+      "id": "2026-12-14-coderabbit-designer-codex-judgment",
+      "category": "skills",
+      "title": "设计师用 Codex 端到端交付：把判断力留给方向与约束",
+      "summary": "CodeRabbit 产品设计师 Isabella Wang 分享了入职第一天起就用 Codex 自己写 PR 并推上生产的实践：用约 2 小时探索 30 个动效方向、20 分钟敲定最终 ASCII 小兔动画（手绘需一周以上），把人的精力集中在审美取舍与平台边界校验上。",
+      "key_points": [
+        "AI 负责快速铺开 3D、2D、像素与 ASCII 等约 30 种草稿方案，人则负责做减法与情感判断，迅速锁定最贴合产品气质的方向。",
+        "细节不能盲信自动生成：小兔返程不能简单水平镜像，需逐字符调整朝向；同时必须受限于 GitHub Markdown 对 GIF 颜色、排版和小屏渲染的真实约束。",
+        "交付链路同样要设防线：每次 PR 都叠加自动化代码审查与 Autofix 检查，既消除了设计与研发之间的反复交接，又不牺牲线上质量。"
+      ],
+      "why_it_matters": "当编码代理把原型与实现成本压低百倍后，跨职能成员真正稀缺的不再是手写代码速度，而是判断「30 个方案里哪个对味」以及「线上真实渲染边界在哪」的能力。",
+      "actionability": "try",
+      "importance": 4,
+      "skill": {
+        "area": "judgment",
+        "scenario": "在产品界面中为代码审查评论区设计并上线新的加载动效",
+        "bad": "只给 AI 提一句「帮我做一个好看的加载动画并直接提 PR」，把第一版生成结果原样合入代码库，既未探索备选方向，也没检查在 GitHub Markdown 与小屏下的实际渲染效果。",
+        "good": "先让 Codex 在 2 小时内铺开 3D、2D、像素与 ASCII 等约 30 个方向草稿，人工收敛到最契合产品气质的 ASCII 小兔吃胡萝卜方案；再针对返程字符朝向逐帧微调，实测 GitHub Markdown 的 GIF 色彩与小屏兼容性，最后经由自动代码审查与 Autofix 验证后再合并上线。",
+        "why": [
+          "用 AI 廉价扩展发散宽度（30 个方向），把人的稀缺精力留在审美取舍与真实用户感受判断上",
+          "主动核查自动生成容易漏掉的细节（返程字符朝向与宿主平台 Markdown/GIF 限制）",
+          "端到端自助发 PR 的同时保留自动化审查门禁，兼顾速度与线上稳定性"
+        ],
+        "practice": "下次用编码代理做 UI 改动时，强制要求先出 3 个不同方向预览，写下淘汰其中 2 个的理由，并列出 2 条真实宿主平台的渲染约束再提 PR。"
+      },
+      "sources": [
+        {
+          "title": "At CodeRabbit, a designer turns ideas into software with Codex",
+          "url": "https://openai.com/business/customer-stories/coderabbit-design-production-codex",
+          "kind": "primary",
+          "publisher": "OpenAI",
+          "published_at": "2026-12-14"
+        }
+      ],
+      "tags": [
+        "judgment",
+        "codex",
+        "design-engineering",
+        "workflow"
+      ]
+    },
+    {
+      "id": "2026-12-14-patchlessbench-coding-agents",
+      "category": "research",
+      "title": "PatchlessBench：编程代理在漏洞静默修复中漏报 59%",
+      "summary": "PatchlessBench 评测编码代理能否在开源漏洞修复已提交、但安全公告尚未发布的「无补丁窗口期」识别高危安全修复。每道任务给出 5 个仓库与 200 条近期提交（共含 89 个高危静默修复），评测 8 种代理配置各跑 3 次。",
+      "key_points": [
+        "即便表现最好的代理配置仍漏掉 59% 的高危安全修复，89 个修复中有 31 个在所有代理的任意一次尝试中均未被检出。",
+        "漏报原因并非没读到代码：在这 31 个全员漏报的修复中，有 22 个至少有 90% 的改动代码曾直接展示给代理。"
+      ],
+      "why_it_matters": "当前编码代理在缺乏明确 commit 提示的真实安全审计中仍存在严重召回缺口，不能用通用代码代理直接替代专业安全响应与依赖治理流程。",
+      "actionability": "watch",
+      "importance": 4,
+      "sources": [
+        {
+          "title": "PatchlessBench: Can Coding Agents Spot High-Severity Fixes Inside the Patchless Window?",
+          "url": "https://arxiv.org/abs/2612.13924",
+          "kind": "primary",
+          "publisher": "arXiv",
+          "published_at": "2026-12-08"
+        }
+      ],
+      "tags": [
+        "security-benchmark",
+        "coding-agent",
+        "supply-chain",
+        "arxiv"
+      ]
+    },
+    {
+      "id": "2026-12-14-config2weights-llm-init",
+      "category": "research",
+      "title": "Config2Weights：按架构配置直接生成大模型初始权重",
+      "summary": "论文提出权重空间生成框架 Config2Weights，从已有预训练 LLM 权重集合中学习映射，根据新模型的架构配置（及可选任务嵌入）直接合成全模型初始权重或 LoRA 适配器，支持直接映射与基于条件 VAE 的潜空间流两种变体。",
+      "key_points": [
+        "在未见过的 Llama 模型上，生成的 LoRA 适配器相比随机初始化将最终 HellaSwag 准确率提升最高 12.35 个百分点。",
+        "在 GPT-2 测试困惑度上达到 115.8–131.0（对比 LoGAH 为 454.3–552.2），在未见 ARC-Challenge 上以单一共享生成器领先 Drag-and-Drop LLMs 超过 9 个百分点。",
+        "还能零微调为 8 种未见过的机器人策略架构生成可用初始策略，为新架构冷启动预训练提供新路线。"
+      ],
+      "why_it_matters": "若「按配置生成高质量热启动权重」持续成熟，未来迭代定制小模型与新架构时有望大幅砍掉从零预训练的早期算力浪费。",
+      "actionability": "watch",
+      "importance": 4,
+      "sources": [
+        {
+          "title": "Config2Weights: Generating LLM Initializations from Architecture Configurations",
+          "url": "https://arxiv.org/abs/2612.18451",
+          "kind": "primary",
+          "publisher": "arXiv",
+          "published_at": "2026-12-11"
+        }
+      ],
+      "tags": [
+        "weight-generation",
+        "initialization",
+        "lora",
+        "arxiv"
+      ]
+    }
+  ],
+  "experiments": [
+    "2026-12-14-agent-log-write-amp"
+  ]
+}
