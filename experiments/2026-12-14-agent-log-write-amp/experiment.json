@@ -1,0 +1,15 @@
+{
+  "id": "2026-12-14-agent-log-write-amp",
+  "title": "Agent 后台任务日志 O(N^2) 全量重写 vs 追加写入写放大实测",
+  "goal": "复现 Antigravity CLI #1641 的后台任务日志写放大问题：在真实临时文件上对比每秒截断重写整份日志与增量追加写入的写盘字节数、写放大倍数及耗时，并推演 25 MB 长跑任务的累计写盘量。",
+  "related_item": "2026-12-14-agent-harness-log-write-amplification",
+  "runtime": "python",
+  "entry": "python3 main.py",
+  "timeout_seconds": 60,
+  "expected": "400 次 1 KB 刷新中全量重写写放大超过 200 倍，25 MB 长跑任务理论写盘超 300 GB，而追加写入恒为 1.0 倍。",
+  "tags": [
+    "agent-harness",
+    "write-amplification",
+    "disk-io"
+  ]
+}
