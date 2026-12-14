@@ -1,0 +1,15 @@
+{
+  "id": "2026-12-14-agent-log-write-amp",
+  "ran_at": "2026-12-14T21:00:59+00:00",
+  "runner": "Linux x86_64",
+  "runtime": "python",
+  "entry": "python3 main.py",
+  "runtime_version": "Python 3.12.16",
+  "install_seconds": 0.9,
+  "packages": [],
+  "status": "passed",
+  "exit_code": 0,
+  "duration_seconds": 0.1,
+  "stdout": "{\n  \"benchmark_real_disk\": {\n    \"chunk_bytes\": 1024,\n    \"ticks\": 400,\n    \"full_rewrite\": {\n      \"strategy\": \"full_rewrite\",\n      \"ticks\": 400,\n      \"final_file_bytes\": 409600,\n      \"total_written_bytes\": 82124800,\n      \"write_amplification\": 200.5,\n      \"elapsed_ms\": 57.4\n    },\n    \"append_only\": {\n      \"strategy\": \"append_only\",\n      \"ticks\": 400,\n      \"final_file_bytes\": 409600,\n      \"total_written_bytes\": 409600,\n      \"write_amplification\": 1.0,\n      \"elapsed_ms\": 0.41\n    },\n    \"bytes_reduction_ratio\": 200.5\n  },\n  \"projection_25mb_task\": {\n    \"target_log_mb\": 25,\n    \"chunk_bytes\": 1024,\n    \"ticks\": 25600,\n    \"full_rewrite_gb\": 312.51,\n    \"append_only_gb\": 0.0244,\n    \"write_amplification\": 12800.5\n  },\n  \"verdict\": \"PASS: append-only eliminates O(N^2) write amplification\"\n}\n",
+  "stderr": ""
+}
