@@ -1,0 +1,15 @@
+{
+  "id": "2026-12-15-stochastic-rounding-rl",
+  "ran_at": "2026-12-15T20:57:49+00:00",
+  "runner": "Linux x86_64",
+  "runtime": "python",
+  "entry": "python3 main.py",
+  "runtime_version": "Python 3.12.16",
+  "install_seconds": 0.4,
+  "packages": [],
+  "status": "passed",
+  "exit_code": 0,
+  "duration_seconds": 0.2,
+  "stdout": "[PASS] 半步长内同步：最近舍入捕获 0% 更新，随机舍入保留接近真实漂移\n[PASS] 200 步低精度迭代：最近舍入完全卡死（捕获率 0%），随机舍入捕获率超 95%\n[PASS] 群体均值误差：随机舍入相比最近舍入降低超过 20 倍\nMETRIC: 半步长内权重移动比例 (RTN) = 0.0 %\nMETRIC: 半步长内权重移动比例 (随机舍入) = 38.4 %\nMETRIC: 200 步更新捕获率 (RTN) = 0.0 %\nMETRIC: 200 步更新捕获率 (随机舍入) = 101.3 %\nMETRIC: 200 步均值绝对误差 (RTN) = 0.4000 units\nMETRIC: 200 步均值绝对误差 (随机舍入) = 0.0054 units\nRESULT: 4-bit 网格下最近舍入吞噬 100% 微小 RL 更新（误差 0.4000），随机舍入无偏捕获 101.3% 目标漂移（误差仅 0.0054）。\n",
+  "stderr": ""
+}
