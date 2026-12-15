@@ -1,0 +1,15 @@
+{
+  "id": "2026-12-15-stochastic-rounding-rl",
+  "title": "4-bit 低精度 RL 权重同步：最近舍入 vs 随机舍入离线实测",
+  "goal": "复现 arXiv:2612.18291 的核心机制：在 4-bit 量化网格上模拟 200 步微小 RL 梯度更新，对比最近舍入（RTN）与随机舍入（Stochastic Rounding）在权重更新保留率、群体均值误差与均方误差上的差异。",
+  "related_item": "2026-12-15-stochastic-rounding-low-precision-rl",
+  "runtime": "python",
+  "entry": "python3 main.py",
+  "timeout_seconds": 60,
+  "expected": "最近舍入下所有小于半步长的 RL 微调更新全部被吞噬（0% 权重移动），而随机舍入无偏追踪主权重方向且群体均值误差缩小超过一个数量级。",
+  "tags": [
+    "rl",
+    "quantization",
+    "stochastic-rounding"
+  ]
+}

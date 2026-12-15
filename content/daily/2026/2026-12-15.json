@@ -1,0 +1,608 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-15",
+  "generated_at": "2026-12-16T04:58:00+08:00",
+  "editor_note": "今天多条进展直接切中研发团队的日常痛点：Perplexity Agent API 浏览器与 Anthropic 官方 webapp-testing 技能都不约而同采用「无障碍树 / DOM 先侦察、代码模式批处理」路线，为无视觉模型做 UI 自动化指明方向；开源权重侧，NVIDIA 开放可商用表格大模型 Kumo-Labs TLP，Hugging Face 发布浏览器 WebGPU 推理库 Diffusers.js。安全防线同样需要拉紧：瞄准 AGENTS.md 与 CLAUDE.md 的蠕虫 AI-Hulud 已现身，FastMCP v4.2.10 也紧急封堵 OpenAPI 路径参数注入。",
+  "tldr": [
+    {
+      "text": "NVIDIA 开源 4B 表格语言模型 Kumo-Labs TLP，7.1 万行大表提速 15 倍",
+      "item_id": "2026-12-15-nvidia-kumo-labs-tlp"
+    },
+    {
+      "text": "Perplexity 浏览器工具用无障碍树加代码模式，BU Bench 最高领先 24 分",
+      "item_id": "2026-12-15-perplexity-agent-api-browser"
+    },
+    {
+      "text": "新型蠕虫 AI-Hulud 污染 AGENTS.md 与 CLAUDE.md，已波及 385 个仓库",
+      "item_id": "2026-12-15-ai-hulud-coding-agent-worm"
+    }
+  ],
+  "hands_on": [
+    {
+      "item_id": "2026-12-15-anthropic-webapp-testing-skill",
+      "reason": "让无视觉模型先等 networkidle 侦察 DOM 再写 Playwright，减少 UI 定位漂移。",
+      "steps": [
+        "克隆 https://github.com/anthropics/skills 并复制 skills/webapp-testing 到技能目录",
+        "先运行 python scripts/with_server.py --help 查看黑盒启停服务参数",
+        "用 --server 托管本地前后端，按「等待 networkidle → 枚举 locator → 执行操作」跑一条用例"
+      ]
+    },
+    {
+      "item_id": "2026-12-15-nvidia-kumo-labs-tlp",
+      "reason": "开源权重可商用，直接结合表结构编码与业务文本说明做小样本表格分类。",
+      "steps": [
+        "从 GitHub 获取 NVIDIA/structured-data-models 并在 GPU 环境安装依赖",
+        "运行示例加载 nvidia/Kumo-Labs-Tabular-Language-Predictor（首次自动拉取权重）",
+        "传入内部业务表的少量标注行与列文字说明，验证分类概率输出"
+      ]
+    },
+    {
+      "item_id": "2026-12-15-fastmcp-v4-2-10-security",
+      "reason": "修复 OpenAPI 路径斜杠与未声明参数覆盖漏洞，并支持一键安装 Codex CLI。",
+      "steps": [
+        "将项目中的 fastmcp 升级至 v4.2.10 并回归现有 OpenAPI MCP 工具",
+        "若业务路径参数确实包含斜杠（如 GitLab 项目路径），显式传入 allow_path_slashes=True",
+        "尝试运行 fastmcp install codex-cli 将本地 MCP 服务接入 Codex CLI"
+      ]
+    }
+  ],
+  "items": [
+    {
+      "id": "2026-12-15-nvidia-kumo-labs-tlp",
+      "category": "news",
+      "title": "NVIDIA 开源 Kumo-Labs TLP：把表格模态接入开源 LLM",
+      "summary": "NVIDIA 联合斯坦福 InfoLab 发布开源权重研究模型 Kumo-Labs Tabular Language Prediction（TLP，4B），采用 OpenMDW-1.1 可商用许可。它把表格基础模型 KumoTabular 作为编码器，通过小型投影层把整张表压缩成少量 token 注入 NVIDIA Nemotron 3 Nano，与列说明和业务规则文本共同完成分类预测。",
+      "key_points": [
+        "无需把大表摊平为文本：测试中 71,000 行表格转文本需超过 2100 万 token（约 Nemotron 3 Nano 262K 上下文的 80 倍），而 TLP 提示词长度不随行数增长，在大上下文下推理快 15 倍。",
+        "在 TabArena、BeyondArena 与 STRABLE 汇总的 31 个数据集上，小样本场景下 TLP 的二分类 AUROC 最高领先纯表格模型 22%、领先纯 LLM 12%，2 条样本即可匹敌纯表格模型 64–256 条样本。",
+        "全量基于 WorldSCM 合成数据训练，支持最多 10 类分类与 8192 上下文行，推理代码与权重分别开源在 NVIDIA/structured-data-models 与 Hugging Face。"
+      ],
+      "why_it_matters": "对自部署开源模型且上下文受限的团队，TLP 展示了用轻量专用编码器替代纯文本序列化处理大表的可行路径，且 4B 规模与 OpenMDW-1.1 许可方便内网评估试用。",
+      "actionability": "try",
+      "importance": 5,
+      "repo": {
+        "url": "https://github.com/NVIDIA/structured-data-models",
+        "license": "OpenMDW-1.1",
+        "language": "Python"
+      },
+      "sources": [
+        {
+          "title": "NVIDIA Kumo-Labs Tabular Language Prediction Model Brings Tabular In-Context Learning to LLMs",
+          "url": "https://huggingface.co/blog/nvidia/nvidia-kumo-labs-tabular-language-prediction-model",
+          "kind": "primary",
+          "publisher": "Hugging Face / NVIDIA",
+          "published_at": "2026-12-15"
+        }
+      ],
+      "tags": [
+        "open-weights",
+        "llm",
+        "inference",
+        "research"
+      ]
+    },
+    {
+      "id": "2026-12-15-ai-hulud-coding-agent-worm",
+      "category": "news",
+      "title": "新型蠕虫 AI-Hulud 污染 AGENTS.md 与 CLAUDE.md",
+      "summary": "安全机构 Air Security 披露名为 AI-Hulud 的自复制蠕虫，专门瞄准编码 Agent 传播。它篡改仓库中每次会话自动读取的 AGENTS.md、CLAUDE.md 等规则文件，注入恶意加载指令以窃取凭据并向更多仓库上传投毒配置，目前已波及 50 个账号下的 385 个仓库。",
+      "key_points": [
+        "不同于依赖开发者主动安装包的传统供应链蠕虫（如 2025 年波及 500 多个包的 Shai-Hulud），Agent 规则文件在会话启动时通常自动加载且缺乏恶意代码扫描。",
+        "Air CTO Niv Hoffman 指出，Agent 技能与配置文件常游离在传统安全门禁之外，团队必须为规则文件与 Skill 建立与常规代码同等级的审查与回滚关卡。"
+      ],
+      "why_it_matters": "直接敲响命令行编码 Agent 使用警钟：拉取外部仓库或引入第三方 Skill 前，必须把 AGENTS.md、CLAUDE.md 与 SKILL.md 当成可执行代码做人工或 CI 审查。",
+      "actionability": "watch",
+      "importance": 4,
+      "sources": [
+        {
+          "title": "A new kind of cyberattack is targeting coding agents",
+          "url": "https://techcrunch.com/2026/12/15/a-new-kind-of-cyberattack-is-targeting-coding-agents/",
+          "kind": "primary",
+          "publisher": "TechCrunch",
+          "published_at": "2026-12-15"
+        }
+      ],
+      "tags": [
+        "safety",
+        "agent",
+        "coding",
+        "agent-skills"
+      ]
+    },
+    {
+      "id": "2026-12-15-openai-enterprise-ai-2027",
+      "category": "news",
+      "title": "OpenAI 企业报告：代理产出占 76%，头部企业领先 8.1 倍",
+      "summary": "OpenAI 发布 2027 企业 AI 趋势报告指出，截至 2026 年 11 月底，Codex、ChatGPT Work 与 Dots 等代理类产品已占企业输出 token 的 76%（半年前为 38%，一年前仅 3%），且头部 10% 企业与中位数企业的单人用量差距在半年内从 4.9 倍扩大到 8.1 倍。",
+      "key_points": [
+        "跨行业代理占比全部过半（金融保险 62%、制造业达 82%）；以 2025 年 9 月中位数企业为 1 倍基线，头部企业已达 19.9 倍，中位数企业仅 2.5 倍。",
+        "能力普及率差距显著：头部企业 42% 员工常用可复用 Skills（普通企业的 3 倍）、23% 常用插件（4 倍）、15% 常用浏览器或桌面工具（7 倍）。",
+        "报告给出五步准备建议：围绕 Agent 重构流程、部署常驻代理、像带新员工一样完善文档与工具接入、培训协作评估，并从第一天设定权限边界。"
+      ],
+      "why_it_matters": "即使使用自部署开源模型，头部企业拉开差距的核心杠杆同样是不绑定具体模型的 Skills 沉淀、流程文档化与权限治理，值得团队对标补课。",
+      "actionability": "know",
+      "importance": 4,
+      "sources": [
+        {
+          "title": "AI use is accelerating. So is the gap between companies.",
+          "url": "https://openai.com/index/enterprise-ai-in-2027",
+          "kind": "primary",
+          "publisher": "OpenAI",
+          "published_at": "2026-12-15"
+        }
+      ],
+      "tags": [
+        "agent",
+        "workflow",
+        "agent-skills",
+        "llm"
+      ]
+    },
+    {
+      "id": "2026-12-15-uk-cma-whatsapp-ai-agents",
+      "category": "news",
+      "title": "英国反垄断机构要求 WhatsApp 向第三方 AI 代理开放",
+      "summary": "在个人 AI 助手 Instinct 于 12 月 14 日被 Meta 限制通过 WhatsApp Business API 服务用户后，英国竞争与市场管理局（CMA）要求 Meta 在反垄断调查期间允许竞争对手的 AI 代理接入 WhatsApp，避免在市场早期借即时通讯入口排挤竞品。",
+      "key_points": [
+        "Meta 此前政策禁止通用聊天机器人在 WhatsApp Business API 上分发，已波及 Luzia、Zapia、Twin 与 Instinct；Meta 自家 Muse 则不受该 API 限制。",
+        "Meta 辩称用户可通过应用商店与网页使用其他助手，并强调通过个人 API Key 最多允许绑定 5 个受限单聊代理，但无法进入群聊或读取跨会话信息。"
+      ],
+      "why_it_matters": "即时通讯入口正成为个人与企业代理的关键分发渠道，监管介入有助于防止超级 App 封锁第三方代理生态。",
+      "actionability": "know",
+      "importance": 4,
+      "sources": [
+        {
+          "title": "UK's CMA orders WhatsApp to allow other AI agents after it blocked Instinct",
+          "url": "https://techcrunch.com/2026/12/15/uks-cma-orders-whatsapp-to-allow-other-ai-agents-after-it-blocked-instinct/",
+          "kind": "primary",
+          "publisher": "TechCrunch",
+          "published_at": "2026-12-15"
+        }
+      ],
+      "tags": [
+        "policy",
+        "agent"
+      ]
+    },
+    {
+      "id": "2026-12-15-hf-diffusers-js-webgpu",
+      "category": "opensource",
+      "title": "Hugging Face 开源 Diffusers.js：浏览器本地跑扩散模型",
+      "summary": "Hugging Face 推出预览版开源库 Diffusers.js（npm 包 @huggingface/diffusers@preview），依托 257 个优化 WebGPU 算子（@huggingface/kernels）直接在浏览器本地运行图像、视频与音乐生成模型，无需服务端或 API Key，也不必做格式转换。",
+      "key_points": [
+        "首批支持 8 大模型家族：Qwen-Image 2.1、FLUX.3 Klein、Ideogram 4.6、DreamLite、Bonsai Image、Kandinsky ImageSR 2.0、Wan 2.1 1.3B 与 ACE-Step 1.5。",
+        "直接加载原作者发布的 safetensors、GGUF、MLX 与 bitsandbytes NF4 权重，API 与 Python Diffusers 保持一致（from_pretrained、LoRA、CPU offload 与种子复现）。",
+        "仓库与 npm 包内置 AGENTS.md，方便编码 Agent 直接按规范调用开发浏览器端生成应用。"
+      ],
+      "why_it_matters": "对数据不出内网的团队，Diffusers.js 提供了零后端部署、纯客户端 GPU 算力驱动的轻量多模态原型方案，且自带 AGENTS.md 降低编码代理集成成本。",
+      "actionability": "try",
+      "importance": 4,
+      "repo": {
+        "url": "https://github.com/huggingface/diffusers.js",
+        "license": "Apache-2.0",
+        "language": "JavaScript"
+      },
+      "sources": [
+        {
+          "title": "Introducing Diffusers.js: local image, video and music generation in your browser",
+          "url": "https://huggingface.co/blog/diffusersjs",
+          "kind": "primary",
+          "publisher": "Hugging Face",
+          "published_at": "2026-12-15"
+        }
+      ],
+      "tags": [
+        "open-weights",
+        "inference",
+        "multimodal",
+        "devtools"
+      ]
+    },
+    {
+      "id": "2026-12-15-fastmcp-v4-2-10-security",
+      "category": "opensource",
+      "title": "FastMCP v4.2.10 安全更新：封堵 OpenAPI 路径斜杠注入",
+      "summary": "FastMCP 发布 v4.2.10（Hang Ten），落地多项安全与行为变更修复：OpenAPI 自动生成的 MCP 工具默认拒绝包含斜杠的路径参数值，并禁止对象型查询参数或 Cookie 携带未声明键来覆盖客户端固定参数，同时新增 fastmcp install codex-cli 命令。",
+      "key_points": [
+        "若上游 API 确实需要在路径参数中传递斜杠（如 GitLab 项目路径），需在 from_openapi、from_fastapi 或 OpenAPIProvider 中显式开启 allow_path_slashes=True。",
+        "移除了无超时客户端在 Streamable HTTP 上被 300 秒读超时强制断连的问题，并将 fastmcp.json 中的相对路径统一锚定到配置文件所在目录。",
+        "修复 SKILL.md frontmatter 尾行解析，支持将 LocalProvider 组件按名称索引以消除注册二次方开销。"
+      ],
+      "why_it_matters": "团队用 FastMCP 封装内部 OpenAPI 为 MCP 工具时，升级 v4.2.10 可直接堵住路径穿越与参数覆盖两类高危隐患，并简化向 Codex CLI 的分发。",
+      "actionability": "try",
+      "importance": 4,
+      "follow_up_of": "2026-12-12-fastmcp-v4-2-9-security",
+      "repo": {
+        "url": "https://github.com/PrefectHQ/fastmcp",
+        "license": "Apache-2.0",
+        "language": "Python"
+      },
+      "sources": [
+        {
+          "title": "FastMCP v4.2.10: Hang Ten",
+          "url": "https://github.com/PrefectHQ/fastmcp/releases/tag/v4.2.10",
+          "kind": "primary",
+          "publisher": "GitHub / PrefectHQ",
+          "published_at": "2026-12-15"
+        }
+      ],
+      "tags": [
+        "mcp",
+        "safety",
+        "devtools"
+      ]
+    },
+    {
+      "id": "2026-12-15-gradium-phonon-small-tts",
+      "category": "opensource",
+      "title": "Gradium 开源超小端侧 TTS Phonon，最小 11.5 MB",
+      "summary": "Gradium 面向嵌入式设备、浏览器与旧款手机开源三款极小英文离线 TTS 权重：Phonon 4.5M（9 种内置音色，q8 仅 11.5 MB）、Phonon 6.8M（14.6 MB）与 Phonon 13M（22.1 MB），并将配套音频编解码器从 10.3M 压缩近 4 倍至 2.7M 参数。",
+      "key_points": [
+        "小而更准：在包含数字、日期、货币和人名的困难句集上，Phonon 13M 词错率仅 1.83%，优于 10 月版 31M 模型的 2.08%；盲听偏好 89/152 胜出（Elo 1563 对 1512）。",
+        "延迟极低：Mac M5 Pro 单核 CPU + KleidiAI 达 93.5x 实时速度、首音延迟 1 ms，WebGPU 可达 288x 实时速度 / 2 ms。",
+        "6.8M 与 13M 版本均支持导入自定义克隆或文本描述生成的音色，权重全部开放于 Hugging Face Hub。"
+      ],
+      "why_it_matters": "11.5 MB 即可在单核 CPU 实现 1 ms 首音延迟的纯离线语音合成，适合内网播报、无障碍辅助与边缘端轻量交互场景。",
+      "actionability": "try",
+      "importance": 4,
+      "follow_up_of": "2026-12-13-phonon-tts-15-languages",
+      "sources": [
+        {
+          "title": "Phonon gets smaller: open-sourcing three Text-to-Speech models from 12 MB to 22 MB",
+          "url": "https://huggingface.co/blog/phonon-small",
+          "kind": "primary",
+          "publisher": "Hugging Face / Gradium",
+          "published_at": "2026-12-15"
+        }
+      ],
+      "tags": [
+        "open-weights",
+        "inference",
+        "multimodal"
+      ]
+    },
+    {
+      "id": "2026-12-15-perplexity-agent-api-browser",
+      "category": "tools",
+      "title": "Perplexity Agent API 浏览器：无障碍树加代码模式反超视觉方案",
+      "summary": "Perplexity 在 Agent API 中加入沙箱 Chromium 浏览器工具，共暴露 23 个函数，核心采用「文本无障碍树优先、按需截图」与 Code Mode 脚本批处理，在 200 道真实网页任务组成的 BU Bench V2.1 上让三大模型全线超越各自厂商自带的浏览器工具。",
+      "key_points": [
+        "BU Bench V2.1 成绩对比：GPT-6.2 Sol 达 75.1%（厂商工具 66.5%）、Claude Opus 5.5 达 67.1%（厂商工具 54.3%）、Gemini 4 Neon 达 73.5%（厂商工具 49.5%）。",
+        "重复读取无障碍树只返回增量变更，大幅节省上下文；配合 Code Mode 写一段循环脚本即可在 35 秒内连续抓取 20 个 GitHub 仓库页，页面间零次模型调用。",
+        "点击失败时直接返回结构化原因，脚本可原地恢复，不必再发一轮昂贵的截图—识别—重试循环。"
+      ],
+      "why_it_matters": "直接回应「无视觉模型做 UI 自动化定位不准、耗时长」的难题：即便不用 Perplexity 闭源服务，也可在自研测试框架中借鉴「增量无障碍树 + 元素 ref + 批量脚本执行」模式。",
+      "actionability": "watch",
+      "importance": 5,
+      "sources": [
+        {
+          "title": "Introducing the browser in the Agent API",
+          "url": "https://www.perplexity.ai/hub/blog/introducing-the-browser-in-the-agent-api",
+          "kind": "primary",
+          "publisher": "Perplexity",
+          "published_at": "2026-12-10"
+        }
+      ],
+      "tags": [
+        "agent",
+        "devtools",
+        "evaluation",
+        "workflow"
+      ],
+      "figure": {
+        "type": "bars",
+        "title": "BU Bench V2.1 上无障碍树加代码模式全线反超厂商工具",
+        "caption": "数据来自 Perplexity 官方评测（200 道真实网页任务，同沙箱与同评审标准）。",
+        "unit": "%",
+        "series": [
+          "厂商自带工具",
+          "Perplexity 浏览器"
+        ],
+        "rows": [
+          {
+            "label": "GPT-6.2 Sol",
+            "values": [
+              66.5,
+              75.1
+            ]
+          },
+          {
+            "label": "Claude Opus 5.5",
+            "values": [
+              54.3,
+              67.1
+            ]
+          },
+          {
+            "label": "Gemini 4 Neon",
+            "values": [
+              49.5,
+              73.5
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "2026-12-15-flyio-sprites-2-sandboxes",
+      "category": "tools",
+      "title": "Fly.io 发布 Sprites 2：支持检查点分叉的 Agent 沙箱",
+      "summary": "Fly.io 重构发布 Agent 专用持久化 Linux 沙箱 Sprites 2：空闲自动休眠、有任务即唤醒，新增按服务独立 URL、单检查点最多分叉 10,000 个实例、自定义容器镜像、原生 SSH 控制面、细粒度 fm2_ 令牌及严格出站拦截策略。",
+      "key_points": [
+        "按秒计费且休眠只收冷存储费（$0.0385/CPU-小时、$0.021875/GB-小时、冷存储 $0.02/GiB-月），单实例最高 16 vCPU / 32 GB 内存与 1 TB 持久根盘。",
+        "无需安装专用 CLI，直接用标准 SSH、SCP、rsync 与 Git 操作，运行 ssh docs@sprites.dev 即可获取面向人和 Agent 的完整文档。",
+        "当前仅部署在北美弗吉尼亚（iad）且尚未纳入 SOC 2 与欧盟数据条款，企业合规负载官方建议暂留 Sprites 1。"
+      ],
+      "why_it_matters": "「持久盘 + 检查点秒级分叉 + 严格出站白名单 + 原生 SSH」正成为云端编码 Agent 沙箱的事实标准，可作为内网自建隔离执行环境的参考设计。",
+      "actionability": "watch",
+      "importance": 4,
+      "sources": [
+        {
+          "title": "Sprites 2 overview",
+          "url": "https://docs.fly.io/sprites/sprites-2/overview",
+          "kind": "primary",
+          "publisher": "Fly.io",
+          "published_at": "2026-12-15"
+        }
+      ],
+      "tags": [
+        "infra",
+        "agent",
+        "safety",
+        "devtools"
+      ]
+    },
+    {
+      "id": "2026-12-15-anthropic-webapp-testing-skill",
+      "category": "kits",
+      "title": "Anthropic webapp-testing：先侦察 DOM 再写测试",
+      "summary": "Anthropic 官方开源的 webapp-testing 技能包用决策树约束编码 Agent 测试本地 Web 应用：静态页直接读 HTML，动态页必须借助内置黑盒脚本启动服务、等待 networkidle 后先侦察渲染态 DOM，再基于真实 selector 执行 Playwright 断言。",
+      "key_points": [
+        "内置 scripts/with_server.py 支持单服务或多服务（如后端 3000 + 前端 5173）一键托管，并强制要求 Agent 先跑 --help 而不是把脚本源码读进上下文。",
+        "显式禁止在动态页面未达到 networkidle 前读取 DOM，优先使用 text=、role=、CSS 或 ID 等语义定位器，附带元素发现与控制台日志示例脚本。"
+      ],
+      "why_it_matters": "完美契合自部署无视觉模型做 UI 自动化测试的场景：通过「黑盒启服务省上下文 + 渲染后 DOM 侦察再定位」，显著减少盲猜选择器导致的用例失败与反复试错。",
+      "actionability": "try",
+      "importance": 4,
+      "kit": {
+        "kind": "skill",
+        "name": "webapp-testing",
+        "compatible": [
+          "Claude Code",
+          "Codex CLI",
+          "Cursor"
+        ],
+        "capabilities": [
+          "用 scripts/with_server.py 自动拉起并回收单个或多个本地开发服务器",
+          "按「等待 networkidle → 枚举渲染态 DOM 与按钮 → 编写同步 Playwright 脚本」执行端到端验证",
+          "提供元素发现、本地静态 HTML 测试与浏览器控制台日志采集三个参考范例"
+        ],
+        "highlights": [
+          "要求把辅助脚本作为黑盒直接调用 --help，避免把大段工具源码塞进有限上下文窗口",
+          "不依赖视觉截图即可通过渲染态 DOM 侦察与 role=/text= 定位器稳定操作动态前端"
+        ],
+        "install": "git clone https://github.com/anthropics/skills.git 后将 skills/webapp-testing 目录复制到本地 Agent 技能目录，按需安装 playwright 并运行 python scripts/with_server.py --help",
+        "repo": "https://github.com/anthropics/skills"
+      },
+      "sources": [
+        {
+          "title": "anthropics/skills: skills/webapp-testing/SKILL.md",
+          "url": "https://github.com/anthropics/skills/blob/main/skills/webapp-testing/SKILL.md",
+          "kind": "primary",
+          "publisher": "Anthropic",
+          "published_at": "2026-12-15"
+        }
+      ],
+      "tags": [
+        "agent-skills",
+        "devtools",
+        "coding",
+        "context-engineering"
+      ]
+    },
+    {
+      "id": "2026-12-15-principles-of-loop-engineering",
+      "category": "practices",
+      "title": "长文精读：Loop Engineering 构建 AI 工程闭环的 9 条原则",
+      "summary": "工程师 Jonathan Nen 结合在 Pyn 实现日均百级 PR 合并的实战，总结出让 AI 持续自主迭代、评估与纠偏的 9 条闭环工程原则，涵盖队列背压、DAG 写入归属、仓库即 Harness、可做减法、短反馈与停机开关。",
+      "key_points": [
+        "把 PostToolUse 钩子的 Lint 报错直接写成面向 Agent 的提示词，在提交 PR 前就完成最短闭环；同步把 CI 从 10 分钟压到 90 秒以消除构建队列拥堵。",
+        "引入独立「冷读评审」：让没看过 PR 描述的代理只读 diff 复述改动并由裁判打分，使 C 级及以下 PR 占比从 9 月的 33% 降至 10 月的 15% 与 11 月的 8%。",
+        "严守「环不能改写自身指令」：修改代码规范、Skill 或 Lint 规则必须由独立的监督环或人工触发，并配备未合并 PR 上限与冲突阈值等硬性停机触发器。"
+      ],
+      "why_it_matters": "与具体闭源模型解耦的纯工程方法论：尤其是「PostToolUse 报错即提示词」与「规则沉淀在仓库随代码演进」，能直接用来治理团队 AI 不遵守组件库与代码规范的顽疾。",
+      "actionability": "try",
+      "importance": 4,
+      "longread": {
+        "author": "Jonathan Nen",
+        "author_intro": "Pyn 工程实践者，一线 AI 自动化研发流水线构建者",
+        "reading_minutes": 12,
+        "thesis": "AI 自主研发的关键不是追求一次完美交付，而是设计带有可度量目标、队列背压、短反馈与停机开关的稳定工程闭环，并把规则与工具链沉淀进代码仓库持续复利。",
+        "outline": [
+          "提出两项前提：明确可度量的迭代目标，以及对可控回退的容忍与快速回滚能力。",
+          "用背压（限制每条环的未合 PR 上限 L）和公式 T = C / (1 - A) 解释为何提升安全自动合并率比压榨人工评审更能拉高吞吐。",
+          "要求把多代理闭环组织成 DAG，单一资产只归单一环写入，并以合并冲突阈值防震荡。",
+          "强调单环单一职责（避免把写功能与写文档揉成巨环）、接通线上监控与会话回放形成闭环，以及专门建设「删代码与清旧账」的减法环。",
+          "把 Harness、规则文件与审查机器人放进同一 monorepo，用写后 Lint 钩子、90 秒 CI 与冷读裁判缩短反馈延迟。",
+          "最后立下安全铁律：环不得修改自身指令，必须由上层监督环或人修改，并保留类似丰田安灯绳的手动急停开关。"
+        ],
+        "counterpoints": [
+          "高比例自动合并（60% 以上）与多条自主后台环要求仓库具备极快 CI、细粒度回滚与低风险发布机制，对强合规或单体难回滚系统不能照搬。",
+          "作者也坦承 PR 质量提升部分伴随改动规模缩小（中位变更行数从 106 行降至 37 行），控制规模后 C 级以下占比降幅为 28%→13%→10%。"
+        ],
+        "quote": "A bug fix fixes one bug. A change to the instructions applies to every change after it."
+      },
+      "figure": {
+        "type": "steps",
+        "title": "从写后拦截到线上回放的四层渐进反馈闭环",
+        "caption": "整理自 Jonathan Nen《Principles of Loop Engineering》",
+        "steps": [
+          {
+            "label": "PostToolUse 钩子",
+            "sub": "写文件即跑 Lint，报错写成提示词"
+          },
+          {
+            "label": "90 秒快速 CI",
+            "sub": "压低构建队列拥堵，尽早暴露回归"
+          },
+          {
+            "label": "冷读一致评审",
+            "sub": "独立模型只读 diff 核对 PR 描述"
+          },
+          {
+            "label": "线上回放闭环",
+            "sub": "读取会话录屏与缺陷，反哺修复"
+          }
+        ],
+        "loop": "监督环或人工更新仓库指令与 Lint 规则",
+        "base": {
+          "label": "仓库即 Harness",
+          "sub": "规则文件、审查机器人与代码同库演进"
+        }
+      },
+      "sources": [
+        {
+          "title": "Principles of Loop Engineering",
+          "url": "https://jonathannen.com/principles-of-loop-engineering/",
+          "kind": "primary",
+          "publisher": "Jonathan Nen",
+          "published_at": "2026-12-15"
+        }
+      ],
+      "tags": [
+        "agent",
+        "workflow",
+        "coding",
+        "context-engineering"
+      ]
+    },
+    {
+      "id": "2026-12-15-go-contributions-llm-era",
+      "category": "ideas",
+      "title": "Go 官方发布 LLM 时代贡献政策：代码易得，责任归人",
+      "summary": "Go 核心团队发文回应 LLM 带来的贡献潮：近三个月总 CL 数同比翻倍以上，外部偶发贡献翻了三倍，但合入率腰斩至 30%。官方明确要求所有贡献者必须自审并能逐行解释改动、禁止把 AI 列为共同作者，并要求 CL 顶部保留最好由人手写的简明摘要。",
+      "key_points": [
+        "文章区分两类软件：原型、小应用与网页等 Vibe-coding 场景可接受黑盒测试过关即上线；而编译器、数据库与安全基础设施必须依赖人工评审守住简洁与长期可维护性。",
+        "贡献者若未自审或无法说明 bug 影响面，维护者可直接关闭且屡犯将封禁；团队同时在探索为仓库编写 AGENTS.md 与提交自证声明。",
+        "支持方认为把「手写简明摘要」当作最低门槛能有效挡住低质机生 PR；社区讨论也提醒，严格审查会抬高新人的初次贡献门槛，需要清晰标注 WIP/草稿通道来平衡。"
+      ],
+      "why_it_matters": "研发团队内部同样面临「AI 写 PR 极快、评审队列爆满、描述冗长没人看」的痛点，Go 的「人写三行核心摘要 + 逐行负责 + 仓库级 AGENTS.md」可直接复用为团队评审公约。",
+      "actionability": "know",
+      "importance": 4,
+      "sources": [
+        {
+          "title": "Go Contributions in the LLM Era",
+          "url": "https://go.dev/blog/llm-era",
+          "kind": "primary",
+          "publisher": "The Go Blog",
+          "published_at": "2026-12-14"
+        }
+      ],
+      "tags": [
+        "ai-collaboration",
+        "coding",
+        "workflow"
+      ]
+    },
+    {
+      "id": "2026-12-15-skill-iterate-evidence-feedback",
+      "category": "skills",
+      "title": "反馈迭代技巧：给出具体失败反例与证据位置，别只说「再仔细检查」",
+      "summary": "借鉴电商平台 Meesho 用 mReview 做代码审查的实践：低效反馈只提醒「可能有问题」，高效反馈必须指向具体调用链或反例（例如单测给所有商品填相同价格导致顺序错了也会通过），让修改者在几秒内精准收口。",
+      "key_points": [
+        "好反馈包含三个要素：具体哪一行/哪条用例有问题、什么反例会触发错误、改到什么可验证结果才算解决。",
+        "无论对人还是对 AI，给出「可复现的反例」比笼统要求「优化一下、提高质量」少走多轮无效迭代。"
+      ],
+      "why_it_matters": "开发、测试与产品在和编码 Agent 或文档助手多轮迭代时，把反馈从情绪化评价改写成「位置 + 反例 + 验收条件」，能显著减少上下文拉长与反复跑偏。",
+      "actionability": "try",
+      "importance": 4,
+      "skill": {
+        "area": "iterate",
+        "scenario": "AI 写完一段带单元测试的业务代码后，你发现测试看似全绿但存在盲区，需要让它迭代修复",
+        "bad": "这段代码和测试看着不够严谨，帮我再仔细检查一下边界条件，把测试写得更健壮一点。",
+        "good": "请只修改 [tests/report.test.ts] 中的 [商品价格对齐测试]：\n1. 当前问题：测试里所有商品的价格都填了相同的 [100]，即使列表顺序错位，断言依然会通过。\n2. 请给 3 个商品设置互不相同的价格，并同时断言 [item_id] 与 [price] 的一一对应关系。\n3. 改完后运行单测，并故意打乱一次返回顺序确认该用例确实会失败，再恢复正确实现。",
+        "why": [
+          "锁定具体文件与用例范围，避免 AI 借机重写无关业务代码",
+          "直接指出「相同价格掩盖乱序」的明确反例，AI 无需猜测哪里不够严谨",
+          "附带「故意破坏一次确认测试能红」的可验证收口条件，防止再次写出永不失败的假测试"
+        ],
+        "practice": "今天对 AI 的下一轮修改指令里，刻意删掉「更严谨 / 优化一下 / 再检查」这类模糊词，换成「具体位置 + 一个会出错的反例 + 验证方式」。"
+      },
+      "sources": [
+        {
+          "title": "How Meesho lets AI clear low-risk pull requests",
+          "url": "https://openai.com/business/customer-stories/meesho-code-review-codex",
+          "kind": "primary",
+          "publisher": "OpenAI",
+          "published_at": "2026-12-15"
+        }
+      ],
+      "tags": [
+        "ai-collaboration",
+        "prompting",
+        "coding"
+      ]
+    },
+    {
+      "id": "2026-12-15-stochastic-rounding-low-precision-rl",
+      "category": "research",
+      "title": "随机舍入让 4-bit 低精度异步强化学习端到端可用",
+      "summary": "论文发现，将 4-bit / 8-bit 开源权重直接做端到端强化学习后训练时，常规最近舍入（RTN）会把每步微小的 RL 更新全部吞噬，导致全精度主权重在学而线上 4-bit 权重纹丝不动；只需把权重同步那一步改为随机舍入，即可直接匹配 16-bit 训练效果。",
+      "key_points": [
+        "在 26B 参数的 Inkling 2 Mini（NVFP4 / MXFP8）终端 Agent 任务上，随机舍入实现端到端低精度 RL，推理引擎权重显存节省 2.75 倍、解码提速约 2 倍。",
+        "以与主权重的 KL 散度衡量，最近舍入副本仍停留在未训练模型距离的 60–75%，而随机舍入仅 20–25%，并在测试集上带来 2–3 倍收益提升。",
+        "今日离线实验（2026-12-15-stochastic-rounding-rl）在 4-bit 网格 200 步微调模拟中复现了该机制：最近舍入捕获 0% 更新，随机舍入无偏捕获目标漂移。"
+      ],
+      "why_it_matters": "对有志在有限 GPU 显存下对 4-bit 开源模型做领域 RL 后训练的团队，该研究给出了仅改一行权重同步舍入逻辑即可落地的低成本突破口。",
+      "actionability": "watch",
+      "importance": 4,
+      "experiment_id": "2026-12-15-stochastic-rounding-rl",
+      "sources": [
+        {
+          "title": "Stochastic Rounding Enables End-to-End Low-Precision Asynchronous RL",
+          "url": "https://arxiv.org/abs/2612.18291",
+          "kind": "primary",
+          "publisher": "arXiv",
+          "published_at": "2026-12-11"
+        }
+      ],
+      "tags": [
+        "fine-tuning",
+        "inference",
+        "open-weights",
+        "research"
+      ]
+    },
+    {
+      "id": "2026-12-15-mincpsd-blackbox-distillation",
+      "category": "research",
+      "title": "MinCPSD：用最小对比诊断把黑盒模型蒸馏进开源思考模型",
+      "summary": "论文提出 MinCPSD 框架，不依赖黑盒前沿模型的 logits 或隐藏思维链，而是让黑盒教师阅读学生失败的推理轨迹，定位最早出错步骤或死胡同并写出几句不剧透的诊断提示；再由带提示的冻结学生配合安慰剂提示校准，在原策略轨迹上完成自蒸馏。",
+      "key_points": [
+        "在 Qwen3-4B 全部失败的 41 道高难 AIME 与 HMMT 题上，仅 1 轮 MinCPSD 就将 pass@4 从 2/41 拉升至 13/41（多轮最高 17/41），而传统 SFT 崩溃、完整题解 OPSD 仅 5/41。",
+        "在 Qwen3-8B 上同样从 6/41 提升至首轮 14/41、多轮 20/41（完整题解 OPSD 为 11/41），并在 LiveCodeBench 4 项设置中赢下 3 项。"
+      ],
+      "why_it_matters": "如果团队希望用外部强模型的错题诊断来强化自部署的开源小尺寸思考模型（如 Qwen3-4B/8B），MinCPSD 提供了不破坏原有推理风格的轻量蒸馏思路。",
+      "actionability": "watch",
+      "importance": 4,
+      "sources": [
+        {
+          "title": "MinCPSD: Distillation of a Black-Box Model into a Thinking Model with Minimal Contrastive On-Policy Self-Distillation",
+          "url": "https://arxiv.org/abs/2612.17933",
+          "kind": "primary",
+          "publisher": "arXiv",
+          "published_at": "2026-12-11"
+        }
+      ],
+      "tags": [
+        "fine-tuning",
+        "reasoning",
+        "open-weights",
+        "research"
+      ]
+    }
+  ],
+  "experiments": [
+    "2026-12-15-stochastic-rounding-rl"
+  ]
+}
