@@ -1,0 +1,15 @@
+{
+  "id": "2026-12-16-skillrefiner-trace-cluster",
+  "title": "SkillRefiner 离线轨迹聚类与护栏提炼：Token 成本与覆盖率实测",
+  "goal": "复现 arXiv:2612.22969（SkillRefiner）的核心工作流：在不重放环境的前提下，对 60 条历史编码 Agent 轨迹执行摘要、失败模式聚类与证据核验护栏生成，对比在线全量重跑方案的 Token 消耗与失败模式拦截覆盖率。",
+  "related_item": "2026-12-16-skillrefiner-offline-trace-refinement",
+  "runtime": "python",
+  "entry": "python3 main.py",
+  "timeout_seconds": 60,
+  "expected": "离线聚类提炼覆盖全部 4 类高频失败模式（100% 证据核验通过），相比逐条在线重放式优化节省超过 10 倍 Token 消耗。",
+  "tags": [
+    "agent-skills",
+    "evaluation",
+    "workflow"
+  ]
+}

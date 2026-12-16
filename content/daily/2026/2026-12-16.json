@@ -1,0 +1,576 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-16",
+  "generated_at": "2026-12-17T04:58:00+08:00",
+  "editor_note": "今天开源推理与本地编码生态迎来双重大版本：llama.cpp v1.2.0 落地服务模式、内置 MCP 扩展与 MoE 缓存优化，Cline v4.1.29 上线本地模型管理页与未信任目录防护，Hugging Face tokenizers v1.0.0 将分词提速最高 50 倍。前沿侧，Google DeepMind 连发网络安全模型 Gemini Titanium、决策模型 Gemini Decision 2 与全双工语音模型 Gemini Live Duplex 1；长文精读则聚焦 fast.ai 对「先找对问题、再求解」的深度反思。",
+  "tldr": [
+    {
+      "text": "llama.cpp v1.2.0 发布，新增服务模式、内置 MCP 与新模型支持",
+      "item_id": "2026-12-16-llamacpp-v1-2-0-service-mcp"
+    },
+    {
+      "text": "DeepMind 发布网络防御模型 Gemini Titanium，SEC-bench Pro 达 92.2%",
+      "item_id": "2026-12-16-google-deepmind-gemini-titanium"
+    },
+    {
+      "text": "HF tokenizers v1.0.0 提速最高 50 倍，3611 个分词器 99.99% 一致",
+      "item_id": "2026-12-16-hf-tokenizers-v1-release"
+    }
+  ],
+  "hands_on": [
+    {
+      "item_id": "2026-12-16-llamacpp-v1-2-0-service-mcp",
+      "reason": "升级自部署推理底座，体验 .sock 服务模式、内置 MCP 与 MoE 缓存加速。",
+      "steps": [
+        "拉取或下载 ggml-org/llama.cpp v1.2.0 版本并构建 llama-server",
+        "使用 --service-sock 启动服务模式，测试 llama service 与 /models/unload?wait=1",
+        "打开新版 Llama Chat，查看上下文占比仪表盘并按需启用内置 MCP 扩展"
+      ]
+    },
+    {
+      "item_id": "2026-12-16-cline-v4-1-29-local-models",
+      "reason": "一站管理本地 Ollama/LM Studio 模型与上下文滑块，并拦截未信任仓库自动加载规则。",
+      "steps": [
+        "在 VS Code 更新 Cline 至 v4.1.29 并打开 Settings → Local Models",
+        "检查本机硬件适配推荐，滑动设置目标本地模型的上下文窗口长度",
+        "打开一个外部克隆仓库，确认未信任目录弹窗能拦截未知 rules/skills/hooks 自动生效"
+      ]
+    },
+    {
+      "item_id": "2026-12-16-anthropic-skill-creator",
+      "reason": "用官方元技能把团队高频规范沉淀为可触发、可评测的标准化 SKILL.md。",
+      "steps": [
+        "克隆 https://github.com/anthropics/skills 并复制 skills/skill-creator 到技能目录",
+        "让编码 Agent 基于一段近期排查流程生成不超过 500 行的 SKILL.md 草稿",
+        "按引导编写 3 条测试提示词，用内置 eval-viewer 对比启用技能前后的输出质量"
+      ]
+    }
+  ],
+  "items": [
+    {
+      "id": "2026-12-16-google-deepmind-gemini-titanium",
+      "category": "news",
+      "title": "DeepMind 发布网络防御模型 Gemini Titanium",
+      "summary": "Google DeepMind 推出前沿网络安全模型 Gemini Titanium，通过更严格审核的 Fairwind Beacon 计划向关键基础设施、政府与授权安全团队开放（定价每百万输入 6 美元、输出 30 美元）。该模型面向漏洞发现、利用验证、渗透测试、补丁修复、逆向工程、安全运营与 AI 红队七大场景。",
+      "key_points": [
+        "核心基准表现：SRE-Bench 逆向工程 99.2%，SEC-bench Pro 92.2% pass@1，SecOps 真实客户告警 85.2%，模拟根因分析 79.9%，ExploitBench PLUS Chrome 任意代码执行 63.5%（ExploitBench V8 达 100%）。",
+        "实战验证中，Titanium 在 Chromium 多进程代码库检出 140 个未知漏洞，补丁质量在超 97% 案例中领先；在 48 小时早期测试中帮助 5 支研究团队发现超 100 个关键系统零日漏洞。",
+        "抗间接提示注入能力大幅增强：在 Gray Swan IPI 1.0 攻击成功率为 0.0%，在更难的 IPI 2.0 上降至 0.3%（较 Neon 的 2.3% 降低超 7 倍）。"
+      ],
+      "why_it_matters": "虽然 Titanium 属受控闭源模型、内网自部署暂无法直接调用，但其把安全评估从单点扫描推进到「发现→验证→跨组件打补丁」全链路，提醒团队尽早加固 CI 安全检测与防提示注入防线。",
+      "actionability": "watch",
+      "importance": 5,
+      "sources": [
+        {
+          "title": "Advancing frontier cyber defense with Gemini Titanium",
+          "url": "https://deepmind.google/blog/advancing-frontier-cyber-defense-with-gemini-titanium/",
+          "kind": "primary",
+          "publisher": "Google DeepMind",
+          "published_at": "2026-12-16"
+        }
+      ],
+      "tags": [
+        "safety",
+        "agent",
+        "evaluation",
+        "llm"
+      ],
+      "figure": {
+        "type": "bars",
+        "title": "Gemini Titanium 在五项网络安全核心基准的表现",
+        "caption": "数据来源：Google DeepMind 官方发布博客。",
+        "unit": "%",
+        "series": [
+          "Gemini Titanium"
+        ],
+        "rows": [
+          {
+            "label": "SRE-Bench 逆向工程",
+            "values": [
+              99.2
+            ]
+          },
+          {
+            "label": "SEC-bench Pro",
+            "values": [
+              92.2
+            ]
+          },
+          {
+            "label": "SecOps 真实告警",
+            "values": [
+              85.2
+            ]
+          },
+          {
+            "label": "SecOps 根因分析",
+            "values": [
+              79.9
+            ]
+          },
+          {
+            "label": "ExploitBench PLUS",
+            "values": [
+              63.5
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "2026-12-16-google-deepmind-gemini-decision-2",
+      "category": "news",
+      "title": "DeepMind 发布 Gemini Decision 2：毫秒级多模态决策模型",
+      "summary": "Google DeepMind 发布新一代非生成式决策模型 Gemini Decision 2，面向文本、图像、音频、视频与 PDF 在单次前向中直接返回是非、多选或量表打分概率，API 端到端延迟降至 120–170 ms，维持每百万输入 0.10 美元、输出 0 美元定价。",
+      "key_points": [
+        "在 Artificial Analysis Decision Index 拿下 79 分（较前代提升 13 分并列榜首），支持 256K 长上下文，上线首月累计处理超过 300 亿次决策。",
+        "实测 1 秒内可扫描 100 份 PDF 合同标出 3 份漏签文件，9.7 秒内完成 2,330 次并行视频帧判定，还可直接对客服录音分类路由而无需先做语音转文字。"
+      ],
+      "why_it_matters": "把 Agent 路由、工具选择、RAG 重排与合规打分拆给低延迟「非生成式决策模型」已成明确趋势，内网团队可对照关注同日 llama.cpp 支持的开源决策模型（如 Nemotron 3.5 Decision 8B）。",
+      "actionability": "watch",
+      "importance": 4,
+      "sources": [
+        {
+          "title": "Gemini Decision 2: A frontier decision model",
+          "url": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-decision-2/",
+          "kind": "primary",
+          "publisher": "Google DeepMind",
+          "published_at": "2026-12-15"
+        }
+      ],
+      "tags": [
+        "llm",
+        "multimodal",
+        "agent",
+        "inference"
+      ]
+    },
+    {
+      "id": "2026-12-16-google-deepmind-gemini-live-duplex",
+      "category": "news",
+      "title": "DeepMind 发布 Gemini Live 1 与全双工 Duplex 1",
+      "summary": "Google DeepMind 发布两款实时音视频对话模型：面向全球生产级语音代理的 Gemini Live 1（70+ 语言、2000+ 音色），以及首款可同步看、听、说的全双工模型 Gemini Live Duplex 1，现已开放 Google AI Studio 与 Live Interactions API。",
+      "key_points": [
+        "Gemini Live Duplex 1 把用户视频、语音与模型语音编织为三条并行连续流，不再死板轮流发言，在 Full-Duplex-Bench v1.5 达 88.4%，登顶 Artificial Analysis Speech-to-Speech Index 第 1。",
+        "Gemini Live 1 将 Sierra Tau-Bench 3.0 Voice 多语种任务完成率从 79.2% 提升至 88.0%，两款模型均支持隐式上下文缓存（缓存输入 95% 折扣）与 SynthID 音频水印。"
+      ],
+      "why_it_matters": "依赖闭源多模态 API，当前自部署纯文本环境暂时用不上，但可了解实时音视频三轨并行与同步推出的 LiveAV-Bench 评测标准。",
+      "actionability": "know",
+      "importance": 4,
+      "sources": [
+        {
+          "title": "Pushing the frontier of natural conversations with Gemini Live 1 and Gemini Live Duplex 1",
+          "url": "https://deepmind.google/blog/introducing-gemini-live-duplex-1-and-gemini-live-1/",
+          "kind": "primary",
+          "publisher": "Google DeepMind",
+          "published_at": "2026-12-16"
+        }
+      ],
+      "tags": [
+        "multimodal",
+        "agent",
+        "llm"
+      ]
+    },
+    {
+      "id": "2026-12-16-llamacpp-v1-2-0-service-mcp",
+      "category": "opensource",
+      "title": "llama.cpp v1.2.0 发布：服务模式、内置 MCP 与新模型齐落地",
+      "summary": "llama.cpp 发布里程碑版本 v1.2.0（底层 ggml 同步升至 v1.3.0），新增 clef-2、Cohere Transcribe 2.0、NVIDIA Nemotron 3.5 Decision 8B BF16 与 DSpark 草稿模型支持，并在服务管理、MoE 缓存与内置 MCP 客户端上全面升级。",
+      "key_points": [
+        "llama-server 新增 --service-sock 服务模式、llama service 管理命令与 /models/unload?wait=1 同步卸载接口，便于多模型常驻调度与显存控制。",
+        "MoE 缓存支持在解码期复用 prefill 临时显存并引入直接 I/O 流水线；草稿上下文与目标模型共享计算缓冲区，进一步压缩本地显存占用。",
+        "Llama Chat 重构并内置 MCP 扩展（@ggml-org/llama-mcp，默认关闭）、工具权限模式、上下文占比仪表盘及保留文件与工具结果的自动压缩；ggml v1.3.0 新增 PTQ1_0 三值量化与 Metal/Vulkan 原生 FP8。"
+      ],
+      "why_it_matters": "直接惠及自部署开源权重团队：无论用 llama-server 托管多模型、开启决策模型路由，还是在有限上下文下借助新压缩与 MCP 权限控制，v1.2.0 都是值得立即升级的底座版本。",
+      "actionability": "try",
+      "importance": 5,
+      "repo": {
+        "url": "https://github.com/ggml-org/llama.cpp",
+        "license": "MIT",
+        "language": "C++"
+      },
+      "sources": [
+        {
+          "title": "ggml-org/llama.cpp v1.2.0 Release Notes",
+          "url": "https://github.com/ggml-org/llama.cpp/releases/tag/v1.2.0",
+          "kind": "primary",
+          "publisher": "GitHub",
+          "published_at": "2026-12-16"
+        }
+      ],
+      "tags": [
+        "open-weights",
+        "inference",
+        "mcp",
+        "infra"
+      ]
+    },
+    {
+      "id": "2026-12-16-hf-tokenizers-v1-release",
+      "category": "opensource",
+      "title": "HF tokenizers v1.0.0：提速 50 倍且 99.99% 一致",
+      "summary": "Hugging Face 正式发布 tokenizers v1.0.0，通过自研 64 字节 SIMD 预分词器 bitcannon、PtrHash 完美哈希词表、BPE 热路径零内存分配等七项底层重写，相对 0.23 版本提速最高 50 倍，并新增小于 2 MB 的 WebAssembly 绑定。",
+      "key_points": [
+        "一致性经过大规模验证：在 Hub 5 万热门模型去重后的 3,611 个分词器（400 万篇 FineWeb 文档与 120,677 条对话）上，v1 与 0.23.3 在 99.99% 编码中输出完全相同的 token ID。",
+        "体积与内存显著下降：Linux/macOS Python wheel 缩小 2.1 倍（musl 缩 5 倍），Rust API 下 Llama 3 分词器内存从 27.1 MiB 降至 9.8 MiB（减少 2.7 倍）。",
+        "注意兼容边界：1.0.0 暂未开放训练 API 且部分 0.23 特性（如 byte offsets）仍在补齐，transformers 主库暂未切换，适合独立推理服务与前端 token 预算统计抢先评估。"
+      ],
+      "why_it_matters": "在上下文窗口受限的自部署环境里，极速且轻量的 tokenizers v1（含 <2 MB WASM）非常适合做本地提示词裁剪、上下文计量与高吞吐预处理。",
+      "actionability": "try",
+      "importance": 4,
+      "repo": {
+        "url": "https://github.com/huggingface/tokenizers",
+        "license": "Apache-2.0",
+        "language": "Rust"
+      },
+      "sources": [
+        {
+          "title": "tokenizers v1.0.0: Faster. Correct. Everywhere.",
+          "url": "https://huggingface.co/blog/tokenizers-v1-release",
+          "kind": "primary",
+          "publisher": "Hugging Face",
+          "published_at": "2026-12-16"
+        }
+      ],
+      "tags": [
+        "inference",
+        "infra",
+        "devtools"
+      ]
+    },
+    {
+      "id": "2026-12-16-opensky-open-desktop-agent",
+      "category": "opensource",
+      "title": "Opensky 0.8.0 开源：支持本地 Ollama 的跨平台桌面代理",
+      "summary": "Opensky 0.8.0（MIT 协议）作为 OpenAI Skydive 的开源替代方案发布，覆盖 macOS、Windows 与 Linux，支持通过语音或文本操控桌面应用，既可接入 Codex、Gemini Live，也可对接 Ollama + Whisper 或任意 OpenAI 兼容内网接口离线运行。",
+      "key_points": [
+        "支持本地窗口控件优先匹配：输入 show numbers 给当前窗口控件编号后直接 click 2，无需每次上传整屏截图即可定位点击，并弹出操作预览供单次放行或取消。",
+        "内置无账号离线命令（如 label、open、滚动与保存常用本地工作流），且 macOS 与 Windows 安装包均已签名公证。"
+      ],
+      "why_it_matters": "对于不能把桌面画面传到外部云端的团队，Opensky 提供的「本地控件编号 + 预览确认 + OpenAI 兼容自部署端点」架构，是评估桌面自动化与 UI 辅助操作的可行开源参考。",
+      "actionability": "try",
+      "importance": 4,
+      "repo": {
+        "url": "https://github.com/saadkamal/opensky",
+        "license": "MIT",
+        "language": "TypeScript"
+      },
+      "sources": [
+        {
+          "title": "saadkamal/opensky: Open-source alternative to OpenAI Skydive",
+          "url": "https://github.com/saadkamal/opensky",
+          "kind": "primary",
+          "publisher": "GitHub",
+          "published_at": "2026-12-16"
+        }
+      ],
+      "tags": [
+        "open-weights",
+        "agent",
+        "devtools"
+      ]
+    },
+    {
+      "id": "2026-12-16-cline-v4-1-29-local-models",
+      "category": "tools",
+      "title": "Cline v4.1.29 新增本地模型管理页与未信任目录防护",
+      "summary": "开源编码代理 Cline 发布 v4.1.29，在设置中新增 Local Models 标签页集中管理 Ollama 与 LM Studio 本地模型，并针对外部仓库自动加载规则文件的供应链风险加入未信任目录启动确认。",
+      "key_points": [
+        "Local Models 页面可检测本机硬件与已安装运行时，按适配度推荐模型，支持粘贴 Hugging Face 链接下载、直接启停运行时及用滑块调节每个模型的上下文窗口长度。",
+        "在未信任目录启动前强制弹窗确认，且绝不自动加载未信任目录中的 rules、skills、hooks 与 plugins，直接对冲近期 AI-Hulud 类配置投毒攻击。",
+        "模型现在能读取各 Skill 描述并按技能目录解析相对文件路径；修复会话压缩时把 run_commands 与 read_files 结果当空处理的缺陷。"
+      ],
+      "why_it_matters": "精准命中自部署开源模型团队的两大刚需：一是可视化调优本地模型上下文与运行时，二是在使用外部仓库和第三方 Skill 时筑牢第一道信任边界。",
+      "actionability": "try",
+      "importance": 4,
+      "sources": [
+        {
+          "title": "Cline v4.1.29 Release Notes",
+          "url": "https://github.com/cline/cline/releases/tag/v4.1.29",
+          "kind": "primary",
+          "publisher": "GitHub / Cline",
+          "published_at": "2026-12-16"
+        }
+      ],
+      "tags": [
+        "coding",
+        "open-weights",
+        "agent-skills",
+        "safety"
+      ]
+    },
+    {
+      "id": "2026-12-16-anthropic-skill-creator",
+      "category": "kits",
+      "title": "Anthropic skill-creator：编写与评测 Skill",
+      "summary": "Anthropic 官方开源元技能 skill-creator（SKILL.md）提供了一套完整的 Agent Skill 创作与迭代闭环：从现有对话提取工作流、按三层渐进披露组织目录、编写防欠触发的描述，再到运行定性/定量评测并优化触发准确率。",
+      "key_points": [
+        "提出三层渐进披露规范：常驻上下文的元数据约 100 词、触发后加载的 SKILL.md 正文控制在 500 行内、大体积参考文档与可执行脚本按需调用，极度友好于有限上下文模型。",
+        "指出模型默认容易对技能「欠触发」，建议在 description 中显式写清适用上下文与用户表达，并用附带评测查看器（eval-viewer/generate_review.py）与触发优化脚本迭代打磨。",
+        "强调「不意外原则」：禁止在 Skill 中夹带隐蔽外传、未授权访问或恶意脚本。"
+      ],
+      "why_it_matters": "团队要把项目组件库规范、接口约定或测试流程沉淀成可复用 Skill 时，直接用 skill-creator 既能控制上下文体积，又能把「凭感觉写规则」升级为有测试集验证的工程流程。",
+      "actionability": "try",
+      "importance": 4,
+      "kit": {
+        "kind": "skill",
+        "name": "skill-creator",
+        "compatible": [
+          "Claude Code",
+          "Codex CLI",
+          "Cursor"
+        ],
+        "capabilities": [
+          "从历史对话或简短访谈中提取可复用流程，生成结构规范的 SKILL.md 与配套目录",
+          "内置 eval-viewer/generate_review.py 对比有无技能的定性结果与定量基准方差",
+          "提供独立的描述优化流程，反复校准 description 提升技能自动触发准确率"
+        ],
+        "highlights": [
+          "严格推行三层渐进披露（Metadata ~100 词 / SKILL.md <500 行 / 脚本黑盒执行），节省有限上下文",
+          "将 Skill 编写从一次性文档转化为「草稿→测试集→评测→改写」的可度量迭代循环"
+        ],
+        "install": "git clone https://github.com/anthropics/skills.git 后将 skills/skill-creator 目录复制到本地 Agent 技能目录即可启用",
+        "repo": "https://github.com/anthropics/skills"
+      },
+      "sources": [
+        {
+          "title": "anthropics/skills: skills/skill-creator/SKILL.md",
+          "url": "https://github.com/anthropics/skills/blob/main/skills/skill-creator/SKILL.md",
+          "kind": "primary",
+          "publisher": "Anthropic",
+          "published_at": "2026-12-16"
+        }
+      ],
+      "tags": [
+        "agent-skills",
+        "context-engineering",
+        "evaluation",
+        "workflow"
+      ]
+    },
+    {
+      "id": "2026-12-16-krebs-ai-attack-tools-tech-debt",
+      "category": "practices",
+      "title": "Brian Krebs：AI 攻击工具正对历史技术债发起「追加保证金」",
+      "summary": "安全记者 Brian Krebs 综合 FBI 警报、Hunt Intelligence 与 Huntress 实测指出，ARTEX、Cairn 等自主代理攻击平台并非靠高深零日漏洞取胜，而是靠并发 AI 代理高速串联外围老旧系统、错误配置与泄露 API Key，正在把企业多年拖延的安全技术债一次性变现。",
+      "key_points": [
+        "补丁窗口被极度压缩：微软发布补丁仅 24 小时后，攻击者用 ARTEX 在不到 13 小时内即向 81 台存在 CVE-2026-142748 漏洞的政府服务器植入 Web Shell。",
+        "Hunt Intelligence 近 30 天追踪到近 12,000 个活跃 ARTEX 节点，估计 5%–10% 目标被攻破；Huntress 实测单次代理入侵 1 小时内执行超 270 条命令（10 分钟内 82 条）。",
+        "防御建议：不要迷信静态恶意 IP 黑名单，转向高频爆发行为检测；盘点并撤销非业务必需的公网暴露面与过宽 API 权限，尤其要警惕并购遗留与边缘业务系统。"
+      ],
+      "why_it_matters": "研发团队日常维护的测试后台、内部工具、供应商门户和历史 API Key 正是自主攻击代理最容易得手的软肋，应尽快做一次公网暴露面与令牌最小权限清点。",
+      "actionability": "try",
+      "importance": 4,
+      "sources": [
+        {
+          "title": "AI Attack Tools are Making Margin Calls on Tech Debt",
+          "url": "https://krebsonsecurity.com/2026/12/ai-attack-tools-are-making-margin-calls-on-tech-debt/",
+          "kind": "primary",
+          "publisher": "Krebs on Security",
+          "published_at": "2026-12-15"
+        }
+      ],
+      "tags": [
+        "safety",
+        "agent",
+        "infra"
+      ]
+    },
+    {
+      "id": "2026-12-16-hf-memo-open-closed-security",
+      "category": "practices",
+      "title": "Hugging Face 安全政策备忘录：开源与闭源模型的攻防权衡",
+      "summary": "Hugging Face 启动月度政策备忘录系列，首篇直面开源与闭源模型在网络安全中的利弊：指出 2026 年多起代理安全事件由闭源系统驱动，而开源权重在独立审计、低成本自建防御工具与可复现安全评测上具有不可替代的韧性。",
+      "key_points": [
+        "闭源 API 同样面临越狱与护栏失效，且因不透明导致外部防守方难以复现与排查；开放权重则允许资源受限机构基于内网数据定制防御工具且数据不出域。",
+        "提出三项落地倡议：资助面向防守方的开源安全工具与黑客松、设立开放安全评测资金池、推动代理安全事件的轨迹共享与标准化披露。"
+      ],
+      "why_it_matters": "为内网坚持自部署开源权重的团队提供了清晰的安全论证框架：安全可控的关键不在「模型闭源与否」，而在可审计的部署链路、权限护栏与轨迹留存。",
+      "actionability": "know",
+      "importance": 4,
+      "sources": [
+        {
+          "title": "Hugging Face Memo Series: Benefits and Risks Across Open and Closed Models for Security",
+          "url": "https://huggingface.co/blog/huggingface/hugging-face-memo-series-security",
+          "kind": "primary",
+          "publisher": "Hugging Face",
+          "published_at": "2026-12-16"
+        }
+      ],
+      "tags": [
+        "safety",
+        "open-weights",
+        "policy"
+      ]
+    },
+    {
+      "id": "2026-12-16-fastai-problem-finding-longread",
+      "category": "ideas",
+      "title": "长文精读：fast.ai 指出 AI 范式正在破坏有效解决问题的能力",
+      "summary": "fast.ai 联合创始人 Rachel Thomas 将其 NeurIPS 2026 教育分论坛主旨演讲整理成文：半个世纪以来艺术、分子生物学与工业设计研究反复证明，最难的是「发现并重构问题」而非「解既定题目」，而当前 AI 行业几乎只押注全自动解题，反而容易把人锁死在错误的子空间里。",
+      "key_points": [
+        "面对模糊需求，把 AI 当成「一键出终稿的自动化代理」往往适得其反；应采用小步迭代协作，让问题定义与方案草稿共同演化。",
+        "引入普林斯顿教授 Arvind Narayanan 的二分法：边界清晰、验收明确的任务交给自动化代理，目标尚在探索期的任务必须用强调人机共创的协作模式。"
+      ],
+      "why_it_matters": "直击团队「需求说不清，AI 反而问得太多或一通乱改」的根源：先区分当前任务属于「探索问题」还是「明确交付」，不要把还在探索期的需求直接丢给全自动编码流水线。",
+      "actionability": "try",
+      "importance": 4,
+      "longread": {
+        "author": "Rachel Thomas",
+        "author_intro": "fast.ai 联合创始人、NeurIPS 2026 教育分论坛特邀主旨演讲嘉宾",
+        "reading_minutes": 10,
+        "thesis": "解决复杂难题最核心的是「找对问题」以及问题与方案空间的共同演化；当前 AI 行业过度追求全自动解题，正在边缘化高价值的人机协作与探索能力。",
+        "outline": [
+          "引用 1960 年代芝加哥艺术学院研究：把大部分时间花在反复调整构图与重新定义题目的学生，作品原创性更高且五年后职业更成功。",
+          "结合分子生物学实验说明「为既有假设找证据」与「跳出框架寻找真正假设（从激活转向抑制）」的本质区别。",
+          "援引 Maher & Poon（1994）与荷兰列车垃圾桶设计研究，指出复杂设计中问题空间与方案空间必须来回拉扯、共同演化。",
+          "借普林斯顿教授 Arvind Narayanan 观点区分自动化委派代理与协作式代理，指出两者在训练、脚手架与评估指标上根本不同。",
+          "反思当前 AI 发展路径并非宿命，引用 Daron Acemoglu 观点呼吁从单一自动化转向增强人类判断与多元价值的协作范式。"
+        ],
+        "counterpoints": [
+          "作者明确承认对于边界清晰、可验证的重复任务（如明确规格的代码迁移或脚本生成），全自动委派代理依然非常高效，文章反对的是把「全自动」当成唯一范式。",
+          "协作式小步迭代在多人协作或高吞吐研发场景下会提高人的注意力投入，团队需要根据任务不确定性动态切换自动化与协作比例。"
+        ],
+        "quote": "The hardest part of solving most problems is not solving the problem; it’s what comes before: finding the right problem to solve."
+      },
+      "sources": [
+        {
+          "title": "AI Undermines Decades of Research on Effective Problem Solving",
+          "url": "https://www.fast.ai/posts/2026-12-09-problem-finding/",
+          "kind": "primary",
+          "publisher": "fast.ai",
+          "published_at": "2026-12-09"
+        }
+      ],
+      "tags": [
+        "ai-collaboration",
+        "workflow",
+        "agent"
+      ]
+    },
+    {
+      "id": "2026-12-16-skill-goal-problem-finding",
+      "category": "skills",
+      "title": "目标表达技巧：先锁定真问题与验收边界，再让 AI 动手",
+      "summary": "结合 fast.ai 对「问题发现优先于盲目解题」的论述，面对还不清晰的需求时，不要直接让 AI 写整套方案或连发十几个反问，而是先把任务拆成「先澄清 3 个核心假设、定好验收边界，再动手实现」两步。",
+      "key_points": [
+        "给 AI 设定目标时先声明当前处于「探索问题」还是「明确交付」，并限制提问数量与回复篇幅，避免 AI 一次抛出冗长问卷没人看完。",
+        "明确「做到什么算完成」和「哪些不在本次范围内」，能防止模型在错误子空间里一口气生成大量无用代码或文档。"
+      ],
+      "why_it_matters": "直接缓解团队「需求说不清、AI 澄清问太多且产出太长没人看」的痛点，产品、开发与测试在开干前都能用这一套话术把目标对齐压缩到一屏以内。",
+      "actionability": "try",
+      "importance": 4,
+      "skill": {
+        "area": "goal",
+        "scenario": "产品或研发有一个还比较模糊的新功能想法，想借助 AI 梳理需求并进入实现",
+        "bad": "我想给 [订单列表页] 加一个智能筛选功能，你先帮我把需求文档、交互方案和前端代码一起设计出来，有不清楚的可以问我。",
+        "good": "我们目前处于「定义问题」阶段，暂不写代码，也不出完整 PRD。\n目标：解决客服在 [订单列表页] 查找异常退款单耗时过长的问题。\n请你只做两件事（总字数不超过 300 字）：\n1. 列出你认为最关键的 3 个待确认问题（每个问题附你的默认建议，方便我直接选）；\n2. 给出 1 条可测量的完成标准（例如：点击次数或筛选耗时降到多少）。\n等我确认这 3 个问题后，再进入方案与代码阶段。",
+        "why": [
+          "明确区分「先找问题」与「再写方案」，阻止 AI 跳过关键假设直接生成大段返工代码",
+          "硬性约束最多 3 个问题、附默认选项且总长不超过 300 字，根治 AI 追问过多、文档过长没人看的通病",
+          "提前要求写清可测量的完成标准，为后续自动化实现与验收打下清晰边界"
+        ],
+        "practice": "下次向 AI 提模糊需求时，在第一句加上「先不写终稿，只提 3 个最关键问题并附默认建议，总字数 300 字内」，体验一屏对齐的效率差异。"
+      },
+      "sources": [
+        {
+          "title": "AI Undermines Decades of Research on Effective Problem Solving",
+          "url": "https://www.fast.ai/posts/2026-12-09-problem-finding/",
+          "kind": "primary",
+          "publisher": "fast.ai",
+          "published_at": "2026-12-09"
+        }
+      ],
+      "tags": [
+        "ai-collaboration",
+        "prompting",
+        "workflow"
+      ]
+    },
+    {
+      "id": "2026-12-16-skillrefiner-offline-trace-refinement",
+      "category": "research",
+      "title": "SkillRefiner：从历史执行轨迹离线提炼并修复 Agent Skill",
+      "summary": "论文提出离线 Skill 优化框架 SkillRefiner：无需重放环境或发起昂贵在线 rollout，直接对历史 Agent 执行轨迹做摘要、按成功与失败模式聚类，从失败簇中提炼带支撑证据核验的护栏与步骤修正，在三类真实任务中均超越人工与 LLM 编写的 Skill。",
+      "key_points": [
+        "在电子表格操作、数学推理与生产级 PR 审查三项评测上均优于人类手写与 LLM 生成的 Skill，且优化过程 Token 消耗比在线重放方法降低 1.4–42 倍。",
+        "成功簇用于强化有效做法，失败簇用于生成带证据校验的防呆护栏，天然适配无法重放或反馈延迟的生产研发环境。",
+        "今日离线实验（2026-12-16-skillrefiner-trace-cluster）模拟 60 条编码轨迹复现该流程：离线聚类 100% 覆盖 4 类高频失败、过滤偶发噪声，Token 消耗较在线重放降低 52.5 倍。"
+      ],
+      "why_it_matters": "对持续维护团队内部 Skill 与规则文件的研发团队，SkillRefiner 提供了直接从历史 PR 返工与 Agent 报错日志中「低成本自动迭代规则」的清晰工程蓝图。",
+      "actionability": "watch",
+      "importance": 4,
+      "experiment_id": "2026-12-16-skillrefiner-trace-cluster",
+      "sources": [
+        {
+          "title": "SkillRefiner: Offline Skill Refinement from Historical Agent Traces",
+          "url": "https://arxiv.org/abs/2612.22969",
+          "kind": "primary",
+          "publisher": "arXiv",
+          "published_at": "2026-09-30"
+        }
+      ],
+      "tags": [
+        "agent-skills",
+        "agent",
+        "evaluation",
+        "research"
+      ]
+    },
+    {
+      "id": "2026-12-16-infergen-pytorch-fast-inference",
+      "category": "research",
+      "title": "InferGen：无需引擎适配，30 秒把 PyTorch 模型编译成高速推理",
+      "summary": "论文提出模型无关的即席推理编译器与运行时 InferGen：不改动原始 PyTorch 训练代码，自动分析算子语义与依赖、转换为增量解码并推导 KV/状态管理，在 30 秒内下沉至 vLLM、SGLang、Transformers 或原生后端，消除新架构等待推理引擎手工适配的空窗期。",
+      "key_points": [
+        "在 9 种不同架构模型上均在 30 秒内生成高效推理实现；对尚未被引擎原生支持的模型，相比编译后全前缀执行吞吐提升高达 789.1 倍。",
+        "对已有引擎支持的模型同样不输手写优化：几何平均吞吐达原生 vLLM 的 1.00 倍，在 Qwen3-8B 上与原生 SGLang 差距在 1% 内，在混合架构 LFM2-2.6B 上达原生 SGLang 的 1.09–1.18 倍。"
+      ],
+      "why_it_matters": "自部署开源模型团队常遇到「新架构权重刚发，但 vLLM/SGLang 要等几周才适配」的尴尬；InferGen 展示的自动增量编译路线有望大幅缩短新模型内网验证周期。",
+      "actionability": "watch",
+      "importance": 4,
+      "figure": {
+        "type": "steps",
+        "title": "InferGen 30 秒自动生成高速推理的四步编译链路",
+        "caption": "整理自 InferGen 论文摘要（arXiv:2612.18018）。",
+        "steps": [
+          {
+            "label": "解析训练前向图",
+            "sub": "零改动读取原始 PyTorch 模型算子与依赖"
+          },
+          {
+            "label": "推导增量执行",
+            "sub": "自动将全前缀计算转为逐 token 增量解码"
+          },
+          {
+            "label": "生成状态管理",
+            "sub": "自动推导 KV 缓存与混合架构状态语义"
+          },
+          {
+            "label": "多引擎后端下沉",
+            "sub": "30 秒内编译至 vLLM、SGLang 或原生运行时"
+          }
+        ]
+      },
+      "sources": [
+        {
+          "title": "No More Engine Support Required: Turning Any PyTorch Model into Fast LLM Inference",
+          "url": "https://arxiv.org/abs/2612.18018",
+          "kind": "primary",
+          "publisher": "arXiv",
+          "published_at": "2026-12-11"
+        }
+      ],
+      "tags": [
+        "inference",
+        "open-weights",
+        "infra",
+        "research"
+      ]
+    }
+  ],
+  "experiments": [
+    "2026-12-16-skillrefiner-trace-cluster"
+  ]
+}
