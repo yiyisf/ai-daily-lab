@@ -1,0 +1,15 @@
+{
+  "id": "2026-12-16-skillrefiner-trace-cluster",
+  "ran_at": "2026-12-16T20:59:03+00:00",
+  "runner": "Linux x86_64",
+  "runtime": "python",
+  "entry": "python3 main.py",
+  "runtime_version": "Python 3.12.16",
+  "install_seconds": 0.3,
+  "packages": [],
+  "status": "passed",
+  "exit_code": 0,
+  "duration_seconds": 0.0,
+  "stdout": "[PASS] 离线聚类覆盖全部 4 类高频失败模式（覆盖率 100%）\n[PASS] 噪声过滤：低于支持度阈值的偶发单次故障未污染 Skill 规则\n[PASS] 证据核验与降本：证据一致率 100%，Token 消耗较在线重放降低超过 10 倍\nMETRIC: 在线重放优化 Token 消耗 = 756000 tokens\nMETRIC: 离线聚类提炼 Token 消耗 = 14400 tokens\nMETRIC: Token 节省倍数 = 52.5 x\nMETRIC: 高频失败模式覆盖率 = 100.0 %\nMETRIC: 护栏证据核验通过率 = 100.0 %\nRESULT: 离线聚类从 60 条历史轨迹中提炼出 4 条高频护栏（覆盖 100.0% 复发失败、过滤 2 条偶发噪声），Token 消耗较在线重放降低 52.5 倍。\n",
+  "stderr": ""
+}
