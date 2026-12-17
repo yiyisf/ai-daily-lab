@@ -1,0 +1,557 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-17",
+  "generated_at": "2026-12-18T04:58:00+08:00",
+  "editor_note": "今天开源权重与本地编码工具迎来密集更新：Mistral 联合 NVIDIA 发布单卡 Hopper 可跑的开源 MoE 模型 Mistral 5 Nano 与 Flash，OpenCode v2.6.0 彻底告别 Electron 转投 Rust Rune 并支持两级子代理与 MCP 技能，IBM Granite Switch 4.1.2 与微软 Agent Host Protocol 补齐了开源路由与跨端会话底座。研究侧，Online Context Distillation 展示出在推理期同步把 8K 长文档蒸馏成 80 MiB 轻量 LoRA 的新思路。",
+  "tldr": [
+    {
+      "text": "Mistral 开源 Mistral 5 Nano/Flash，95B Nano 单卡可跑",
+      "item_id": "2026-12-17-mistral-5-nano-flash"
+    },
+    {
+      "text": "OpenCode v2.6.0 放弃 Electron 改用 Rune，提速最高 100 倍",
+      "item_id": "2026-12-17-opencode-v2-6-0-rune"
+    },
+    {
+      "text": "新论文在推理期在线蒸馏 8K 文档为 80 MiB LoRA，3 次请求回本",
+      "item_id": "2026-12-17-online-context-distillation"
+    }
+  ],
+  "hands_on": [
+    {
+      "item_id": "2026-12-17-opencode-v2-6-0-rune",
+      "reason": "零 Chromium 低内存启动并新增上下文占比透视面板与 MCP 技能自动发现。",
+      "steps": [
+        "更新 OpenCode 至 v2.6.0（v2.5.1 配置自动迁移，不再启动 Electron）",
+        "在会话中打开新版 Context 面板，查看各来源的上下文占比与原始上下文",
+        "连接已有 MCP 服务，验证 <server>:<skill> 技能无需额外开关即可被代理调用"
+      ]
+    },
+    {
+      "item_id": "2026-12-17-ibm-granite-switch-4-1-2",
+      "reason": "把路由、防注入与追问澄清拆给单卡开源 8B 适配器，或作为 MCP 工具接入任何代理。",
+      "steps": [
+        "从 Hugging Face 获取 ibm-granite/granite-switch-4.1-8b 与 Decision 适配器",
+        "使用 vLLM 的 /v1/systemone 端点传入候选路由选项，获取校准概率分布",
+        "可选挂载 Granite Switch MCP 服务，测试多轮模糊问题下的自动澄清与幻觉核查"
+      ]
+    },
+    {
+      "item_id": "2026-12-17-anthropic-frontend-design-skill",
+      "reason": "用两阶段设计计划与反模板自检减少前端 AI 生成千篇一律或自造组件的问题。",
+      "steps": [
+        "克隆 https://github.com/anthropics/skills 并复制 skills/frontend-design 到技能目录",
+        "先在提示词里固定项目既有配色、字体与组件库约束，要求先出设计令牌与 ASCII 线框",
+        "对照技能列出的 5 类 AI 默认套路做一轮自查修订后再生成最终页面代码"
+      ]
+    }
+  ],
+  "items": [
+    {
+      "id": "2026-12-17-mistral-5-nano-flash",
+      "category": "news",
+      "title": "Mistral 5 Nano 与 Flash 开源：单卡可跑的前沿 MoE",
+      "summary": "Mistral AI 联合 NVIDIA 与 Nemotron 联盟发布两款开源权重 MoE 模型预览版：Mistral 5 Nano（95B 总参 / 7B 激活，单张 NVIDIA Hopper GPU 可部署）与 Mistral 5 Flash（422B 总参 / 24B 激活），均采用改进版 MIT 协议 Mistral Ecosystem Open-Weight 5 许可。",
+      "key_points": [
+        "Mistral 5 Flash 在 Artificial Analysis Intelligence Index 获 40.4 分，Flash 与 Nano 在该榜单开源模型中占据前五里的两席；API 预览价低至 Nano $0.105/$0.30、Flash $0.21/$0.60 每百万 token。",
+        "网络防御表现突出：Nano 在 Artificial Analysis Cyber Index 防御任务上以单卡规模追平参数量 28 倍的开源模型；两款模型恶意网络请求拒答率达 97.7%–100%。",
+        "协议允许企业与开发者免费测试、部署与定制，仅对大规模模型托管商与超大型商业变现设限，权重已在 Hugging Face 开放下载。"
+      ],
+      "why_it_matters": "7B 激活参数的 Mistral 5 Nano 把前沿级推理、编码与安全防御压进单张 Hopper GPU，为自部署开源权重团队提供了极具性价比的新备选底座。",
+      "actionability": "try",
+      "importance": 5,
+      "sources": [
+        {
+          "title": "Mistral 5. Nano and Flash",
+          "url": "https://mistral.ai/news/mistral-5/",
+          "kind": "primary",
+          "publisher": "Mistral AI",
+          "published_at": "2026-12-17"
+        }
+      ],
+      "tags": [
+        "open-weights",
+        "llm",
+        "coding",
+        "safety"
+      ]
+    },
+    {
+      "id": "2026-12-17-anthropic-claude-conjectures",
+      "category": "news",
+      "title": "Anthropic 发布 Claude Conjectures 与科研资助",
+      "summary": "Anthropic 公开数百项由数千个 Claude 代理扫描公开基因组与蛋白质数据后提炼的生物学猜想目录（Claude Conjectures），并设立最高 1 亿美元资助计划（每个入选项目提供 12 万美元现金与 10 万美元 Claude 额度）支持学术界实验验证。",
+      "key_points": [
+        "代理通过直接阅读最多 64,000 碱基原始 DNA 序列（「genome gazing」）及交叉评审文献筛选线索，Anthropic 内部实验室已对其中 4 项取得初步实验支撑。",
+        "同步开源高速蛋白质结构比对工具 VIA-align，并向外部开放涵盖数十亿蛋白与 DNA 序列的 mgdb 数据库连接器。"
+      ],
+      "why_it_matters": "多代理自主「提出线索→相互挑刺→文献复核→提交科学家把关」的科研协作流水线，展示了大规模 Agent 集群从海量公开数据中挖掘高价值假设的落地形态。",
+      "actionability": "know",
+      "importance": 4,
+      "sources": [
+        {
+          "title": "Introducing Claude Conjectures",
+          "url": "https://www.anthropic.com/conjectures",
+          "kind": "primary",
+          "publisher": "Anthropic",
+          "published_at": "2026-12-17"
+        }
+      ],
+      "tags": [
+        "agent",
+        "research",
+        "workflow"
+      ]
+    },
+    {
+      "id": "2026-12-17-canarics-gcp-suspension-postmortem",
+      "category": "news",
+      "title": "疑因 Gemini 条款误判，创业团队整套 GCP 项目凌晨被封",
+      "summary": "立陶宛语音代理初创公司 Canarics 复盘称，因系统疑似触发 GCP AI/ML 服务第 17 条限制，其整个 Google Cloud 项目在凌晨 1:57 被无预警停用，连带 Cloud Run、Firestore、Firebase Auth 与 Secret Manager 全部不可访问，直到文章登上 HN 两小时后才由人工恢复。",
+      "key_points": [
+        "同账号内的点时间恢复与密钥托管在账号被锁时完全失效；团队之所以能在醒来后 72 分钟恢复核心电话业务，靠的是平时就有真实语音流量跑在 Azure 且 Agent 配置导出在 Git 中。",
+        "最难恢复的是用户登录态（Firebase Auth 无法导出），团队紧急改用邮箱 6 位验证码并用容器版 Firestore 模拟器顶上生产，随后迁往 Postgres 小时级异地快照。"
+      ],
+      "why_it_matters": "对依赖云端 AI API 的研发团队极具警示意义：永远不要把模型 API、核心数据库、密钥与用户鉴权绑死在同一云账号下，关键配置与备份必须跨账号留存。",
+      "actionability": "try",
+      "importance": 4,
+      "sources": [
+        {
+          "title": "Google suspended our whole GCP project on a suspected Gemini terms violation",
+          "url": "https://canarics.com/blog/google-suspended-our-gcp-project",
+          "kind": "primary",
+          "publisher": "Canarics",
+          "published_at": "2026-12-17"
+        }
+      ],
+      "tags": [
+        "infra",
+        "safety",
+        "agent"
+      ]
+    },
+    {
+      "id": "2026-12-17-opencode-v2-6-0-rune",
+      "category": "opensource",
+      "title": "OpenCode v2.6.0：告别 Electron 改用 Rune",
+      "summary": "开源编码代理 OpenCode 发布 v2.6.0，彻底移除 Electron 与 SolidJS，改用 Rust 原生框架 Rune 重构桌面端与嵌入式 Web UI，官方称提速最高 100 倍、Windows 下内存低至 40 MB CPU / 90 MB GPU，安装包缩小最高 40%。",
+      "key_points": [
+        "默认开启两级子代理嵌套，并免开关自动暴露已连接 MCP 服务的技能（<server>:<skill>），同时内置 LiteLLM、Kong 网关与自定义模型自动发现。",
+        "重构上下文面板，提供各来源占比视图、增长条、原始上下文查看器与 JSON 导出，并把自动压缩阈值对齐官方推荐值（如 1M 上下文 Claude 在约 367k 触发）。",
+        "引入零构建纯 JS 的实验性 Psychoscript GUI 插件与热重载，内嵌终端改用原生 Ghostty-VT，并默认静音代理打开的内置浏览器标签页。"
+      ],
+      "why_it_matters": "OpenCode 是团队常用的开源命令行/桌面编码代理之一；新版不仅大幅压低本地资源占用，其上下文占比面板与 MCP 技能自动暴露对有限上下文开发尤为实用。",
+      "actionability": "try",
+      "importance": 5,
+      "repo": {
+        "url": "https://github.com/anomalyco/opencode",
+        "license": "MIT",
+        "language": "Rust"
+      },
+      "sources": [
+        {
+          "title": "Goodbye Electron: Native Desktop and Web on Rune (OpenCode v2.6.0)",
+          "url": "https://opencode.ai/changelog/v2.6.0",
+          "kind": "primary",
+          "publisher": "OpenCode",
+          "published_at": "2026-12-17"
+        }
+      ],
+      "tags": [
+        "coding",
+        "agent",
+        "mcp",
+        "devtools"
+      ]
+    },
+    {
+      "id": "2026-12-17-ibm-granite-switch-4-1-2",
+      "category": "opensource",
+      "title": "IBM Granite Switch 4.1.2：开源决策适配器提速超 2 倍",
+      "summary": "IBM 发布开源模块化适配器更新 Granite Switch 4.1.2，全面强化 8B 与 30B 版本的 Decision 决策适配器（直连 vLLM /v1/systemone 端点），并把追问澄清、可回答性判定、幻觉检测与引用生成打包为标准 MCP 服务供任意模型调用。",
+      "key_points": [
+        "在 Jev Decision Index 上大幅跃升：Granite 4.1 8B LoRA 从 48.2 提至 64.4，Granite 4.1 30B LoRA 从 53.8 提至 67.6。",
+        "AskIBM 日均 2 万次对话实战中，将快捷动作、路由与防注入 3 个适配器合成至单卡 Granite Switch 4.1 8B（仅增 3.5% 体积），中位延迟从 Claude Sonnet 5 的 8.5 秒降至 3.65 秒，1000 条未见对话路由一致率达 85%。",
+        "作为 MCP 工具挂载给 Claude Opus 时，在 MT-RAG-UN 模糊问题评测中主动追问澄清从 31/78 提升至 67/78。"
+      ],
+      "why_it_matters": "对自部署开源模型团队，用单卡 8B 共享前缀缓存的模块化适配器接管路由、防注入与需求澄清，既省下昂贵大模型开销，又能直接通过 MCP 挂载到现有代理。",
+      "actionability": "try",
+      "importance": 4,
+      "sources": [
+        {
+          "title": "Granite Switch 4.1.2: Augmenting Frontier Models with Granite Switch",
+          "url": "https://huggingface.co/blog/ibm-granite/granite-switch-4-1-2",
+          "kind": "primary",
+          "publisher": "Hugging Face / IBM Granite",
+          "published_at": "2026-12-17"
+        }
+      ],
+      "tags": [
+        "open-weights",
+        "mcp",
+        "inference",
+        "agent"
+      ],
+      "figure": {
+        "type": "bars",
+        "title": "Granite Switch 4.1.2 决策基准得分提升",
+        "caption": "数据来源：IBM Granite 官方博客。",
+        "unit": "分",
+        "series": [
+          "旧版",
+          "4.1.2"
+        ],
+        "rows": [
+          {
+            "label": "Granite 4.1 8B LoRA",
+            "values": [
+              48.2,
+              64.4
+            ]
+          },
+          {
+            "label": "Granite 4.1 30B LoRA",
+            "values": [
+              53.8,
+              67.6
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "2026-12-17-microsoft-agent-host-protocol",
+      "category": "opensource",
+      "title": "微软开源 Agent Host Protocol：跨端同步的多客户端代理协议",
+      "summary": "微软以 MIT 协议开源 Agent Host Protocol（AHP），将 AI 代理会话从单一编辑器窗口解耦为独立后台宿主进程，通过不可变状态树、纯 Reducer 与预写对账机制，让桌面 IDE、终端、Web 与移动端实时共享同一条会话。",
+      "key_points": [
+        "官方已发布 Rust、TypeScript、Kotlin、Go、Swift 与 .NET 六种语言客户端 SDK，其中多语言包内置 MultiHostClient 支持同时连接多个代理宿主。",
+        "生态已涌现 VS Code 内置客户端、终端与 MCP 客户端 ahpc、开源宿主 ahpd 以及将 Claude Code/Codex 接入 Slack/Telegram/微信的网关实现。"
+      ],
+      "why_it_matters": "与 MCP 聚焦「代理调工具」互补，AHP 聚焦「多端连代理」；自建内网研发平台若想让命令行、IDE 与移动端无缝接力审批同一个 Agent 会话，可直接参考该协议。",
+      "actionability": "try",
+      "importance": 4,
+      "repo": {
+        "url": "https://github.com/microsoft/agent-host-protocol",
+        "license": "MIT",
+        "language": "TypeScript"
+      },
+      "sources": [
+        {
+          "title": "microsoft/agent-host-protocol: A synchronized, multi-client state protocol for AI agent sessions",
+          "url": "https://github.com/microsoft/agent-host-protocol",
+          "kind": "primary",
+          "publisher": "GitHub / Microsoft",
+          "published_at": "2026-12-17"
+        }
+      ],
+      "tags": [
+        "agent",
+        "infra",
+        "devtools",
+        "workflow"
+      ]
+    },
+    {
+      "id": "2026-12-17-claude-code-v2-1-352",
+      "category": "tools",
+      "title": "Claude Code v2.1.352 新增堆叠分支审查与 MCP 单参数管控",
+      "summary": "Claude Code 发布 v2.1.352，新增 /code-review --stack 一次审查堆叠分支并按分支回写 PR 评论，支持对 MCP 工具的单个参数配置 deny/ask 规则，并修复超长会话反复压缩导致记录膨胀数 GB 的性能缺陷。",
+      "key_points": [
+        "细粒度权限控制：可在配置文件中写成 mcp__github__create_pull_request(repo:acme*) 仅约束特定参数，并新增 pluginRedirects 供企业将插件重定向至内部审核市场。",
+        "本地开发体验升级：/diff 支持多仓库标签页，macOS 沙箱新增 sandbox.network.allowLocalPorts 放行指定本地端口，OTEL_LOG_TOOL_NAMES 可在不记录输入的前提下审计工具与技能调用名。"
+      ],
+      "why_it_matters": "「MCP 工具按单参数设防」与「仅上报工具/技能名的低泄露可观测性」是企业治理编码代理权限的实用范式，自研或开源 CLI 代理同样值得借鉴。",
+      "actionability": "try",
+      "importance": 4,
+      "sources": [
+        {
+          "title": "Claude Code v2.1.352 Release Notes",
+          "url": "https://github.com/anthropics/claude-code/releases/tag/v2.1.352",
+          "kind": "primary",
+          "publisher": "Anthropic",
+          "published_at": "2026-12-17"
+        }
+      ],
+      "tags": [
+        "coding",
+        "mcp",
+        "safety",
+        "devtools"
+      ]
+    },
+    {
+      "id": "2026-12-17-anthropic-frontend-design-skill",
+      "category": "kits",
+      "title": "Anthropic frontend-design：两步审稿去模板感",
+      "summary": "Anthropic 官方开源的 frontend-design 技能（SKILL.md）针对模型生成页面千篇一律的问题，强制先输出精简的配色、字体与 ASCII 线框计划，再对照 5 类典型 AI 模板套路自检修订，确认符合需求简报后才动笔写代码。",
+      "key_points": [
+        "明确「需求简报原话永远优先」：凡简报已锁定的视觉方向必须严格遵循，仅在未指定维度避免落入暖米色配陶土红、同质化圆角卡片或滥用全大写眉标等默认套路。",
+        "附带工程与文案细节：提醒避免 CSS 类名与元素选择器优先级冲突、单次克制动效，以及用主动动词和清晰报错指引替代含糊占位文案。"
+      ],
+      "why_it_matters": "可作为团队前端规则 Skill 的改造起点：把「两阶段先出设计令牌与线框自检再写代码」结合项目现有组件库清单，有助于减少 AI 盲目自造一套 UI 组件的问题。",
+      "actionability": "try",
+      "importance": 4,
+      "kit": {
+        "kind": "skill",
+        "name": "frontend-design",
+        "compatible": [
+          "Claude Code",
+          "Codex CLI",
+          "Cursor"
+        ],
+        "capabilities": [
+          "在写代码前先输出 4–6 色令牌、字体层级与 ASCII 线框的精简设计计划",
+          "对照 5 类常见 AI 生成视觉套路执行自检修订，防止落入同质化 SaaS 卡片模板",
+          "统一界面微文案规范，要求使用主动动词、一致按钮反馈与可执行报错提示"
+        ],
+        "highlights": [
+          "先规划、再对照简报自审、最后编码的两阶段流程，比一次性直接写页面更可控",
+          "不依赖多模态或外部工具，纯文本指令即可直接装入开源命令行编码代理"
+        ],
+        "install": "git clone https://github.com/anthropics/skills.git 后将 skills/frontend-design 目录复制到本地 Agent 技能目录即可启用",
+        "repo": "https://github.com/anthropics/skills"
+      },
+      "sources": [
+        {
+          "title": "anthropics/skills: skills/frontend-design/SKILL.md",
+          "url": "https://github.com/anthropics/skills/blob/main/skills/frontend-design/SKILL.md",
+          "kind": "primary",
+          "publisher": "Anthropic",
+          "published_at": "2026-12-17"
+        }
+      ],
+      "tags": [
+        "agent-skills",
+        "coding",
+        "prompting"
+      ]
+    },
+    {
+      "id": "2026-12-17-hf-smolswarm-self-distillation",
+      "category": "practices",
+      "title": "HF SmolSwarm：自蒸馏让 4 个小模型媲美 16 个",
+      "summary": "Hugging Face 开源多智能体协作训练全套配方 SmolSwarm（含 SmolSwarm-9B 权重、协作轨迹数据集、训练评测代码与终端扩展 Pi Swarm）：通过用 Qwen3.5-9B 自身成功的留言板协作轨迹做自蒸馏，大幅提升小模型团队协作的 Token 效率与延迟表现。",
+      "key_points": [
+        "4 个后训练小模型组成的协作小队即可追平 16 个未微调基座代理的准确率，且 Token 消耗远低；在等预算下超越单代理并带来超过 2.4 倍的推导延迟加速。",
+        "训练在 4 人小队完成却可泛化到 16 人大队（高难 AoPS 题领先基座 11.2 个百分点）；反直觉发现：只用单人解题数据微调会提升单兵能力，反而拉低团队协作表现。",
+        "提示工程同样立竿见影：在 team.md 与唤醒提示中明确「尽早分享思路、换法独立复核、拒绝盲目附和」，即可显著减少沉默代理与从众错误。"
+      ],
+      "why_it_matters": "对使用开源 9B 级中小模型的团队，SmolSwarm 证明了「共享留言板 + 明确反盲从提示 + 协作轨迹自蒸馏」能在有限单卡算力下跑出更低延迟的多代理协作。",
+      "actionability": "try",
+      "importance": 4,
+      "sources": [
+        {
+          "title": "SmolSwarm: learning to collaborate through self-distillation",
+          "url": "https://huggingface.co/blog/smolswarm",
+          "kind": "primary",
+          "publisher": "Hugging Face",
+          "published_at": "2026-12-17"
+        }
+      ],
+      "tags": [
+        "agent",
+        "open-weights",
+        "fine-tuning",
+        "workflow"
+      ]
+    },
+    {
+      "id": "2026-12-17-hf-mapping-evaluation-ecosystem",
+      "category": "ideas",
+      "title": "长文精读：Hugging Face 测绘全球 72 家第三方 AI 评测机构",
+      "summary": "Hugging Face 政策团队联合 EvalEval Coalition 盘点全球 72 家第三方 AI 评测机构并上线交互式名录（Rolodex），揭示前沿模型发布前测试高度集中在美英商业安全机构，而学术界、消费安全与多语种本地机构几乎缺席的失衡现状。",
+      "key_points": [
+        "72 家机构中仅 31 家拥有发布前或嵌入式评测权限，其中美英占 25 家（81%），5 家学术团队全部无缘；安全红队类 19 家中有 15 家获权限，而消费安全/社会危害/地区语境类 16 家中仅 1 家。",
+        "商业机构虽权限最多，28 家中仅 1 家同时公开基准与评测工具，而 5 家学术机构全部公开；作者提出 13 项机构独立性披露与 8 项技术复现披露清单。"
+      ],
+      "why_it_matters": "提醒研发团队选型时切勿盲信单一第三方榜单或闭源系统卡：公开测试集与可复现脚本往往来自学术与开源社区，业务落地仍需结合自身语境跑内部评测。",
+      "actionability": "know",
+      "importance": 4,
+      "longread": {
+        "author": "Avijit Ghosh & Irene Solaiman",
+        "author_intro": "Hugging Face 政策与开源安全研究团队成员",
+        "reading_minutes": 11,
+        "thesis": "第三方 AI 评测的可信度不能只看「有没有测」，而取决于评测准入是否多元、方法与基准是否开放，以及资助关系与限制条款是否透明披露。",
+        "outline": [
+          "整理 2024 年 11 月至 2026 年 12 月第三方评测演进，发布覆盖 72 家机构的交互式名录 Rolodex。",
+          "揭示权限集中度：31 家获发布前或嵌入式准入的机构中 81% 位于美英，全部 6 家嵌入式评测均集中在 Anthropic 与 OpenAI。",
+          "剖析专业领域失衡：安全护栏与监控机构普遍获准入，而儿童与消费安全、公平性及非英语地区机构极少参与早期评测。",
+          "对比开放度发现：28 家商业评测机构中仅 1 家同时公开基准与工具，反而是学术与公益机构支撑了绝大多数可复现公开评测基础设施。",
+          "给出落地治理建议：依据 AEF-1 与加州法案映射，推行 13 项机构独立性条件与 8 项技术复现信息披露。"
+        ],
+        "counterpoints": [
+          "作者也承认并非所有基准都适合完全公开：涉及网络安全利用、生物安全或隐私数据的测试集若全量开源可能导致泄题失效或被滥用，需采取代表性样例公开加受控研究者准入。",
+          "商业评测机构承担高昂算力与合规成本，其闭源基准是核心商业模式，单纯呼吁免费公开难以解决激励错配，需要公共采购与专项基金补位。"
+        ],
+        "quote": "Organizations with greater access to frontier models do not necessarily make more evaluation resources publicly available."
+      },
+      "sources": [
+        {
+          "title": "Mapping the AI Evaluation Ecosystem: Expertise, Access and Openness",
+          "url": "https://huggingface.co/blog/mapping-evaluation-ecosystem",
+          "kind": "primary",
+          "publisher": "Hugging Face",
+          "published_at": "2026-12-17"
+        }
+      ],
+      "tags": [
+        "evaluation",
+        "policy",
+        "safety",
+        "open-weights"
+      ]
+    },
+    {
+      "id": "2026-12-17-skill-context-component-brief",
+      "category": "skills",
+      "title": "上下文供给技巧：写前端前先给组件白名单与禁造清单",
+      "summary": "借鉴 Anthropic frontend-design 技能「先锚定简报约束」与 OpenCode v2.6.0 上下文透视思路，在让有限上下文的编码 Agent 改页面前，先喂给它精简的已有组件白名单与设计令牌，而不是贴一整堆无关源码让模型自由发挥。",
+      "key_points": [
+        "只给「高信号约束」：列出本次必须复用的 3–5 个组件导入路径、配色/间距变量及明确禁止自建的元素，通常 20 行就能管住模型不乱造轮子。",
+        "定期检查上下文占比，在开始新页面前清掉无关历史对话，把宝贵的窗口留给真实规范与接口定义。"
+      ],
+      "why_it_matters": "直接对应团队痛点一「AI 生成前端代码不遵守既有组件库」：与其事后在 PR 里反复打回，不如在动手前用一份 20 行的结构化上下文清单锁死边界。",
+      "actionability": "try",
+      "importance": 4,
+      "skill": {
+        "area": "context",
+        "scenario": "让命令行编码 Agent 为内部管理后台新增一个表单弹窗页面",
+        "bad": "帮我照着项目风格写一个「新建审批单」的弹窗页面，放进 src/pages/approval/ 里，样式要和系统保持一致。",
+        "good": "请在 [src/pages/approval/CreateModal.tsx] 实现「新建审批单」弹窗，严格遵守以下项目约束：\n1. 组件白名单（必须直接复用，禁止新建同名基础组件）：\n   - 弹窗：`@/components/ui/AppModal`\n   - 表单与校验：`@/components/ui/FormField`、`@/components/ui/PrimaryButton`\n   - 日期选择：`@/components/ui/DatePicker`\n2. 样式令牌：仅使用 `var(--space-md)` 与 `var(--color-brand)`，禁止写死 hex 色值或新增全局 CSS。\n3. 动笔前先列出你打算导入的组件清单与 10 行以内结构草图，等我确认后再写代码。",
+        "why": [
+          "直接提供精确导入路径与样式变量，替代模糊的「照着项目风格」，消除模型猜测空间",
+          "用极短清单替代把整个组件库目录塞进上下文，适合上下文窗口有限的开源模型",
+          "加上「先列导入清单再写代码」的轻检查点，能在 10 秒内拦住自造组件的苗头"
+        ],
+        "practice": "把团队最常被 AI 重复造轮子的 5 个基础组件路径整理成 15 行 Markdown 片段，今天让 Agent 写下一个页面时直接贴进开头测试效果。"
+      },
+      "sources": [
+        {
+          "title": "anthropics/skills: skills/frontend-design/SKILL.md",
+          "url": "https://github.com/anthropics/skills/blob/main/skills/frontend-design/SKILL.md",
+          "kind": "primary",
+          "publisher": "Anthropic",
+          "published_at": "2026-12-17"
+        }
+      ],
+      "tags": [
+        "context-engineering",
+        "ai-collaboration",
+        "coding",
+        "prompting"
+      ]
+    },
+    {
+      "id": "2026-12-17-online-context-distillation",
+      "category": "research",
+      "title": "Online Context Distillation：在线蒸馏文档成 LoRA",
+      "summary": "论文提出 Online Context Distillation，无需独立训练流水线：在正常在线推理的前约 50 次请求中，通过融合算子同步计算「有文档 vs 屏蔽文档」的块级残差并用岭回归更新轻量 LoRA，收敛后即可把 8K 长文档从上下文中彻底移除。",
+      "key_points": [
+        "Mistral-7B 三项分类任务上，移除文档后准确率达 81.6%（原文放上下文为 81.9%）；训练期仅增加约 4% 推理算力，切换后仅 3 次请求即收回成本。",
+        "成本与显存收益巨大：相比静态 KV 缓存便宜 26.6%–46.9%（真实生产缓存命中场景便宜 75.5%–90%），LoRA 仅占约 80 MiB 显存，而 8K 文档 KV 缓存需约 1 GiB。",
+        "今日离线实验（2026-12-17-online-context-distillation）用纯 Python 岭回归复现 50 次残差拟合：未见测试查询余弦相似度由 28.7% 升至 100.00%，8K 显存压缩 12.8 倍且 3 次请求回本。"
+      ],
+      "why_it_matters": "直击「自部署开源模型上下文窗口有限、反复塞长规范文档既慢又费显存」的核心痛点，为未来把固定项目文档内化为轻量 LoRA 提供了工程化新路径。",
+      "actionability": "watch",
+      "importance": 4,
+      "experiment_id": "2026-12-17-online-context-distillation",
+      "figure": {
+        "type": "steps",
+        "title": "Online Context Distillation 四步在线蒸馏流程",
+        "caption": "整理自论文摘要（arXiv:2612.26372）。",
+        "steps": [
+          {
+            "label": "带文档在线服务",
+            "sub": "初期将 8K 文档保留在上下文正常响应"
+          },
+          {
+            "label": "融合算子采残差",
+            "sub": "屏蔽文档计算块级残差，仅增约 4% 算力"
+          },
+          {
+            "label": "岭回归更新 LoRA",
+            "sub": "约 50 次请求后 80 MiB 适配器趋于收敛"
+          },
+          {
+            "label": "切换无文档推理",
+            "sub": "移除上下文文档，3 次请求收回训练成本"
+          }
+        ]
+      },
+      "sources": [
+        {
+          "title": "Online Context Distillation: Learning from a Single Forward Pass",
+          "url": "https://arxiv.org/abs/2612.26372",
+          "kind": "primary",
+          "publisher": "arXiv",
+          "published_at": "2026-12-16"
+        }
+      ],
+      "tags": [
+        "context-engineering",
+        "fine-tuning",
+        "inference",
+        "research"
+      ]
+    },
+    {
+      "id": "2026-12-17-apriel-agent-preview",
+      "category": "research",
+      "title": "Apriel Agent Preview：MIT 开源 26B 企业代理模型",
+      "summary": "论文发布基于 google/gemma4-26B-A4B-it 后训练的 MIT 许可企业代理模型 Apriel Agent Preview，仅用约 12,500 GPU 小时预算，通过 AutoSynthData 按能力短板可控难度合成可验证任务、分阶段训练并融合专家模型。",
+      "key_points": [
+        "在单应用与跨应用工作流、合规客服、知识库技术支持与电子表格分析等企业基准上全面超越原版 Gemma4-26B-A4B-it，并领先同规模及更大规模西方开源模型。",
+        "同时保留了基座模型的通用能力，且已以 MIT 协议开放模型权重与交互式企业场景演练场。"
+      ],
+      "why_it_matters": "26B 总参、仅 4B 激活参数叠加 MIT 商用许可，既适合内网自部署评估企业工作流代理，也给出了「可控难度合成可验证任务 + 专家合并」的低成本后训练参考。",
+      "actionability": "watch",
+      "importance": 4,
+      "sources": [
+        {
+          "title": "Apriel Agent Preview: Efficient Post-Training for Enterprise Agents",
+          "url": "https://arxiv.org/abs/2612.25636",
+          "kind": "primary",
+          "publisher": "arXiv",
+          "published_at": "2026-12-15"
+        }
+      ],
+      "tags": [
+        "open-weights",
+        "agent",
+        "fine-tuning",
+        "research"
+      ]
+    },
+    {
+      "id": "2026-12-17-websearchactions-federated-search",
+      "category": "research",
+      "title": "WebSearchActions：利用站内搜索协议补齐通用搜索引擎盲区",
+      "summary": "论文提出通过网站声明的 SearchAction 标记发现站内搜索接口，构建涵盖 671 万域名、794 万声明端点的 WebSearchActions 注册表（实测验证 130,484 个可用站点），证明通用搜索引擎平均漏掉 64% 的站内前 10 条检索结果。",
+      "key_points": [
+        "在 586 条查询的站点选择基准上，用 LLM 重排器选择目标站内搜索端点的 nDCG@10 达 0.669，远超传统词匹配基线 BM25 的 0.276。",
+        "为 Agentic Search 提供联邦检索新范式：先路由到权威站点的原生搜索接口，再抓取深层文档，绕开通用索引覆盖不全的瓶颈。"
+      ],
+      "why_it_matters": "对企业内网同样适用：与其把所有文档库、Wiki、工单与代码仓硬塞进单一向量库，不如按联邦检索思路让代理先选对系统再调用各业务原生搜索接口。",
+      "actionability": "watch",
+      "importance": 4,
+      "sources": [
+        {
+          "title": "WebSearchActions: Harnessing Site Search Endpoints for Agentic and Federated Search",
+          "url": "https://arxiv.org/abs/2612.26861",
+          "kind": "primary",
+          "publisher": "arXiv",
+          "published_at": "2026-12-16"
+        }
+      ],
+      "tags": [
+        "rag",
+        "agent",
+        "research"
+      ]
+    }
+  ],
+  "experiments": [
+    "2026-12-17-online-context-distillation"
+  ]
+}
