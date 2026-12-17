@@ -1,0 +1,15 @@
+{
+  "id": "2026-12-17-online-context-distillation",
+  "title": "Online Context Distillation 岭回归在线蒸馏：精度与显存离线实测",
+  "goal": "复现 arXiv:2612.26372（Online Context Distillation）的核心机制：用纯 Python 标准库在 50 次在线查询中通过岭回归拟合带文档残差学习低秩适配器，切换无文档推理后验证测试集拟合精度、显存节省与回本请求数。",
+  "related_item": "2026-12-17-online-context-distillation",
+  "runtime": "python",
+  "entry": "python3 main.py",
+  "timeout_seconds": 60,
+  "expected": "仅用 50 次在线前向残差拟合即可在未见测试查询上达到 >0.99 余弦相似度，切换无文档模式后将 8K 文档的 1024 MiB KV 缓存压缩至 80 MiB 适配器（节省 12.8 倍显存）。",
+  "tags": [
+    "context-engineering",
+    "inference",
+    "fine-tuning"
+  ]
+}
