@@ -1,0 +1,15 @@
+{
+  "id": "2026-12-17-online-context-distillation",
+  "ran_at": "2026-12-17T20:57:02+00:00",
+  "runner": "Linux x86_64",
+  "runtime": "python",
+  "entry": "python3 main.py",
+  "runtime_version": "Python 3.12.16",
+  "install_seconds": 0.4,
+  "packages": [],
+  "status": "passed",
+  "exit_code": 0,
+  "duration_seconds": 0.0,
+  "stdout": "[PASS] 50 次在线残差蒸馏后，无文档推理在 100 条未见查询上余弦相似度超 99%\n[PASS] 均方误差较直接移除文档降低超过 1000 倍\n[PASS] 8K 文档显存压缩超过 10 倍，且切换后 3 次请求内回本\nMETRIC: 无文档基线余弦相似度 = 28.72 %\nMETRIC: 在线蒸馏适配器余弦相似度 = 100.00 %\nMETRIC: 无文档基线均方误差 = 2.5127 mse\nMETRIC: 在线蒸馏适配器均方误差 = 0.0002 mse\nMETRIC: 8K 文档显存压缩倍数 = 12.8 x\nMETRIC: 切换后算力回本请求数 = 3 reqs\nRESULT: 仅用 50 次在线残差拟合，无文档测试余弦相似度由 28.7% 升至 100.00%（MSE 降至 0.0002），显存压缩 12.8 倍且 3 次请求回本。\n",
+  "stderr": ""
+}
