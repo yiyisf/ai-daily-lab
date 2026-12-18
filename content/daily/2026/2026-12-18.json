@@ -1,0 +1,595 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-18",
+  "generated_at": "2026-12-19T04:58:00+08:00",
+  "editor_note": "今天开源编码与 MCP 生态有多项可直接落地的更新：Hugging Face 开源 Qwen4-35B-A3B 单 LoRA 代理编程适配器（含可本地运行的 GGUF），让高推理档位比原版低档位还省 21% 输出 token；MCP 官方服务集 v2.9.0 紧急修复文件系统 O(N^2) 拒绝服务与 Git 凭据泄露，Ollama v0.40.24 也接入了开源本地浏览器代理 MolmoWeb2。前沿侧，Google DeepMind 发布高性价比代理模型 Gemini Helium，OpenAI 推出全双工视频模型 GPT-Live-1.2，Anthropic 开源形式化验证语言 Rattle。",
+  "tldr": [
+    {
+      "text": "DeepMind 发布 Gemini Helium，输出减 40% 且长上下文大涨",
+      "item_id": "2026-12-18-google-deepmind-gemini-helium"
+    },
+    {
+      "text": "HF 开源 Qwen4-35B 单 LoRA 适配器，高档推理反省 21% token",
+      "item_id": "2026-12-18-hf-qwen4-harness-adapters"
+    },
+    {
+      "text": "MCP 官方服务 v2.9.0 修复 O(N^2) 读文件 DoS 与 Git 凭据泄露",
+      "item_id": "2026-12-18-mcp-servers-v2-9-0-security"
+    }
+  ],
+  "hands_on": [
+    {
+      "item_id": "2026-12-18-hf-qwen4-harness-adapters",
+      "reason": "直接用 llama.cpp 本地跑合并版 GGUF，在开源 35B MoE 上实测三档推理省 token 效果。",
+      "steps": [
+        "从 Hugging Face 下载 Qwen4-35B-A3B-pi-adapted 合并后的 GGUF 权重",
+        "使用 llama.cpp 本地启动服务，接入命令行编码 Agent",
+        "分别在 low 与 high 推理档位跑同一道多文件排错题，对比输出 token 与通过率"
+      ]
+    },
+    {
+      "item_id": "2026-12-18-mcp-servers-v2-9-0-security",
+      "reason": "立刻升级修复文件系统 CPU 拒绝服务与 Git ext:: 凭据泄露，并跑离线复现脚本。",
+      "steps": [
+        "显式执行 npm install @modelcontextprotocol/server-filesystem@2.5.0（避免日期版本号阻断升级）",
+        "将 Python 环境中的 mcp-server-git 升级至 2026.12.18 并试用只读 git_diff_summary",
+        "运行 python3 experiments/2026-12-18-mcp-server-security-dos/main.py 验证两项修复机制"
+      ]
+    },
+    {
+      "item_id": "2026-12-18-ollama-v0-40-24-molmoweb2",
+      "reason": "一条命令拉取 Ai2 开源浏览器代理 MolmoWeb2（2B–27B）在本地体验网页任务执行。",
+      "steps": [
+        "将本机 Ollama 升级至 v0.40.24 并执行 ollama pull molmoweb2:9b",
+        "配合 Ai2 官方 Chrome 扩展配置本地模型端点",
+        "在内网测试页跑一条多步表单交互任务，验证本地执行耗时与元素定位表现"
+      ]
+    }
+  ],
+  "items": [
+    {
+      "id": "2026-12-18-google-deepmind-gemini-helium",
+      "category": "news",
+      "title": "DeepMind 发布 Gemini Helium：高并发代理模型",
+      "summary": "Google DeepMind 发布面向高并发工作流与并行子代理的新模型 Gemini Helium，定价每百万输入 1.50 美元、输出 7.50 美元，支持 100 万上下文窗口，现已上线 Gemini API、AI Studio、Antigravity 与 Gemini App。",
+      "key_points": [
+        "xhigh 档位全面超越 Hydrogen：GraphWalks（256k–1M）86.8% 对 58.5%，Agents' Last Exam 74.3% 对 67.3%，HLE-Diamond 64.7% 对 58.8%，AA Index v5.1 55 对 50，SWE-sweep 18.9% 对 13.5%。",
+        "编码更克制且省钱：默认思考档位用少于 40% 以上输出 token 即可追平 Hydrogen 最高分，内部实测重复读文件减少 54%，开发者取消或回滚改动减少 40%。",
+        "安全抗注入显著强化：在 Gray Swan Indirect Prompt Injection 2.0（15 次尝试）攻击成功率降至 1.3%（Hydrogen 为 3.7%），API 同时恢复 minimal 最低思考档位便于高并发路由。"
+      ],
+      "why_it_matters": "虽然属闭源 API、自部署团队暂不能本地托管，但 Helium 展现的「减少重复读文件、压低无意义输出 token、并行子代理分工」指标，直接定义了当下编码代理评测的核心方向。",
+      "actionability": "watch",
+      "importance": 5,
+      "sources": [
+        {
+          "title": "Introducing Gemini Helium",
+          "url": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-helium/",
+          "kind": "primary",
+          "publisher": "Google DeepMind",
+          "published_at": "2026-12-18"
+        }
+      ],
+      "tags": [
+        "llm",
+        "agent",
+        "coding",
+        "evaluation"
+      ],
+      "figure": {
+        "type": "bars",
+        "title": "Gemini Helium 对比 Hydrogen 五项基准提升",
+        "caption": "数据来源：Google DeepMind 官方发布博客（xhigh 档位）。",
+        "unit": "%/分",
+        "series": [
+          "Hydrogen",
+          "Helium"
+        ],
+        "rows": [
+          {
+            "label": "GraphWalks (256k-1M)",
+            "values": [
+              58.5,
+              86.8
+            ]
+          },
+          {
+            "label": "Agents' Last Exam",
+            "values": [
+              67.3,
+              74.3
+            ]
+          },
+          {
+            "label": "HLE-Diamond",
+            "values": [
+              58.8,
+              64.7
+            ]
+          },
+          {
+            "label": "AA Index v5.1",
+            "values": [
+              50,
+              55
+            ]
+          },
+          {
+            "label": "SWE-sweep",
+            "values": [
+              13.5,
+              18.9
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "2026-12-18-openai-gpt-live-1-2",
+      "category": "news",
+      "title": "OpenAI 发布 GPT-Live-1.2：支持原生全双工实时视频",
+      "summary": "OpenAI 推出新一代实时音视频模型 GPT-Live-1.2，将全双工架构从语音扩展到实时视频与手机投屏，实现同时听、说、看；即日起成为 ChatGPT 付费用户、Codex 与 Dots 的默认语音模型，并同步开放 OpenAI API。",
+      "key_points": [
+        "在 5 项视频基准中有 4 项领先或打平所有参评模型，5 项语音基准中有 4 项全面领先；API 新增 speech_eagerness 参数控制抢话与停顿节奏，并扩充至 40 种 API 音色。",
+        "早期企业测试中，HubSpot 将 80 条语音 CRM 指令中的 79 条准确委派执行，Sable 语音伴随实时浏览器点击的时机准确率达 94%，Fin Voice 将语音幻觉压低一个数量级。"
+      ],
+      "why_it_matters": "依赖闭源多模态 API，当前自部署纯文本环境暂时用不上，但可关注语音代理向「实时看屏 + 精准控制点击时机 + 可调抢话灵敏度」演进的产品形态。",
+      "actionability": "know",
+      "importance": 4,
+      "sources": [
+        {
+          "title": "Introducing GPT-Live-1.2 with full-duplex video",
+          "url": "https://openai.com/index/introducing-gpt-live-1-2/",
+          "kind": "primary",
+          "publisher": "OpenAI",
+          "published_at": "2026-12-18"
+        }
+      ],
+      "tags": [
+        "multimodal",
+        "agent",
+        "llm"
+      ]
+    },
+    {
+      "id": "2026-12-18-anthropic-rattle-language",
+      "category": "news",
+      "title": "Anthropic 开源形式化验证系统语言 Rattle 与 AnTT",
+      "summary": "Anthropic 以 Apache 2.0 协议开源研究预览版系统编程语言 Rattle、依赖类型证明助手 AnTT 及 x86/Linux 形式化处理器模型，目标是在大模型主导写代码的时代，把程序正确性证明一路贯通到最终 x86 可执行字节码。",
+      "key_points": [
+        "类 Rust 语法与所有权模型，通过 requires/ensures 合约消除运行时越界检查，定位比 Rust 快 10 倍的调试构建与低于 100 ms 的增量编译；附带两份 Agent Skills 供编码代理辅助机械化证明。",
+        "官方示例已验证可引导 Linux 与 GCC/Python/nginx 运行的 x86 模型、比未验证 libdeflate 快约 1.5 倍的经验证 zlib，以及在 AnTT 中翻译核验超 23 万条 Lean Mathlib 定理。",
+        "仓库明确提示当前处于未安全审计的研究预览态，不维护也不建议用于生产环境。"
+      ],
+      "why_it_matters": "虽然 Rattle 暂不可用于生产，但它清晰指出了 AI 写代码之后的下一道防线：用机器可验证的形式化合约与编译器证明，替代脆弱的人工抽查。",
+      "actionability": "watch",
+      "importance": 4,
+      "repo": {
+        "url": "https://github.com/anthropics/rattle",
+        "license": "Apache-2.0",
+        "language": "Rust"
+      },
+      "sources": [
+        {
+          "title": "anthropics/rattle: Rust-like dependently-typed systems language with verified compilation",
+          "url": "https://github.com/anthropics/rattle",
+          "kind": "primary",
+          "publisher": "GitHub / Anthropic",
+          "published_at": "2026-12-18"
+        }
+      ],
+      "tags": [
+        "coding",
+        "safety",
+        "research"
+      ]
+    },
+    {
+      "id": "2026-12-18-mcp-servers-v2-9-0-security",
+      "category": "opensource",
+      "title": "MCP 官方服务集 v2.9.0 修复读文件 DoS 与 Git 凭据泄露",
+      "summary": "官方 modelcontextprotocol/servers 发布 v2.9.0，修复 @modelcontextprotocol/server-filesystem 2.5.0 的二次方 CPU 拒绝服务漏洞（GHSA-rppc-7pwm-qf4p）与 mcp-server-git 2026.12.18 的远端凭据泄露漏洞（GHSA-3vc8-qc33-7g2j）。",
+      "key_points": [
+        "filesystem 2.5.0 修复 read_text_file(head/tail) 每 1 KiB 重扫全缓冲区的 O(N^2) 缺陷（8 MiB 无换行文件耗时约 35 秒），改用 64 KiB 单遍扫描；旧日期版本需显式安装 @2.5.0。",
+        "mcp-server-git 2026.12.18 修复 git_remote 将 ext:: 命令行远端和 //user:token@host 协议相对地址明文回传给模型的漏洞，并新增只读 git_diff_summary 工具。",
+        "今日离线实验（2026-12-18-mcp-server-security-dos）在 1 MiB 无换行文件上实测扫描量压缩 512.5 倍（140.5 ms 降至 2.27 ms），Git 远端凭据拦截率由 25% 升至 100%。"
+      ],
+      "why_it_matters": "filesystem 与 git 是命令行编码 Agent 最常挂载的两个基础 MCP 服务，升级 v2.9.0 可立即堵住大文件卡死与仓库凭据回泄给模型的隐患。",
+      "actionability": "try",
+      "importance": 4,
+      "experiment_id": "2026-12-18-mcp-server-security-dos",
+      "repo": {
+        "url": "https://github.com/modelcontextprotocol/servers",
+        "license": "MIT",
+        "language": "TypeScript"
+      },
+      "sources": [
+        {
+          "title": "modelcontextprotocol/servers v2.9.0 Release Notes",
+          "url": "https://github.com/modelcontextprotocol/servers/releases/tag/v2.9.0",
+          "kind": "primary",
+          "publisher": "GitHub / MCP",
+          "published_at": "2026-12-18"
+        }
+      ],
+      "tags": [
+        "mcp",
+        "safety",
+        "devtools"
+      ]
+    },
+    {
+      "id": "2026-12-18-ollama-v0-40-24-molmoweb2",
+      "category": "opensource",
+      "title": "Ollama v0.40.24 支持本地开源浏览器代理 MolmoWeb2",
+      "summary": "Ollama 发布 v0.40.24，正式支持本地运行 Ai2 开源浏览器代理家族 MolmoWeb2（涵盖 2B、4B、9B 与 27B 四个尺寸，执行 ollama pull molmoweb2:9b 即可拉取），并补齐 Clef 2 跨平台支持与多项工具调用稳定性修复。",
+      "key_points": [
+        "MolmoWeb2 配合 Ai2 Chrome 扩展可通过读取网页截图在本地自主完成网页任务；新版同时新增 ollama launch pi 一键经插件启动 Pi 编码代理。",
+        "修复未请求工具时 Qwen 模型输出畸形工具调用触发报错的问题，修复 Apple Silicon 上 Qwen4 挂载草稿模型崩溃的缺陷，并提升 OpenAI 兼容接口工具调用稳定性。"
+      ],
+      "why_it_matters": "一方面修复了团队本地跑 Qwen4 与工具调用的高频报错，另一方面提供了 2B–9B 可在普通显卡本地试跑的开源浏览器代理，值得测试团队评估。",
+      "actionability": "try",
+      "importance": 4,
+      "repo": {
+        "url": "https://github.com/ollama/ollama",
+        "license": "MIT",
+        "language": "Go"
+      },
+      "sources": [
+        {
+          "title": "Ollama v0.40.24 Release Notes",
+          "url": "https://github.com/ollama/ollama/releases/tag/v0.40.24",
+          "kind": "primary",
+          "publisher": "GitHub / Ollama",
+          "published_at": "2026-12-17"
+        }
+      ],
+      "tags": [
+        "open-weights",
+        "inference",
+        "agent",
+        "devtools"
+      ]
+    },
+    {
+      "id": "2026-12-18-divemakeup-go-skydive-alt",
+      "category": "opensource",
+      "title": "Dive Makeup v0.5.1：30 MB 纯 Go 开源桌面代理替代品",
+      "summary": "Dive Makeup v0.5.1 以 Apache 2.0 协议开源，采用纯 Go 与 MyGo 原生 GPU 渲染（零 Electron/WebView，内存约 30 MB RSS），在 macOS 14+、Windows 10/11 与 Linux 上提供可自带模型或全本地运行的实时桌面伴侣。",
+      "key_points": [
+        "默认采用 M1 只读模式（二进制不链接系统写入包），执行写入操作需显式启用 M1.5 独立进程审批窗口，支持 MCP 2.0（stdio 与本地 HTTP/SSE）及 15 ms 内抢占急停。",
+        "内置受管 llama-server 并自动发现 Ollama 与 LM Studio，支持按角色分别路由决策、定位（无障碍树 + SoM）与深层规划模型，附带 3 个零 API Key 离线练习沙箱。"
+      ],
+      "why_it_matters": "相比动辄数百 MB 的 Electron 桌面助手，Dive Makeup 给出了「默认只读隔离 + 独立审批进程 + 本地 llama-server/MCP 2.0」的高安全轻量开源样板。",
+      "actionability": "try",
+      "importance": 4,
+      "repo": {
+        "url": "https://github.com/web-casa/divemakeup",
+        "license": "Apache-2.0",
+        "language": "Go"
+      },
+      "sources": [
+        {
+          "title": "web-casa/divemakeup: Open-source cross-platform Skydive alternative in pure Go",
+          "url": "https://github.com/web-casa/divemakeup",
+          "kind": "primary",
+          "publisher": "GitHub",
+          "published_at": "2026-12-18"
+        }
+      ],
+      "tags": [
+        "agent",
+        "mcp",
+        "safety",
+        "devtools"
+      ]
+    },
+    {
+      "id": "2026-12-18-claude-code-v2-1-353",
+      "category": "tools",
+      "title": "Claude Code v2.1.353：MCP 自带 Skills GA",
+      "summary": "Claude Code 发布 v2.1.353，宣布来自 MCP 服务器的 Skills 正式进入全面可用（GA）阶段，同时调整 Code Review 不再汇报编译器或类型检查器即可捕获的问题，把审查精力集中在运行时真实缺陷。",
+      "key_points": [
+        "新增 claude -p --output-format json 中的 earlier_results 字段记录后台多轮答复，新增 ctrl+x d 快捷拒绝被拦截命令，并在自托管 Runner 加入 --hide-token-from-sandbox 隐藏会话令牌。",
+        "修复 Bash 中同时带 -prune 与 -delete 的 find 误删风险（改为直接拒绝），并修复 --tools \"\" 禁用全部工具时模型伪造工具调用与测试结果的问题。"
+      ],
+      "why_it_matters": "「MCP 服务直接下发配套 Skill」和「Code Review 让编译器干静态检查、AI 专注运行时逻辑漏洞」这两项演进，直接提升了团队规则分发与审查信噪比。",
+      "actionability": "try",
+      "importance": 4,
+      "sources": [
+        {
+          "title": "Claude Code v2.1.353 Release Notes",
+          "url": "https://github.com/anthropics/claude-code/releases/tag/v2.1.353",
+          "kind": "primary",
+          "publisher": "Anthropic",
+          "published_at": "2026-12-18"
+        }
+      ],
+      "tags": [
+        "coding",
+        "mcp",
+        "agent-skills",
+        "devtools"
+      ]
+    },
+    {
+      "id": "2026-12-18-anthropic-pdf-skill",
+      "category": "kits",
+      "title": "Anthropic 官方 pdf 技能：离线提取文本、表格与处理表单",
+      "summary": "Anthropic 官方开源的 pdf 技能包（SKILL.md）把常见 PDF 工程任务标准化为可复用的 Python 与命令行配方，覆盖文本与版面提取、表格解析、合并拆分、旋转加密、表单填写（FORMS.md）及扫描件 OCR。",
+      "key_points": [
+        "按任务分层推荐工具：pypdf 负责合并、拆分、元数据读取与页面旋转，pdfplumber 负责带版面文本与结构化表格抽取，进阶能力按需查阅 REFERENCE.md 与 FORMS.md 避免撑爆上下文。",
+        "纯脚本离线运行、无需多模态视觉模型，装入任意命令行编码 Agent 即可批量处理内网合同、需求文档与测试报告 PDF。"
+      ],
+      "why_it_matters": "在无多模态能力的开源文本模型环境里，用标准 PDF 技能把文档转成结构化文本与表格再喂给模型，是产品、测试与研发零门槛处理内网 PDF 的刚需扩展。",
+      "actionability": "try",
+      "importance": 4,
+      "kit": {
+        "kind": "skill",
+        "name": "pdf",
+        "compatible": [
+          "Claude Code",
+          "Codex CLI",
+          "Cursor"
+        ],
+        "capabilities": [
+          "用 pypdf 离线完成 PDF 合并、拆分、旋转、加水印与元数据抽取",
+          "用 pdfplumber 提取保留版面的正文与结构化表格，供纯文本模型分析",
+          "通过独立 REFERENCE.md 与 FORMS.md 按需指导表单填写与扫描件 OCR"
+        ],
+        "highlights": [
+          "完全基于离线 Python 库与 CLI 工具，不依赖模型视觉能力与外部云 API",
+          "将表单与进阶用法拆入按需加载子文档，节省有限上下文窗口"
+        ],
+        "install": "git clone https://github.com/anthropics/skills.git 后将 skills/pdf 目录复制到本地 Agent 技能目录，并按需安装 pypdf 与 pdfplumber",
+        "repo": "https://github.com/anthropics/skills"
+      },
+      "sources": [
+        {
+          "title": "anthropics/skills: skills/pdf/SKILL.md",
+          "url": "https://github.com/anthropics/skills/blob/main/skills/pdf/SKILL.md",
+          "kind": "primary",
+          "publisher": "Anthropic",
+          "published_at": "2026-12-18"
+        }
+      ],
+      "tags": [
+        "agent-skills",
+        "workflow",
+        "devtools"
+      ]
+    },
+    {
+      "id": "2026-12-18-hf-qwen4-harness-adapters",
+      "category": "practices",
+      "title": "长文精读：Qwen4-35B 单 LoRA 适配器兼顾三档推理效率",
+      "summary": "Hugging Face 团队发表长文详解如何用多档位 GRPO 训练单个 LoRA 适配器 Qwen4-35B-A3B-pi-adapted，让开源 35B MoE 在 Pi 编码代理中同时驾驭 low/high/xhigh 三档思考力度，并直接开源 LoRA 权重、训练配方与可本地运行的合并 GGUF。",
+      "key_points": [
+        "在 SWE-bench Pro Hard 上实现「高档思考、低档花费」：适配器在 high 档位保持 69.3% 解决率（avg@3），同时每次成功解题的输出 token 比原版模型在 low 档位还少 21%。",
+        "系统对比 DeepSeek-V4.1-Flash、Kimi K3、MiniMax-M4、ERNIE、ORBIT 与 Nemotron 3 等 9 套多档位推理训练方案，指出单一档位训练的适配器因系统提示词不同难以跨档位迁移。",
+        "训练基于 TRL 的 AsyncGRPOTrainer 在 447 道 UltraTerminal 难题上同步展开三档 rollout，并对 low/high/xhigh 分别设置 8k/16k/32k 差异化长度惩罚上限，避免高档位输出坍缩。"
+      ],
+      "why_it_matters": "对自部署 Qwen4-35B-A3B 且上下文和算力都吃紧的研发团队，这不仅是一份可直接用 llama.cpp 跑起来的提速降耗权重，更是一套面向自有代码代理 Harness 定制轻量 LoRA 的完整工程蓝本。",
+      "actionability": "try",
+      "importance": 5,
+      "longread": {
+        "author": "Younes B, Lewis Tunstall 等",
+        "author_intro": "Hugging Face 后训练与 TRL 开源团队核心成员",
+        "reading_minutes": 14,
+        "thesis": "在编码 Agent 的真实工具循环中，用多档位联合 GRPO 搭配差异化长度惩罚训练单个冻结底座的 LoRA Harness 适配器，就能在保持高解题率的同时大幅削减输出 token 与工具调用开销。",
+        "outline": [
+          "展示核心结果：Qwen4-35B-A3B-pi-adapted 在 high 档位保持 69.3% SWE-bench Pro Hard 解题率，但输出 token 反比原版 low 档位少 21%。",
+          "剖析单档位 GRPO 的痛点：由于不同推理档位会改写系统提示词中的力度说明，仅在单一档位训练的适配器难以跨 low/high/xhigh 泛化。",
+          "横向拆解 9 篇前沿工作（DeepSeek-V4.1-Flash、MiniMax-M4、ERNIE、Kimi K3、ORBIT、Nemotron 3 等）的力度控制与长度奖励设计。",
+          "构建多档位 GRPO 基线：把 447 道 UltraTerminal 难题复制到三档并行采样并平均三份损失，设置 8k/16k/32k 分级长度惩罚上限。",
+          "迭代消融四项关键改进（去默认标准差归一化、分档调优长度惩罚、高档保留微弱惩罚、限制总是做对题目的占比），锁定最优 checkpoint 并开源 GGUF。"
+        ],
+        "counterpoints": [
+          "Harness 适配器高度绑定目标编码代理的系统提示与工具格式，跨不同 Agent 框架迁移时效果可能弱于原生适配的 Pi 代理。",
+          "长度惩罚若调得过重会导致高档推理长度坍缩到低档水平，牺牲复杂难题的深层探索空间，因此高档位仍需保留谨慎的微弱惩罚。"
+        ],
+        "quote": "Think like high, spend like low."
+      },
+      "sources": [
+        {
+          "title": "The finest Qwen4 harness adapters: a single LoRA adapter for efficient agentic coding at every reasoning level",
+          "url": "https://huggingface.co/blog/qwen4-harness-adapters",
+          "kind": "primary",
+          "publisher": "Hugging Face",
+          "published_at": "2026-12-18"
+        }
+      ],
+      "tags": [
+        "open-weights",
+        "coding",
+        "fine-tuning",
+        "agent"
+      ]
+    },
+    {
+      "id": "2026-12-18-pangram-false-positive-bounty",
+      "category": "ideas",
+      "title": "Pangram 2500 美元误报赏金被攻破：2 亿词扫荡不如直觉",
+      "summary": "AI 文本检测商 Pangram 宣布其 2,500 美元误报赏金（寻找 2021 年前发表、至少 750 词且被误判 ≥75% 为 AI 的人类文本）被匿名挑战者拿下；整个攻破过程引发社区对 AI 检测误报边界与自动化红队局限的热议。",
+      "key_points": [
+        "挑战者先用 3 个小分类器与 43 个子代理耗时三天扫荡 2.14 亿词网文与 3,460 万页 Common Crawl，结果颗粒无收（最高仅 52%）；最终靠人工直觉转向 2020 年的催眠脚本档案并借助 Gemini 4 Neon 筛选出真实误报。",
+        "官方强调 50 词以上万分之一误报率经受住了高强度压力测试，并据此定位了「高度重复的催眠类文本」盲区；批评声音则提醒，任何概率型检测器都存在分布外盲区，不宜作为学术或雇佣处罚的唯一铁证。"
+      ],
+      "why_it_matters": "既展示了「人类直觉提出分布外假设 + 大模型定向筛查」远胜盲目铺量跑子代理，也提醒团队切勿把概率型 AI 检测分数当作硬性合规或绩效裁判。",
+      "actionability": "know",
+      "importance": 4,
+      "sources": [
+        {
+          "title": "Pangram Bounty Claimed!",
+          "url": "https://www.pangram.com/blog/false-positive-bounty-update-2026",
+          "kind": "primary",
+          "publisher": "Pangram",
+          "published_at": "2026-12-17"
+        }
+      ],
+      "tags": [
+        "evaluation",
+        "safety",
+        "ai-collaboration"
+      ]
+    },
+    {
+      "id": "2026-12-18-skill-review-runtime-over-lint",
+      "category": "skills",
+      "title": "审查验证技巧：把静态报错交给工具，让 AI 专查运行时与边界漏洞",
+      "summary": "借鉴 Claude Code v2.1.353 将代码审查从编译/类型报错抽离、专查运行时缺陷，以及 MCP v2.9.0 暴露的 O(N^2) 无换行大文件与非标准 URL 脱敏盲区，审查 AI 代码时应先跑确定性工具，再让 AI 按极端输入清单做对抗性复核。",
+      "key_points": [
+        "不要让大模型浪费上下文去充当人工 Linter 或类型检查器：先跑 tsc/ruff/单测，把通过后的 diff 交给 AI 专查极端输入与安全假设。",
+        "审查清单应包含具体对抗维度：超长无换行输入是否退化为 O(N^2)、正则脱敏是否漏掉非标准协议前缀、边界空值是否静默吞错。"
+      ],
+      "why_it_matters": "研发与测试在评审 AI 生成的 PR 时，把「静态语法检查」与「运行时边界对抗审查」解耦，能大幅减少无效废话评论，真正拦住线上故障与安全漏洞。",
+      "actionability": "try",
+      "importance": 4,
+      "skill": {
+        "area": "review",
+        "scenario": "准备合并一个由编码 Agent 编写的文件解析或外部配置读取模块 PR，需要做上线前审查",
+        "bad": "帮我 Review 一下这个 PR 的代码，看看有没有什么语法、代码风格或者潜在问题。",
+        "good": "本次 PR 已通过类型检查和 Lint，请忽略代码风格与命名建议，只针对运行时缺陷与安全边界做对抗审查：\n1. 极端输入与复杂度：如果输入文件有 [10 MB 且完全没有换行符] 或嵌套极深，是否存在 O(N^2) 重复扫描或内存暴涨？\n2. 脱敏与校验盲区：所有日志、报错与返回字段在遇到非标准格式（如 [ext:: 命令前缀] 或 [//user:token@host]）时，是否会绕过正则导致凭据泄露？\n3. 输出格式：只列出你能给出具体行号与触发反例的问题；若无此类问题，直接回复「未发现运行时高危缺陷」。",
+        "why": [
+          "明确排除 Lint 与风格噪声，避免 AI 凑字数堆砌低价值评论",
+          "直接给出极端文件与非标准协议两类具体对抗假设，引导模型检查真正容易漏掉的运行时陷阱",
+          "要求每条问题必须附行号与触发反例，杜绝泛泛而谈的「建议加强安全校验」"
+        ],
+        "practice": "下次请 AI 审查 PR 时，先运行本地静态检查，再把「忽略风格、只查极端输入复杂度与脱敏盲区、必须附触发反例」三句贴进审查提示词。"
+      },
+      "sources": [
+        {
+          "title": "Claude Code v2.1.353 Release Notes",
+          "url": "https://github.com/anthropics/claude-code/releases/tag/v2.1.353",
+          "kind": "primary",
+          "publisher": "Anthropic",
+          "published_at": "2026-12-18"
+        }
+      ],
+      "tags": [
+        "ai-collaboration",
+        "coding",
+        "safety",
+        "prompting"
+      ]
+    },
+    {
+      "id": "2026-12-18-arc-agi-3d-benchmark",
+      "category": "research",
+      "title": "ARC-AGI-3D：3D 抽象目标执行人类 88.1% 对代理 45.8%",
+      "summary": "论文发布基于物理仿真的 3D 具身推理基准 ARC-AGI-3D，涵盖 12 个场景、5 个领域与 48 项任务（每题配标准与抽象两版指令共 96 变体），考察代理在规则发现、长程规划、记忆与突发应急中的真实能力。",
+      "key_points": [
+        "高层认知赛道对比 10 种代理配置与 20 名人类：最强代理仅完成 45.8%（44/96），远低于人类 88.1%（846/960）；在突发应急场景中代理几乎全军覆没（仅 4/240）。",
+        "视觉探索虽能缩小抽象指令带来的初期理解差距，但强代理在执行阶段仍存在显著掉分，且不同 Agent 编排脚手架间的迁移表现差异明显。"
+      ],
+      "why_it_matters": "揭示当前多模态代理在「抽象目标→自主摸索规则→应对意外」上与人类仍有近一倍差距，是评估具身与交互式代理泛化能力的重要新标尺。",
+      "actionability": "watch",
+      "importance": 4,
+      "sources": [
+        {
+          "title": "ARC-AGI-3D: Benchmarking Task Execution from Abstract Goals in Simulated 3D Environments",
+          "url": "https://arxiv.org/abs/2612.28817",
+          "kind": "primary",
+          "publisher": "arXiv",
+          "published_at": "2026-12-17"
+        }
+      ],
+      "tags": [
+        "evaluation",
+        "reasoning",
+        "agent",
+        "research"
+      ]
+    },
+    {
+      "id": "2026-12-18-cirrus-search-35b",
+      "category": "research",
+      "title": "Cirrus-Search-35B：35B 开源自进化搜索代理追平前沿模型",
+      "summary": "论文基于开源 Qwen3.5-35B-A3B 构建自进化搜索代理 Cirrus-Search-35B：搭建覆盖 6.45 亿文档的本地仿真检索环境，利用策略自身检索反馈合成贴近能力边界的难题，经 SFT 冷启动与两轮异步 RL 训练出领先的 35B 级搜索代理。",
+      "key_points": [
+        "内部评测集上，SFT 后准确率为 46.8%，首轮 RL 跃升至 69.6%，策略引导合成新题后的第二轮 RL 再升至 73.1%；固定语料 BrowseComp-Plus 达 95.5%。",
+        "接入真实联网搜索后，单代理 Cirrus-Search-35B 在 BrowseComp 达 85.6%、DeepSearchQA 达 88.0%、带工具文本 HLE 达 55.4%；多代理版 Cirrus-Search-35B-M 进一步提至 89.1%、90.9% 与 59.4%。"
+      ],
+      "why_it_matters": "35B 总参仅 3B 激活的开源底座通过本地 6.45 亿文档仿真与结果门控奖励就能练出接近前沿的深度检索与上下文压缩能力，为企业内网 RAG/深搜代理后训练提供了清晰配方。",
+      "actionability": "watch",
+      "importance": 4,
+      "figure": {
+        "type": "bars",
+        "title": "Cirrus-Search-35B 单代理与多代理联网评测对比",
+        "caption": "数据来源：论文摘要（arXiv:2612.28290）。",
+        "unit": "%",
+        "series": [
+          "单代理 (35B)",
+          "多代理 (35B-M)"
+        ],
+        "rows": [
+          {
+            "label": "DeepSearchQA",
+            "values": [
+              88.0,
+              90.9
+            ]
+          },
+          {
+            "label": "BrowseComp",
+            "values": [
+              85.6,
+              89.1
+            ]
+          },
+          {
+            "label": "HLE (文本+工具)",
+            "values": [
+              55.4,
+              59.4
+            ]
+          }
+        ]
+      },
+      "sources": [
+        {
+          "title": "Training at the Capability Frontier: Self-Improving Search Agents via Policy-Guided Task Synthesis",
+          "url": "https://arxiv.org/abs/2612.28290",
+          "kind": "primary",
+          "publisher": "arXiv",
+          "published_at": "2026-12-17"
+        }
+      ],
+      "tags": [
+        "open-weights",
+        "rag",
+        "agent",
+        "research"
+      ]
+    },
+    {
+      "id": "2026-12-18-decide-audio-benchmark",
+      "category": "research",
+      "title": "DECIDE 基准：基于 570 通真实通话评测音频决策模型",
+      "summary": "论文发布面向真实语音客服与业务通话的音频决策评测基准 DECIDE：从 570 通生产级人机通话录音中切分 3–25 秒音频片段，构建 4,867 道评测题，覆盖业务意图识别、意图路由、工具选择、话轮切换与声音属性判定。",
+      "key_points": [
+        "直指传统「ASR 转文字 + 文本 LLM 路由」级联架构丢失韵律与声学线索、而端到端语音大模型成本和延迟过高的两难，推动低延迟音频决策模型标准化评测。",
+        "相比合成语音测试集，全部题目源自银行、金融与医疗等真实交互场景录音，更贴近线上语音代理部署需求。"
+      ],
+      "why_it_matters": "音频决策模型正成为语音客服路由降本提速的新赛道，DECIDE 提供了评估「跳过 ASR 直接声学决策」收益的公开标尺。",
+      "actionability": "watch",
+      "importance": 4,
+      "sources": [
+        {
+          "title": "DECIDE Benchmark: Decision Evaluation in Calls",
+          "url": "https://arxiv.org/abs/2612.28106",
+          "kind": "primary",
+          "publisher": "arXiv",
+          "published_at": "2026-12-17"
+        }
+      ],
+      "tags": [
+        "evaluation",
+        "multimodal",
+        "research"
+      ]
+    }
+  ],
+  "experiments": [
+    "2026-12-18-mcp-server-security-dos"
+  ]
+}
