@@ -1,0 +1,15 @@
+{
+  "id": "2026-12-18-mcp-server-security-dos",
+  "ran_at": "2026-12-18T20:56:43+00:00",
+  "runner": "Linux x86_64",
+  "runtime": "python",
+  "entry": "python3 main.py",
+  "runtime_version": "Python 3.12.16",
+  "install_seconds": 0.4,
+  "packages": [],
+  "status": "passed",
+  "exit_code": 0,
+  "duration_seconds": 0.2,
+  "stdout": "[PASS] 输出一致性：单遍 64 KiB 扫描与旧版返回完全一致的文本内容\n[PASS] 消除二次方扫描：1 MiB 无换行文件扫描字节数降低超 500 倍且速度大幅提升\n[PASS] 凭据脱敏修复：ext:: 与协议相对 URL 凭据拦截率由 25% 提升至 100%\nMETRIC: 旧版 O(N^2) 扫描耗时 = 158.00 ms\nMETRIC: 新版 O(N) 单遍耗时 = 1.98 ms\nMETRIC: 扫描字节数压缩倍数 = 512.5 x\nMETRIC: 旧版凭据拦截率 = 25.0 %\nMETRIC: 新版凭据拦截率 = 100.0 %\nRESULT: 1 MiB 无换行文件扫描量压缩 512.5 倍（158.0 ms -> 1.98 ms），Git 远端凭据拦截率由 25% 提升至 100%。\n",
+  "stderr": ""
+}

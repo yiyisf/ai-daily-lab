@@ -1,0 +1,15 @@
+{
+  "id": "2026-12-18-mcp-server-security-dos",
+  "title": "MCP 官方服务 v2.9.0 安全修复：O(N^2) 读文件 DoS 与 Git 凭据脱敏实测",
+  "goal": "复现 modelcontextprotocol/servers v2.9.0 修复的两项安全漏洞：对比 1 KiB 重复扫描 O(N^2) 与 64 KiB 单遍扫描 O(N) 在无换行大文件上的耗时差异（GHSA-rppc-7pwm-qf4p），并验证 ext:: 与协议相对 URL 的凭据脱敏（GHSA-3vc8-qc33-7g2j）。",
+  "related_item": "2026-12-18-mcp-servers-v2-9-0-security",
+  "runtime": "python",
+  "entry": "python3 main.py",
+  "timeout_seconds": 60,
+  "expected": "1 MiB 无换行大文件上单遍 64 KiB 扫描比 1 KiB 重复扫描提速超过 20 倍且输出一致；新版脱敏规则 100% 拦截 ext:: 命令与协议相对 URL 中的凭据。",
+  "tags": [
+    "mcp",
+    "safety",
+    "devtools"
+  ]
+}
