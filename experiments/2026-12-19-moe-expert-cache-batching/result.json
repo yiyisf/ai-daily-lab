@@ -1,0 +1,15 @@
+{
+  "id": "2026-12-19-moe-expert-cache-batching",
+  "ran_at": "2026-12-19T20:58:00+00:00",
+  "runner": "Linux x86_64",
+  "runtime": "python",
+  "entry": "python3 main.py",
+  "runtime_version": "Python 3.12.16",
+  "install_seconds": 0.4,
+  "packages": [],
+  "status": "passed",
+  "exit_code": 0,
+  "duration_seconds": 0.2,
+  "stdout": "METRIC: baseline_b1_mib_per_tok=160.00\nMETRIC: lru_b1_hit_rate_pct=78.22\nMETRIC: lru_b8_hit_rate_pct=55.87\nMETRIC: lru_b8_mib_per_tok=36.18\nMETRIC: lfu_b1_hit_rate_pct=83.75\nMETRIC: lfu_b1_mib_per_tok=26.00\nMETRIC: lfu_b2_mib_per_tok=24.90\nMETRIC: lfu_b4_mib_per_tok=23.84\nMETRIC: lfu_b8_hit_rate_pct=72.33\nMETRIC: lfu_b8_mib_per_tok=22.69\nMETRIC: pcie_reduction_lfu_b1_x=6.15\nMETRIC: pcie_reduction_lfu_b8_x=7.05\n[PASS] Frequency-aware VRAM expert cache + batch=8 amortization verified\nRESULT: baseline=160.00 MiB/tok -> lfu(b=1)=26.00 MiB/tok (83.8% hit) -> lfu(b=8)=22.69 MiB/tok (7.05x PCIe reduction; vs lru(b=8)=36.18 MiB/tok)\n",
+  "stderr": ""
+}

@@ -1,0 +1,11 @@
+{
+  "id": "2026-12-19-moe-expert-cache-batching",
+  "title": "验证稀疏 MoE 频次感知显存缓存与并发批处理对 PCIe 流量的削减",
+  "goal": "离线模拟 128 专家 Top-8 稀疏 MoE 推理在 Zipf 偏态路由下的裸卸载、纯 LRU 缓存与频次感知（LFU）显存缓存，量化对比并发 batch=1~8 下每 token 的 PCIe 传输量与命中率。",
+  "related_item": "2026-12-19-chonk-cpp-rtx3090-moe",
+  "runtime": "python",
+  "entry": "python3 main.py",
+  "timeout_seconds": 60,
+  "expected": "LFU 显存缓存 b=1 命中率超过 80%，并发 batch=8 时避免 LRU 抖动并将每 token PCIe 专家传输量相对裸卸载削减 3.5 倍以上且所有断言通过。",
+  "tags": ["moe", "vram-cache", "pcie-offload", "batching"]
+}
