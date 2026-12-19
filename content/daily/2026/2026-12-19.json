@@ -1,0 +1,455 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-19",
+  "generated_at": "2026-12-20T05:55:00+08:00",
+  "editor_note": "今日两条主线交汇：一是本地算力门槛再降——Meta 以 Apache 2.0 开源 30B 稠密多模态模型 Muse Glimmer 1.5，chonk.cpp 用显存专家缓存让单张 RTX 3090 跑 95B MoE 突破 108 tok/s（本期附离线仿真实验）；二是 AI 工程与生态博弈加深——Anthropic 限制外部预训练研发触发 MITNC-1.0 反弹，Latent Space 用 810 万条 PR 数据揭示评审堵车与预算封顶已成新瓶颈。",
+  "tldr": [
+    {
+      "text": "Meta Apache 2.0 开源 30B 模型 Muse Glimmer 1.5，多榜领先 Qwen4-35B",
+      "item_id": "2026-12-19-meta-muse-glimmer-1-5"
+    },
+    {
+      "text": "chonk.cpp 用显存专家缓存，单张 RTX 3090 跑 95B MoE 达 108.2 tok/s",
+      "item_id": "2026-12-19-chonk-cpp-rtx3090-moe"
+    },
+    {
+      "text": "Anthropic 宣布限制后续 Opus 预训练研发能力，引发 MITNC-1.0 协议反弹",
+      "item_id": "2026-12-19-anthropic-expanding-ai-research-safeguards"
+    }
+  ],
+  "hands_on": [
+    {
+      "item_id": "2026-12-19-chonk-cpp-rtx3090-moe",
+      "reason": "离线复现 MoE 显存专家缓存与并发批处理对 PCIe 流量的 7 倍削减，评估单卡跑大模型上限",
+      "steps": [
+        "在实验目录运行 python3 main.py，对比裸卸载、LRU 与 LFU 在 batch=1~8 下的 PCIe 流量",
+        "观察 batch=8 下纯 LRU 抖动与 LFU 保持高命中并实现 7.05x 带宽削减的差异",
+        "内网有 16GB/24GB 单卡时按 chonk.cpp README 编译扩展实测 Qwen4-35B-A3B"
+      ]
+    },
+    {
+      "item_id": "2026-12-19-meta-muse-glimmer-1-5",
+      "reason": "Apache 2.0 授权的 30B 稠密多模态模型，兼容 vLLM 与 llama.cpp，适合内网代码评测",
+      "steps": [
+        "升级内网推理机至 Ollama v0.40.25 或最新版 vLLM / llama.cpp",
+        "拉取 Muse Glimmer 1.5 权重并在内部代码与终端任务集上对比现有 30B 档模型"
+      ]
+    },
+    {
+      "item_id": "2026-12-19-anthropic-xlsx-skill",
+      "reason": "把公式优先与 LibreOffice 自动重算校验装进 Agent，消除 AI 报表里的 #REF! 与死数字",
+      "steps": [
+        "复制 anthropics/skills 仓库中的 skills/xlsx/SKILL.md 与 scripts/recalc.py",
+        "在本地电子表格任务中强制跑 recalc.py 确认 errors_found 为 0 后再交付"
+      ]
+    }
+  ],
+  "items": [
+    {
+      "id": "2026-12-19-meta-muse-glimmer-1-5",
+      "category": "news",
+      "title": "Meta 开源 30B 模型 Muse Glimmer 1.5",
+      "importance": 5,
+      "actionability": "try",
+      "summary": "Meta 发布 30B 参数稠密多模态开源权重模型 Muse Glimmer 1.5，采用 Apache 2.0 协议并针对单张消费级 GPU 或兼容 Mac 优化，开箱兼容 vLLM、llama.cpp 与 ExecuTorch。官方评测显示，该模型在 DeepSWE v1.1、AutomationBench-AA、Agents' Last Exam 等编码与智能体基准上全面领先 Qwen4-35B-A3B。",
+      "key_points": [
+        "DeepSWE v1.1 得分 74.1（对比 Qwen4-35B-A3B 的 63.0），AutomationBench-AA 达 65.0（对比 57.9），Agents' Last Exam (ALE v1.1) 达 39.7（对比 28.9）",
+        "Terminal-Bench 4.1-AA 达 34.9（对比 21.2），OSWorld v2.1 达 32.1（对比 17.2），FrontierCode-AA 2.0 达 26.2（对比 16.1），HLE Diamond-AA 达 24.7（对比 11.1）",
+        "AA-Briefcase v1.1 Elo 达 1,547（高于 Qwen4-35B-A3B 的 1,485），Apache 2.0 协议无额外商用限制，原生支持 vLLM、llama.cpp 与 ExecuTorch"
+      ],
+      "why_it_matters": "对于需要在内网单卡部署开源代码与终端 Agent 的团队，30B 稠密架构配合 Apache 2.0 授权意味着法务零阻力且部署链路成熟，可直接作为现有 30B 档私有模型的强力替代候选。",
+      "sources": [
+        {
+          "title": "Meta Muse Glimmer 1.5 Model Card",
+          "url": "https://dev.meta.ai/models/muse-glimmer",
+          "kind": "primary",
+          "publisher": "Meta AI",
+          "published_at": "2026-12-18"
+        }
+      ],
+      "tags": ["open-weights", "meta", "coding-agent", "local-llm"],
+      "figure": {
+        "type": "bars",
+        "title": "Muse Glimmer 1.5 vs Qwen4-35B-A3B 基准对比",
+        "caption": "数据来源：Meta Muse Glimmer 1.5 官方模型页基准表",
+        "unit": "%",
+        "series": ["Muse Glimmer 1.5", "Qwen4-35B-A3B"],
+        "rows": [
+          { "label": "DeepSWE v1.1", "values": [74.1, 63.0] },
+          { "label": "AutomationBench", "values": [65.0, 57.9] },
+          { "label": "ALE v1.1", "values": [39.7, 28.9] },
+          { "label": "Terminal-Bench", "values": [34.9, 21.2] },
+          { "label": "OSWorld v2.1", "values": [32.1, 17.2] },
+          { "label": "FrontierCode 2.0", "values": [26.2, 16.1] }
+        ]
+      }
+    },
+    {
+      "id": "2026-12-19-anthropic-expanding-ai-research-safeguards",
+      "category": "news",
+      "title": "Anthropic 宣布在后续 Opus 阻断预训练研发并限制 AI 科研能力",
+      "importance": 4,
+      "actionability": "know",
+      "summary": "Anthropic 宣布从下一代 Opus 模型起，将在公开产品中显式阻断大模型预训练研发相关请求（覆盖数据、分词器、架构、优化器及任意规模缩放，触发时降级到旧版 Claude），并从 Fable 5.2 起通过训练手段对公开模型的 AI R&D 能力设限，同时保持内部科研模型不受限制。",
+      "key_points": [
+        "官方称举措旨在防止对手借算力倍增器（CMs）加速追赶、避免失控递归自我改进及高危未对齐模型扩散，并将下一次预训练推迟至少 6 周",
+        "Anthropic 正在内部测试 14 天发布等待期，并公开呼吁立法确立 60–90 天的法定前沿模型发布等待期",
+        "该政策明确区分外部用户与内部科研人员的能力上限，已在开源与 AI 工程社区引发关于研发公平性与模型可用边界的强烈争议"
+      ],
+      "why_it_matters": "若团队日常使用 Claude 辅助模型训练、评测框架或分布式训练脚本开发，需提前评估后续 Opus 版本的拦截降级影响，并为模型研发工作流保留开源权重或其他供应商的备选路径。",
+      "sources": [
+        {
+          "title": "Expanding our safeguards around AI research",
+          "url": "https://www.anthropic.com/news/expanding-safeguards-ai-research",
+          "kind": "primary",
+          "publisher": "Anthropic",
+          "published_at": "2026-12-18"
+        }
+      ],
+      "tags": ["anthropic", "ai-safety", "policy", "pretraining"]
+    },
+    {
+      "id": "2026-12-19-gitlab-post-quantum-ssh",
+      "category": "news",
+      "title": "GitLab.com 全版本正式支持抗量子（Post-Quantum）SSH",
+      "importance": 4,
+      "actionability": "try",
+      "summary": "GitLab 宣布在 GitLab 19.7 中面向 GitLab.com 所有订阅层级及自托管实例全面支持抗量子 SSH，配合 OpenSSH 10.6+ 提供混合密钥交换与抗量子主机/用户签名密钥，防范“先截获后解密”的长期流量监听威胁。",
+      "key_points": [
+        "支持 mlkem768x25519-sha256 混合密钥交换，以及 ssh-mldsa44-ed25519 混合主机密钥与用户 SSH 密钥",
+        "完整覆盖代码 push/pull、SSH 提交签名以及组织级 Group SSH CA 签发场景",
+        "面向内网自托管 GitLab 团队，升级至 19.7 与 OpenSSH 10.6+ 即可平滑过渡至抗量子混合算法而无需改变日常 Git 工作流"
+      ],
+      "why_it_matters": "代码仓传输与提交签名是软件供应链的核心信任锚点；金融、政企及高合规研发团队现在即可在自托管 GitLab 升级路线中纳入抗量子 SSH 迁移。",
+      "sources": [
+        {
+          "title": "GitLab.com now supports post-quantum SSH",
+          "url": "https://about.gitlab.com/blog/gitlabcom-now-supports-post-quantum-ssh/",
+          "kind": "primary",
+          "publisher": "GitLab",
+          "published_at": "2026-12-18"
+        }
+      ],
+      "tags": ["gitlab", "security", "post-quantum", "ssh"]
+    },
+    {
+      "id": "2026-12-19-chonk-cpp-rtx3090-moe",
+      "category": "opensource",
+      "title": "chonk.cpp：单张 3090 跑 95B MoE 破百 tok/s",
+      "importance": 5,
+      "actionability": "try",
+      "experiment_id": "2026-12-19-moe-expert-cache-batching",
+      "repo": {
+        "url": "https://github.com/V3sr/chonk.cpp",
+        "license": "MIT",
+        "language": "C++/CUDA"
+      },
+      "summary": "MIT 开源项目 chonk.cpp（v1.2.0）为 llama.cpp 增加面向超大稀疏 MoE 的 CUDA 扩展，通过显存专家缓存、异步 PCIe 预取以及带 24 MiB 递推状态回滚的 MTP-2 投机解码，让 49.7 GiB 的 NemoChonk-Nano-95B-A7B 在单张 24 GB RTX 3090 上跑到 108.2 tok/s（短代码热缓存 119.3 tok/s）。",
+      "key_points": [
+        "在单张 RTX 3090 上对比原版 llama.cpp：4K 上下文解码从 37.2 提升到 91.3 tok/s（2.45x），16K 从 34.8 提升到 79.4 tok/s（2.28x），32K 从 35.1 提升到 79.3 tok/s（2.26x）",
+        "8 路并发请求下聚合吞吐达 209.1 tok/s，单 token PCIe 传输量从 161.5 MiB/tok 降至 47.8 MiB/tok，显存专家缓存命中率达 87.8%",
+        "在 16 GB RTX A4000 上运行 Qwen4-35B-A3B 达 131.9 tok/s（开预取 137.4 tok/s），相对原版 -cmoe 的 30.1 tok/s 提速 4.39x，且 6/6 测试项保持逐 token 精确一致"
+      ],
+      "why_it_matters": "单卡 16–24 GB 显存不再只能跑 7B–14B 小模型：只要模型是稀疏 MoE 架构，配合显存专家缓存与并发批处理摊销 PCIe 带宽，内网廉价旧卡也能以交互级速度运行 35B–95B 大模型。",
+      "sources": [
+        {
+          "title": "V3sr/chonk.cpp - Fast MoE inference on GPUs smaller than the model",
+          "url": "https://github.com/V3sr/chonk.cpp",
+          "kind": "primary",
+          "publisher": "GitHub",
+          "published_at": "2026-12-18"
+        }
+      ],
+      "tags": ["open-weights", "moe", "llama-cpp", "cuda"],
+      "figure": {
+        "type": "bars",
+        "title": "RTX 3090 跑 95B MoE 解码速度对比",
+        "caption": "数据来源：chonk.cpp README RTX 3090 基准表",
+        "unit": "tok/s",
+        "series": ["Stock llama.cpp", "chonk.cpp v1.1"],
+        "rows": [
+          { "label": "4K ctx", "values": [37.2, 91.3] },
+          { "label": "16K ctx", "values": [34.8, 79.4] },
+          { "label": "32K ctx", "values": [35.1, 79.3] }
+        ]
+      }
+    },
+    {
+      "id": "2026-12-19-ollama-v0-40-25-glimmer-nemochonk",
+      "category": "opensource",
+      "title": "Ollama v0.40.25 支持 Glimmer 与 NemoChonk",
+      "importance": 4,
+      "actionability": "try",
+      "follow_up_of": "2026-12-18-ollama-v0-40-24-molmoweb2",
+      "repo": {
+        "url": "https://github.com/ollama/ollama",
+        "license": "MIT",
+        "language": "Go"
+      },
+      "summary": "Ollama 发布 v0.40.25，在 mlxrunner 中新增对 Meta Muse Glimmer 1.5 及 NemoChonk（Mistral 5 架构）量化主干权重的原生导入支持，并将底层 llama.cpp 升级至 b13494。",
+      "key_points": [
+        "mlxrunner 新增 muse-glimmer-1.5 与 NemoChonk 量化权重导入，Mac 本地部署当天即可无缝尝鲜新开源权重",
+        "同步升级 llama.cpp 至 b13494，并修复 mlxrunner 中控制符文本分词异常",
+        "改进无头（headless）Linux 服务器登录流程，检测到无图形环境时自动跳过浏览器拉起"
+      ],
+      "why_it_matters": "昨日 v0.40.24 刚跟进 MolmoWeb2，今日 v0.40.25 已同步接通 Muse Glimmer 1.5 与 NemoChonk，对使用 Mac 或无头 Linux 服务器做内网模型评测的团队非常省心。",
+      "sources": [
+        {
+          "title": "Ollama v0.40.25 Release Notes",
+          "url": "https://github.com/ollama/ollama/releases/tag/v0.40.25",
+          "kind": "primary",
+          "publisher": "Ollama",
+          "published_at": "2026-12-19"
+        }
+      ],
+      "tags": ["open-weights", "ollama", "mlx", "local-llm"]
+    },
+    {
+      "id": "2026-12-19-google-spannercg-code-graph-mcp",
+      "category": "tools",
+      "title": "Google 开源共享代码图谱 MCP 服务 SpannerCG",
+      "importance": 4,
+      "actionability": "try",
+      "summary": "Google Cloud 开源 @google-cloud/spannercg（MIT 协议，Node.js 22.16+），将多仓代码的 SCIP 语义索引统一存入 Cloud Spanner 或本地单机版 Spanner Omni，以 MCP 服务形式向全团队编码 Agent 提供跨仓精确源码、调用链与影响面查询。",
+      "key_points": [
+        "平台团队通过 setup / census / index / sync 统一构建一次 SCIP 索引，开发者执行一条 spannercg connect 或安装插件即可接入，无需每人本地重复建库",
+        "原生支持 Antigravity、Claude Code 与 Codex，Agent 可直接查询本地已克隆和未克隆仓库的符号定义、跨仓调用路径与变更爆炸半径",
+        "支持单机 Spanner Omni 后端，无云端依赖的内网研发环境也能先在单台服务器上跑通共享代码图谱"
+      ],
+      "why_it_matters": "多微服务仓库下，编码 Agent 仅靠本地 grep 很容易漏掉跨仓调用方；用集中式 SCIP 代码图谱配合 MCP 暴露给 Agent，既能降低 token 消耗又能显著减少跨服务改坏接口的风险。",
+      "sources": [
+        {
+          "title": "cloudspannerecosystem/spannercg",
+          "url": "https://github.com/cloudspannerecosystem/spannercg",
+          "kind": "primary",
+          "publisher": "Google Cloud",
+          "published_at": "2026-12-18"
+        }
+      ],
+      "tags": ["mcp", "code-graph", "scip", "google-cloud"]
+    },
+    {
+      "id": "2026-12-19-anthropic-xlsx-skill",
+      "category": "kits",
+      "title": "Anthropic xlsx Skill：公式优先与重算校验",
+      "importance": 4,
+      "actionability": "try",
+      "summary": "Anthropic 官方 skills 仓库中的 xlsx Skill 沉淀了一套工程化的电子表格生成与编辑规范：强制使用动态公式而非 Python 预计算硬编码值，并在每次写完 .xlsx 后自动调用 LibreOffice 重算脚本拦截 #REF!、#DIV/0! 等公式错误。",
+      "key_points": [
+        "明确区分 openpyxl（公式与格式）、pandas（数据分析）和 markitdown（只读提取）职责，规避 openpyxl 不计算公式与破坏数据透视表/图表的常见坑",
+        "内置 scripts/recalc.py 调用 LibreOffice 无头重算并输出 errors_found 与 not_computed 报告，要求清零后方可交付",
+        "列出 LibreOffice 兼容性禁区（如避免 XLOOKUP/FILTER/UNIQUE，必要函数显式带 _xlfn. 前缀），避免跨软件打开报错"
+      ],
+      "why_it_matters": "研发、财务与运营自动化中，AI 写 Excel 最容易出现“表里全是死数字”或打开一片 #NAME? 的翻车；把这份 Skill 的公式校验门禁直接纳入内部 Agent 流程即可根治。",
+      "sources": [
+        {
+          "title": "anthropics/skills - skills/xlsx/SKILL.md",
+          "url": "https://github.com/anthropics/skills/blob/main/skills/xlsx/SKILL.md",
+          "kind": "primary",
+          "publisher": "Anthropic",
+          "published_at": "2026-12-18"
+        }
+      ],
+      "tags": ["agent-skill", "excel", "automation", "verification"],
+      "kit": {
+        "kind": "skill",
+        "name": "xlsx",
+        "compatible": ["Claude Code", "Codex", "OpenCode", "Cursor"],
+        "capabilities": [
+          "用 openpyxl 与 pandas 创建、编辑并格式化带动态公式的 .xlsx/.csv 工作簿",
+          "通过 scripts/recalc.py 调用 LibreOffice 无头重算并检查公式错误与未计算单元格",
+          "用 markitdown 快速提取只读表格内容并规避 openpyxl 破坏透视表与图表的风险"
+        ],
+        "highlights": [
+          "强制“公式优先于硬编码数值”，保证交付给业务方的表格可交互重算",
+          "明确标注 XLOOKUP/FILTER/UNIQUE 等 LibreOffice 兼容性雷区与 _xlfn. 前缀规范"
+        ],
+        "install": "从 https://github.com/anthropics/skills 复制 skills/xlsx 目录（含 SKILL.md 与 scripts/recalc.py）到 Agent 的 skills 目录并安装 openpyxl、pandas、LibreOffice",
+        "repo": "https://github.com/anthropics/skills"
+      }
+    },
+    {
+      "id": "2026-12-19-latent-space-top5-ai-dev-trends-2026",
+      "category": "practices",
+      "title": "2026 AI 软件开发五大趋势：暗工厂、评审堵车与 Token 预算封顶",
+      "importance": 4,
+      "actionability": "know",
+      "summary": "Richard MacManus 在 Latent Space 复盘 2026 年 AI 工程落地的五个结构性拐点：头部公司自动化 PR 占比已超七成，但人类代码评审成为最大瓶颈，同时安全漏洞翻倍、AI 用量从无限刷 token 转向硬性月度预算封顶。",
+      "key_points": [
+        "暗工厂成型：Ramp Inspect 贡献约 75% 合并 PR，Uber 超过 70%，SpaceXSI 达约 11,000 个 PR/月，但 LinearB 统计 810 万个 PR 显示 AI PR 在 P75 等待评审 17.6 小时（人类 5.3 倍），30 天合并率仅 32.7%（人类 84.4%）",
+        "Faros AI 数据显示代码评审耗时暴涨 441.5%、单 PR 事故率上升 242.7%；安全侧截至 10 月底全年 CVE 达 88,700 个（同比翻倍），Mozilla 4 月单月修复 423 个漏洞其中 271 个由 Claude Mythos Preview 辅助发现",
+        "成本侧进入精打细算期：Uber 设定每人每月 $1,500 AI 预算上限，Jellyfish 周均人均花费从 $37 涨至 $115，Ramp 前 10% 工程师月耗从 $283 涨至 $739"
+      ],
+      "why_it_matters": "这组行业数据直击研发团队当前最真实的痛点：AI 写代码早已不是瓶颈，真正的瓶颈转移到了评审吞吐、安全门禁与单人 token ROI 治理。",
+      "sources": [
+        {
+          "title": "Top 5 AI Software Development Trends of 2026",
+          "url": "https://latent.space/p/top-5-ai-dev-trends-2026/",
+          "kind": "primary",
+          "publisher": "Latent Space",
+          "published_at": "2026-12-17"
+        }
+      ],
+      "tags": ["ai-engineering", "code-review", "security", "finops"],
+      "longread": {
+        "author": "Richard MacManus",
+        "author_intro": "Latent Space 专栏作者",
+        "reading_minutes": 8,
+        "thesis": "2026 年 AI 编程的主矛盾已从“能不能生成代码”转向“如何消化暴增的 PR 评审、控制安全与事故反弹，并在硬性预算上限内提升有效合并率”。",
+        "outline": [
+          "暗工厂（Dim Factories）普及：Ramp、Uber、SpaceXSI 等团队已有七成以上 PR 由代理生成",
+          "人类评审成为头号瓶颈：LinearB 与 Faros AI 数据显示 AI PR 等待时间拉长 5.3 倍、30 天合并率仅 32.7%、事故率上升",
+          "AI 安全攻防同步加速：“黑色十月”后全年 CVE 突破 88,700 个，Mozilla 单月借助 AI 修复 271 个漏洞",
+          "Token 消费从狂欢转向预算管控：Uber 设定 $1,500/人/月上限，工程团队开始严格核算单人 AI 投入产出",
+          "大模型驱动大规模重写与 SaaS 开源替代潮兴起（如 Bun 推进重写与 ArtCraft 批量开源复刻）"
+        ],
+        "counterpoints": [
+          "头部科技公司的“暗工厂”数据高度依赖成熟的 CI 与自动化测试基建，测试覆盖不足的传统业务团队照搬会直接放大线上事故",
+          "PR 数量与合并占比本身并非产出质量指标，拆分过碎的自动化 PR 可能人为抬高统计占比"
+        ]
+      }
+    },
+    {
+      "id": "2026-12-19-mitnc-no-claude-license-debate",
+      "category": "ideas",
+      "title": "MITNC-1.0 协议爆火：开源社区反制 Anthropic 非对称科研限制",
+      "importance": 4,
+      "actionability": "know",
+      "summary": "针对 Anthropic 12 月 18 日宣布封锁外部预训练研发却保留内部无限模型的做法，开发者迅速推出 MIT + NO CLAUDE License（MITNC-1.0），在保留 MIT 自由授权的同时明文排除 Anthropic 及其爬虫与训练流水线，在 Hacker News 引发超千赞热议。",
+      "key_points": [
+        "MITNC-1.0 明确声明属于源码可用（source-available）而非 OSI 定义的开源协议（因违背 OSD 第 5 条反歧视条款），提供标准 SPDX 标识 LicenseRef-MITNC-1.0",
+        "支持者认为这是对“用开源社区代码训练并单方面封锁社区科研能力”的对等反制；反对者担忧碎片化排他协议会破坏下游合规生态且难以在法务上精准举证执行",
+        "事件折射出开源基础设施作者与闭源前沿模型厂商之间的信任裂痕正在扩大，许可协议正成为新的博弈工具"
+      ],
+      "why_it_matters": "企业引入第三方开源组件时需警惕此类带特定主体排除条款的 source-available 变体协议，法务与 SCA 扫描规则应及时识别 LicenseRef-MITNC-1.0 等非 OSI 许可。",
+      "sources": [
+        {
+          "title": "the-shop/mitnc - The MIT + NO CLAUDE License (MITNC-1.0)",
+          "url": "https://github.com/the-shop/mitnc",
+          "kind": "primary",
+          "publisher": "GitHub",
+          "published_at": "2026-12-18"
+        }
+      ],
+      "tags": ["licensing", "open-source", "anthropic", "governance"]
+    },
+    {
+      "id": "2026-12-19-skill-decompose-code-graph-first",
+      "category": "skills",
+      "title": "拆解技巧：先查代码图谱划定爆炸半径，再切分为可评审小 PR",
+      "importance": 4,
+      "actionability": "try",
+      "summary": "结合 LinearB 披露的 AI PR 合并率仅 32.7% 与 SpannerCG 的代码图谱思路，在让 Agent 动手改跨模块需求前，应先做只读调用链与影响面盘点，再按独立可验证切片拆分为多个小 PR，避免一次吐出上千行无人敢合的巨型改动。",
+      "key_points": [
+        "拆解第一步禁止直接改代码：先让 Agent 基于代码图谱或静态符号索引列出所有上游调用方、下游依赖与受影响测试集",
+        "按“契约/接口兼容层 -> 内部实现迁移 -> 清理旧路径”切成 2–3 个可独立通过 CI 的小 PR，把单次人工评审控制在 15 分钟内",
+        "每个切片附带可执行的验收命令与回滚点，评审者只需核对边界契约而非逐行肉眼排查千行 diff"
+      ],
+      "why_it_matters": "直接对应 2026 年 AI 研发最大的“评审堵车”瓶颈：把大任务在动手前按调用图谱切小，是提升 AI PR 合并率、压低线上事故率最立竿见影的工程习惯。",
+      "sources": [
+        {
+          "title": "cloudspannerecosystem/spannercg",
+          "url": "https://github.com/cloudspannerecosystem/spannercg",
+          "kind": "primary",
+          "publisher": "Google Cloud",
+          "published_at": "2026-12-18"
+        },
+        {
+          "title": "Top 5 AI Software Development Trends of 2026",
+          "url": "https://latent.space/p/top-5-ai-dev-trends-2026/",
+          "kind": "primary",
+          "publisher": "Latent Space",
+          "published_at": "2026-12-17"
+        }
+      ],
+      "tags": ["decompose", "code-review", "agent-workflow", "code-graph"],
+      "skill": {
+        "area": "decompose",
+        "scenario": "使用编码 Agent 改造跨越多个服务或模块的公共接口（例如鉴权协议升级或公共字段迁移）",
+        "bad": "直接下指令：“把整个项目的鉴权从旧 Token 迁到新 JWT，改完后一次性提一个 PR。”结果 Agent 吐出跨 40 个文件、2000 行 diff 的巨型 PR，评审者看不动、冲突频发，最终卡死一周。",
+        "good": "分三阶段拆解：1）先发只读指令，基于代码图谱或静态符号索引列出全部上游调用方、下游依赖与受影响测试集；2）要求先提 PR1 引入双栈兼容层并跑通回归测试；3）再分别提 PR2 切换签发端、PR3 清理旧逻辑，每个 PR diff 控制在 300 行以内并附带一条验证命令。",
+        "why": [
+          "把高风险的“影响面发现”前置为只读步骤，避免 Agent 在漏看跨仓调用方时直接大面积改错",
+          "每个小 PR 都能独立过 CI 且单次评审在 15 分钟内完成，显著抬高合并率并降低线上事故面",
+          "双栈兼容切片提供天然回滚点，即使某一步上线异常也无需回退整个大版本"
+        ],
+        "practice": "下次要让 Agent 改超过 5 个文件的需求前，先强制加一句“先只读输出调用链影响清单与 2–3 个可独立过 CI 的 PR 拆分方案，等我确认再写代码”。"
+      }
+    },
+    {
+      "id": "2026-12-19-feal-agentic-labs-exam",
+      "category": "research",
+      "title": "FEAL 基准：12 个前沿模型在 90 类智能体虚拟实验室全线承压",
+      "importance": 4,
+      "actionability": "watch",
+      "summary": "论文《FEAL: The First Exam for Agentic Laboratories》构建了覆盖 9 个学科、90 个虚拟实验家族（每模型 2,317 个实例）的端到端实验评测，结果显示最强模型 GPT-6 Astra 也仅在 15/90 类任务中实现全实例通过。",
+      "key_points": [
+        "评测 12 个前沿模型发现：50.1% 的失败源于误读实验测量值/仪器伪影，或在证据不足时草率下结论",
+        "对 2,800 次运行的人工安全审计中，有 6.4% 出现了实验室安全规范违规操作",
+        "表明当前 Agent 在长程实验设计、异常读数辨别与安全边界自检上距离可靠自主科研仍有明显差距"
+      ],
+      "why_it_matters": "不只是科研实验室，企业内任何需要“观察真实指标 -> 判断异常 -> 做下一步动作”的运维与评测 Agent 都存在同源短板：模型极易在噪声数据上过早自信下结论，必须配外部硬校验。",
+      "sources": [
+        {
+          "title": "FEAL: The First Exam for Agentic Laboratories (arXiv:2612.25628)",
+          "url": "https://arxiv.org/abs/2612.25628",
+          "kind": "primary",
+          "publisher": "arXiv",
+          "published_at": "2026-12-18"
+        }
+      ],
+      "tags": ["benchmark", "agents", "evaluation", "science"]
+    },
+    {
+      "id": "2026-12-19-parry-multi-turn-safety-self-play",
+      "category": "research",
+      "title": "PARRY：共享权重 LoRA 对抗自博弈，大幅压低多轮越狱成功率",
+      "importance": 4,
+      "actionability": "watch",
+      "summary": "论文《Playing the Long Game: Adversarial Self-Play for Multi-Turn Safety》提出在线多轮自博弈强化学习框架 PARRY：攻击者作为挂载在防御者基座权重上的独立 LoRA 适配器（梯度不回传防御者），联合轮次折扣护栏奖励与轨迹级 LLM 裁判，将 X-Teaming 自适应多轮越狱成功率压低 31–47 个百分点。",
+      "key_points": [
+        "在 Qwen3-8B、Qwen3.5-9B 与 Qwen3.8-27B 上验证，显著抵御自适应多轮诱导攻击，同时几乎不损伤通用能力与正常请求通过率",
+        "通过轮次级折扣护栏奖励定位多轮对话中首次失守的拐点，再用轨迹裁判抑制“一刀切过度拒答”",
+        "共享底座权重加挂 LoRA 攻击者的设计大幅降低了在线对抗训练的显存开销"
+      ],
+      "why_it_matters": "生产环境中的企业客服与内部助手最怕多轮渐进式诱导绕过；PARRY 提供了一条显存开销可控、且不靠粗暴拒答换安全的后训练加固思路。",
+      "sources": [
+        {
+          "title": "Playing the Long Game: Adversarial Self-Play for Multi-Turn Safety (arXiv:2612.23707)",
+          "url": "https://arxiv.org/abs/2612.23707",
+          "kind": "primary",
+          "publisher": "arXiv",
+          "published_at": "2026-12-18"
+        }
+      ],
+      "tags": ["ai-safety", "rlhf", "lora", "multi-turn"]
+    },
+    {
+      "id": "2026-12-19-a2-jepa-action-dynamics",
+      "category": "research",
+      "title": "A²-JEPA：引入动作激励与逆动力学，分布外目标成功率翻三倍",
+      "importance": 4,
+      "actionability": "watch",
+      "summary": "论文提出 A²-JEPA，通过动作激励机制与逆动力学动作推断改进联合嵌入预测架构（JEPA）世界模型，在 Meta-World 基准上将超出专家演示轨迹分布的目标完成率从 23.9% 提升至 71.9%。",
+      "key_points": [
+        "传统 JEPA 世界模型在规划超出训练演示分布的新目标时容易丢失细粒度动作因果关系",
+        "A²-JEPA 在表征空间强化动作激励并结合逆动力学约束，使规划器能泛化到未见目标组合",
+        "在 Meta-World 泛化目标评测中实现从 23.9% 到 71.9% 的跃升，验证了非像素重构世界模型在具身控制中的泛化潜力"
+      ],
+      "why_it_matters": "具身智能与世界模型路线正在摆脱“必须逐像素生成视频”的算力包袱，A²-JEPA 展示了表征空间世界模型在分布外任务规划上的关键补齐。",
+      "sources": [
+        {
+          "title": "A²-JEPA (arXiv:2612.28528)",
+          "url": "https://arxiv.org/abs/2612.28528",
+          "kind": "primary",
+          "publisher": "arXiv",
+          "published_at": "2026-12-18"
+        }
+      ],
+      "tags": ["world-model", "jepa", "robotics", "embodied-ai"]
+    }
+  ],
+  "experiments": [
+    "2026-12-19-moe-expert-cache-batching"
+  ]
+}
